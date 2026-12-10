@@ -1,0 +1,186 @@
+export type SupportedLocale = "en" | "zh_TW";
+export type LanguagePreference = "auto" | SupportedLocale;
+
+export interface LocaleMessageEntry {
+    message: string;
+    placeholders?: Record<string, { content: string }>;
+}
+
+type LocaleCatalog = Record<string, LocaleMessageEntry>;
+
+interface CachedCatalog {
+    exact: LocaleCatalog;
+    lower: Map<string, LocaleMessageEntry>;
+}
+
+const VALID_PREFERENCES = new Set<string>(["auto", "en", "zh_TW"]);
+const catalogCache = new Map<SupportedLocale, CachedCatalog>();
+
+let activeLocale: SupportedLocale | null = null;
+let shimInstalled = false;
+let nativeGetMessage: ((messageName: string, substitutions?: string | string[]) => string) | null = null;
+let nativeGetUILanguage: (() => string) | null = null;
+
+export function isValidLanguagePreference(value: unknown): value is LanguagePreference {
+    return typeof value === "string" && VALID_PREFERENCES.has(value);
+}
+
+export function normalizeLanguagePreference(value: unknown): LanguagePreference {
+    return isValidLanguagePreference(value) ? value : "auto";
+}
+
+export function getEffectiveLanguageTag(pref?: unknown): string {
+    const normalized = normalizeLanguagePreference(pref);
+    if (normalized === "en") return "en";
+    if (normalized === "zh_TW") return "zh-TW";
+    try {
+        const uiLang = nativeGetUILanguage
+            ? nativeGetUILanguage()
+            : typeof chrome !== "undefined" && chrome.i18n?.getUILanguage
+              ? chrome.i18n.getUILanguage()
+              : "";
+        return uiLang || "en";
+    } catch {
+        return "en";
+    }
+}
+
+export function formatLocaleMessage(entry: LocaleMessageEntry, substitutions?: string | string[]): string {
+    let text = entry?.message ?? "";
+    if (!text) return "";
+
+    const subs =
+        substitutions === undefined
+            ? []
+            : Array.isArray(substitutions)
+              ? substitutions.map((s) => (s === undefined || s === null ? "" : String(s)))
+              : [String(substitutions)];
+
+    if (entry.placeholders && typeof entry.placeholders === "object") {
+        const placeholderMap = new Map<string, string>();
+        for (const [name, spec] of Object.entries(entry.placeholders)) {
+            if (spec && typeof spec.content === "string") {
+                placeholderMap.set(name.toLowerCase(), spec.content);
+            }
+        }
+        if (placeholderMap.size > 0) {
+            text = text.replace(/\$([A-Za-z0-9_@]+)\$/g, (match, name: string) => {
+                const replacement = placeholderMap.get(name.toLowerCase());
+                return replacement !== undefined ? replacement : match;
+            });
+        }
+    }
+
+    text = text.replace(/\$([1-9]|\$)/g, (_match, token: string) => {
+        if (token === "$") return "$";
+        const idx = Number(token) - 1;
+        return idx >= 0 && idx < subs.length ? subs[idx] : "";
+    });
+
+    return text;
+}
+
+function buildCachedCatalog(raw: LocaleCatalog): CachedCatalog {
+    const lower = new Map<string, LocaleMessageEntry>();
+    for (const [key, entry] of Object.entries(raw)) {
+        lower.set(key.toLowerCase(), entry);
+    }
+    return { exact: raw, lower };
+}
+
+async function loadLocaleCatalog(locale: SupportedLocale): Promise<CachedCatalog | null> {
+    const existing = catalogCache.get(locale);
+    if (existing) return existing;
+    if (typeof chrome === "undefined" || !chrome.runtime?.getURL || typeof fetch !== "function") {
+        return null;
+    }
+
+    try {
+        const url = chrome.runtime.getURL(`_locales/${locale}/messages.json`);
+        const response = await fetch(url);
+        if (!response.ok) return null;
+        const parsed = (await response.json()) as LocaleCatalog;
+        if (!parsed || typeof parsed !== "object") return null;
+        const cached = buildCachedCatalog(parsed);
+        catalogCache.set(locale, cached);
+        return cached;
+    } catch {
+        return null;
+    }
+}
+
+function assignI18nMethod<K extends "getMessage" | "getUILanguage">(
+    key: K,
+    fn: (typeof chrome.i18n)[K]
+): void {
+    try {
+        chrome.i18n[key] = fn;
+    } catch {
+        try {
+            Object.defineProperty(chrome.i18n, key, {
+                value: fn,
+                writable: true,
+                configurable: true,
+            });
+        } catch {
+            // Ignore in locked-down environments
+        }
+    }
+}
+
+function installI18nShim(): void {
+    if (shimInstalled || typeof chrome === "undefined" || !chrome.i18n) return;
+    nativeGetMessage = chrome.i18n.getMessage.bind(chrome.i18n);
+    nativeGetUILanguage = chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage.bind(chrome.i18n) : null;
+
+    assignI18nMethod("getMessage", (messageName: string, substitutions?: string | string[]): string => {
+        if (activeLocale) {
+            const catalog = catalogCache.get(activeLocale);
+            if (catalog) {
+                const entry = catalog.exact[messageName] ?? catalog.lower.get(messageName.toLowerCase());
+                if (entry) {
+                    return formatLocaleMessage(entry, substitutions);
+                }
+            }
+        }
+        return nativeGetMessage ? nativeGetMessage(messageName, substitutions) : "";
+    });
+
+    if (nativeGetUILanguage) {
+        assignI18nMethod("getUILanguage", (): string => {
+            if (activeLocale === "en") return "en";
+            if (activeLocale === "zh_TW") return "zh-TW";
+            return nativeGetUILanguage ? nativeGetUILanguage() : "en";
+        });
+    }
+
+    shimInstalled = true;
+}
+
+export async function applyLanguagePreference(pref: unknown): Promise<SupportedLocale | null> {
+    installI18nShim();
+    const normalized = normalizeLanguagePreference(pref);
+
+    if (normalized === "auto") {
+        activeLocale = null;
+    } else {
+        const catalog = await loadLocaleCatalog(normalized);
+        activeLocale = catalog ? normalized : null;
+    }
+
+    if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.lang = getEffectiveLanguageTag(activeLocale ?? "auto");
+    }
+
+    return activeLocale;
+}
+
+export function persistLanguagePreference(pref: LanguagePreference): Promise<void> {
+    return new Promise((resolve) => {
+        if (typeof chrome === "undefined" || !chrome.storage?.sync) {
+            resolve();
+            return;
+        }
+        chrome.storage.sync.set({ language: pref }, () => resolve());
+    });
+}

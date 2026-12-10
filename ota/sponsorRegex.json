@@ -1,0 +1,22 @@
+{
+    "schemaVersion": 1,
+    "data": {
+        "rules": [
+            {
+                "id": "promoKeywords",
+                "name": "Promotional Keywords",
+                "locales": {
+                    "en": "Promotional Keywords"
+                },
+                "pattern": "\\b(sponsored by|promo code|use code|discount code|affiliate link)\\b",
+                "enabled": true,
+                "version": 1,
+                "updateAt": {
+                    "year": 2026,
+                    "month": 12,
+                    "day": 8
+                }
+            }
+        ]
+    }
+}

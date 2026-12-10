@@ -1,0 +1,2268 @@
+{
+    "0": {
+        "message": "Connection Timeout. Check your internet connection. If your internet is working, the server is probably overloaded or down."
+    },
+    "400": {
+        "message": "Server said this request was invalid"
+    },
+    "409": {
+        "message": "This has already been submitted before"
+    },
+    "502": {
+        "message": "The server seems to be overloaded. Try again in a few seconds."
+    },
+    "submissionUnavailableInPip": {
+        "message": "Return to the main player to edit and submit segments. Your draft is kept."
+    },
+    "officialPrimaryServer": {
+        "message": "Primary Node"
+    },
+    "customMirrorServer": {
+        "message": "Custom Node"
+    },
+    "serverSourceOfficial": {
+        "message": "Default"
+    },
+    "serverSourceManual": {
+        "message": "Custom"
+    },
+    "officialAliasServer": {
+        "message": "Alias Node"
+    },
+    "skipResumeAction": {
+        "message": "Resume action after pause"
+    },
+    "resumeFollowPolicy": {
+        "message": "Follow segment policy"
+    },
+    "resumeManual": {
+        "message": "Switch to manual skip"
+    },
+    "speedUpResumeAction": {
+        "message": "Speed-up resume action"
+    },
+    "resumeSpeedContinue": {
+        "message": "Continue speed-up"
+    },
+    "resumeSpeedManual": {
+        "message": "Cancel speed-up"
+    },
+    "expandSkipNotices": {
+        "message": "Expand stacked notices"
+    },
+    "fullName": {
+        "message": "Bili-Cleaner"
+    },
+    "shortName": {
+        "message": "Bili-Cleaner"
+    },
+    "Description": {
+        "message": "Skip video sponsor segments, intros, and outros, and clean up page UI clutter."
+    },
+    "confirm": {
+        "message": "Confirm"
+    },
+    "close": {
+        "message": "Close"
+    },
+    "channelWhitelisted": {
+        "message": "Channel Whitelisted!"
+    },
+    "Segment": {
+        "message": "segment"
+    },
+    "Segments": {
+        "message": "segments"
+    },
+    "SegmentsCap": {
+        "message": "Segments"
+    },
+    "upvoteButtonInfo": {
+        "message": "Upvote this submission"
+    },
+    "reportButtonTitle": {
+        "message": "Report"
+    },
+    "reportButtonInfo": {
+        "message": "Report this submission as incorrect."
+    },
+    "Dismiss": {
+        "message": "Dismiss"
+    },
+    "Loading": {
+        "message": "Loading..."
+    },
+    "Hide": {
+        "message": "Never Show"
+    },
+    "hitGoBack": {
+        "message": "Hit unskip to get to where you came from."
+    },
+    "unskip": {
+        "message": "Unskip"
+    },
+    "reskip": {
+        "message": "Reskip"
+    },
+    "unmute": {
+        "message": "Unmute"
+    },
+    "paused": {
+        "message": "Paused"
+    },
+    "manualPaused": {
+        "message": "Timer Stopped"
+    },
+    "confirmMSG": {
+        "message": "To edit or delete individual values, click the info button or open the extension popup by clicking the extension icon in the top right corner."
+    },
+    "clearThis": {
+        "message": "Are you sure you want to clear this?"
+    },
+    "Unknown": {
+        "message": "There was an error submitting your sponsor times, please try again later."
+    },
+    "sponsorFound": {
+        "message": "This video has segments in the database!"
+    },
+    "sponsor404": {
+        "message": "No segments found"
+    },
+    "sponsorStart": {
+        "message": "Start Segment Now"
+    },
+    "sponsorEnd": {
+        "message": "End Segment Now"
+    },
+    "sponsorCancel": {
+        "message": "Cancel Creating Segment"
+    },
+    "noVideoID": {
+        "message": "No Bilibili video found.\nIf this is incorrect, refresh the tab."
+    },
+    "refreshSegments": {
+        "message": "Refresh segments"
+    },
+    "success": {
+        "message": "Success!"
+    },
+    "voted": {
+        "message": "Voted!"
+    },
+    "serverDown": {
+        "message": "The server appears to be unavailable. Please try again later."
+    },
+    "connectionError": {
+        "message": "A connection error has occurred. Error code:"
+    },
+    "segmentsStillLoading": {
+        "message": "Segments still loading..."
+    },
+    "clearTimes": {
+        "message": "Clear Segments"
+    },
+    "openPopup": {
+        "message": "Open Bili-Cleaner Popup"
+    },
+    "closePopup": {
+        "message": "Close Popup"
+    },
+    "closeIcon": {
+        "message": "Close Icon"
+    },
+    "OpenSubmissionMenu": {
+        "message": "Open Submission Menu"
+    },
+    "sortSegments": {
+        "message": "Sort Segments"
+    },
+    "submitCheck": {
+        "message": "Are you sure you want to submit this?"
+    },
+    "whitelistChannel": {
+        "message": "Whitelist channel"
+    },
+    "removeFromWhitelist": {
+        "message": "Remove channel from whitelist"
+    },
+    "voteOnTime": {
+        "message": "Vote On A Segment"
+    },
+    "Submissions": {
+        "message": "Submissions"
+    },
+    "savedPeopleFrom": {
+        "message": "You've saved people from"
+    },
+    "viewLeaderboard": {
+        "message": "Leaderboard"
+    },
+    "recordTimesDescription": {
+        "message": "Submit"
+    },
+    "submissionEditHint": {
+        "message": "Section editing will appear after you click submit"
+    },
+    "popupHint": {
+        "message": "Hint: You can setup keybinds for submitting in the options"
+    },
+    "clearTimesButton": {
+        "message": "Clear Times"
+    },
+    "Username": {
+        "message": "Username"
+    },
+    "setUsername": {
+        "message": "Set Username"
+    },
+    "copyPublicID": {
+        "message": "Copy Public UserID"
+    },
+    "copySegmentID": {
+        "message": "Copy Segment ID"
+    },
+    "hideThis": {
+        "message": "Hide this"
+    },
+    "myContributions": {
+        "message": "My Contributions"
+    },
+    "pageNavigation": {
+        "message": "Navigation"
+    },
+    "Options": {
+        "message": "Options"
+    },
+    "showButtons": {
+        "message": "Show Buttons On Bilibili Player"
+    },
+    "hideButtons": {
+        "message": "Hide Buttons On Bilibili Player"
+    },
+    "hideButtonsDescription": {
+        "message": "Show or hide segment submission controls on the Bilibili video player."
+    },
+    "showSkipButton": {
+        "message": "Keep Skip To Highlight Button On Player"
+    },
+    "showInfoButton": {
+        "message": "Show Info Button On Bilibili Player"
+    },
+    "hideInfoButton": {
+        "message": "Hide Info Button On Bilibili Player"
+    },
+    "autoHideInfoButton": {
+        "message": "Auto-hide Info Button"
+    },
+    "showUploadButton": {
+        "message": "Show Upload Button"
+    },
+    "hideDeleteButton": {
+        "message": "Hide Delete Button On Bilibili Player"
+    },
+    "showDeleteButton": {
+        "message": "Show Delete Button On Bilibili Player"
+    },
+    "enableViewTracking": {
+        "message": "Enable Skip Count Tracking"
+    },
+    "whatViewTracking": {
+        "message": "This feature tracks which segments you have skipped to let users know how much their submission has helped others and used as a metric along with upvotes to ensure that spam doesn't get into the database. The extension sends a message to the server each time you skip a segment. Hopefully most people don't change this setting so that the view numbers are accurate. :)"
+    },
+    "enableViewTrackingInPrivate": {
+        "message": "Enable Skip Count Tracking In Private/Incognito tabs"
+    },
+    "enableTrackDownvotes": {
+        "message": "Store segment downvotes"
+    },
+    "whatTrackDownvotes": {
+        "message": "Any segments you downvote will remain hidden even after refreshing"
+    },
+    "trackDownvotesWarning": {
+        "message": "Warning: Disabling this will delete all previously stored downvotes"
+    },
+    "enableTrackDownvotesInPrivate": {
+        "message": "Store segment downvotes in private/incognito tabs"
+    },
+    "enableQueryByHashPrefix": {
+        "message": "Query By Hash Prefix"
+    },
+    "whatQueryByHashPrefix": {
+        "message": "Instead of requesting segments from the server using the videoID, the first 4 characters of the hash of the videoID are sent. This server will send back data for all videos with similar hashes."
+    },
+    "enableShowCategoryWithoutPermission": {
+        "message": "Show categories in submission menu even without submission permission"
+    },
+    "whatShowCategoryWithoutPermission": {
+        "message": "Some categories require permission to submit due to minimum reputation requirements"
+    },
+    "showNotice": {
+        "message": "Show Notice Again"
+    },
+    "showSkipNotice": {
+        "message": "Show Notice After A Segment Is Skipped"
+    },
+    "showCategoryGuidelines": {
+        "message": "Show Category Help"
+    },
+    "noticeVisibilityMode0": {
+        "message": "Full Size Skip Notices"
+    },
+    "noticeVisibilityMode1": {
+        "message": "Small Skip Notices for Auto Skip"
+    },
+    "noticeVisibilityMode2": {
+        "message": "All Small Skip Notices"
+    },
+    "noticeVisibilityMode3": {
+        "message": "Faded Skip Notices for Auto Skip"
+    },
+    "noticeVisibilityMode4": {
+        "message": "All Faded Skip Notices"
+    },
+    "longDescription": {
+        "message": "Bili-Cleaner skips sponsored segments, intros, outros, and reminders on Bilibili while letting you hide ad cards, filter spam comments and short videos, and step frame-by-frame."
+    },
+    "website": {
+        "message": "Website"
+    },
+    "sourceCode": {
+        "message": "Source Code"
+    },
+    "setSkipShortcut": {
+        "message": "Skip segment"
+    },
+    "setSkipToPoiShortcut": {
+        "message": "Skip to highlight"
+    },
+    "setStartSponsorShortcut": {
+        "message": "Start/stop segment"
+    },
+    "setOpenSubmissionMenuKeybind": {
+        "message": "Open submission menu"
+    },
+    "setSubmitKeybind": {
+        "message": "Submit segments"
+    },
+    "setPreviewKeybind": {
+        "message": "Preview segment"
+    },
+    "setCloseSkipNoticeKeybind": {
+        "message": "Close skip notice"
+    },
+    "nextFrameKeybind": {
+        "message": "Next frame"
+    },
+    "previousFrameKeybind": {
+        "message": "Previous frame"
+    },
+    "keybindDescription": {
+        "message": "Select a key by typing it and choose any modifier keys you wish to use."
+    },
+    "disableSkipping": {
+        "message": "Skipping is enabled"
+    },
+    "enableSkipping": {
+        "message": "Skipping is disabled"
+    },
+    "yourWork": {
+        "message": "Your Work"
+    },
+    "errorCode": {
+        "message": "Error Code:"
+    },
+    "skip": {
+        "message": "Skip"
+    },
+    "pauseSpeedUp": {
+        "message": "Pause speed-up"
+    },
+    "resumeSpeedUp": {
+        "message": "Resume speed-up"
+    },
+    "mute": {
+        "message": "Mute"
+    },
+    "full": {
+        "message": "Full Video"
+    },
+    "skip_category": {
+        "message": "Skip {0}?"
+    },
+    "mute_category": {
+        "message": "Mute {0}?"
+    },
+    "skip_to_category": {
+        "message": "Skip to {0}?"
+    },
+    "autoSkipped": {
+        "message": "{0} skipping"
+    },
+    "autoMuted": {
+        "message": "{0} muting"
+    },
+    "skipped": {
+        "message": "{0} Skipped"
+    },
+    "muted": {
+        "message": "{0} Muted"
+    },
+    "skipped_to_category": {
+        "message": "Skipped to {0}"
+    },
+    "disableAutoSkip": {
+        "message": "Disable Auto Skip"
+    },
+    "enableAutoSkip": {
+        "message": "Enable Auto Skip"
+    },
+    "audioNotification": {
+        "message": "Audio Notification On Skip"
+    },
+    "audioNotificationDescription": {
+        "message": "Audio notification on skip will play a sound whenever a segment is skipped. If disabled (or auto skip is disabled), no sound will be played."
+    },
+    "skipSoundVolume": {
+        "message": "Skip Sound Volume"
+    },
+    "skipSoundVolumeDescription": {
+        "message": "Playback volume of the skip notification sound. The preview uses the same volume as the actual skip."
+    },
+    "skipSoundFade": {
+        "message": "Skip Sound Fade-Out"
+    },
+    "skipSoundFadeDescription": {
+        "message": "Gradually fade the skip sound to silence after it reaches the chosen progress of playback (e.g. 75% fades out the last quarter). 100% disables the fade."
+    },
+    "showTimeWithSkips": {
+        "message": "Show Time With Skips Removed"
+    },
+    "showTimeWithSkipsDescription": {
+        "message": "This time appears in brackets next to the current time on below the Seek Bar. This shows the total video duration minus any segments. This includes segments marked as only \"Show In Seek Bar\"."
+    },
+    "youHaveSkipped": {
+        "message": "You've skipped"
+    },
+    "minLower": {
+        "message": "minute"
+    },
+    "minsLower": {
+        "message": "minutes"
+    },
+    "hourLower": {
+        "message": "hour"
+    },
+    "hoursLower": {
+        "message": "hours"
+    },
+    "youHaveSavedTime": {
+        "message": "You've saved people"
+    },
+    "youHaveSavedTimeEnd": {
+        "message": "of their lives"
+    },
+    "serverStatus": {
+        "message": "Server Status"
+    },
+    "projectRepo": {
+        "message": "Source Code"
+    },
+    "statusReminder": {
+        "message": "Check bili-cleaner.thelaughingghost.workers.dev/health for server status."
+    },
+    "changeUserID": {
+        "message": "Import/Export Your Private UserID"
+    },
+    "whatChangeUserID": {
+        "message": "This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you. If you are looking for your public userID, click the clipboard icon in the popup."
+    },
+    "setUserID": {
+        "message": "Set Private UserID"
+    },
+    "userIDChangeWarning": {
+        "message": "Warning: Changing the Private UserID is permanent. Are you sure you would like to do this? Make sure to backup your old one just in case."
+    },
+    "createdBy": {
+        "message": "Created By"
+    },
+    "minDuration": {
+        "message": "Minimum duration (seconds):"
+    },
+    "minDurationDescription": {
+        "message": "Segments shorter than the set value will not be skipped or show in the player."
+    },
+    "enableManualSkipOnFullVideo": {
+        "message": "Use manual skip when a full video label exists"
+    },
+    "whatManualSkipOnFullVideo": {
+        "message": "For people who want to watch the video uninterrupted if it is fully sponsored or self promotion."
+    },
+    "enableSkipOnSeekToSegment": {
+        "message": "Skip when seeking directly into a segment"
+    },
+    "whatSkipOnSeekToSegment": {
+        "message": "Automatically skip a segment even if you manually seek into the middle of it."
+    },
+    "optionSectionSkipNotice": {
+        "message": "Skip Notice"
+    },
+    "optionSectionPlayerAndButtons": {
+        "message": "Player & Popup"
+    },
+    "showNewIcon": {
+        "message": "Use new icon"
+    },
+    "optionSectionExtensionRelated": {
+        "message": "Option section extension related"
+    },
+    "advanceSkipNotice": {
+        "message": "Show skip notice before segment starts"
+    },
+    "skipNoticeDurationBefore": {
+        "message": "Advance notice lead time (seconds):"
+    },
+    "skipNoticeDurationBeforeDescription": {
+        "message": "Show the skip notice this many seconds before entering a segment."
+    },
+    "skipNoticeDuration": {
+        "message": "Skip notice duration (seconds):"
+    },
+    "skipNoticeDurationDescription": {
+        "message": "The skip notice will stay on screen for at least this many seconds. For manual skipping, it may be visible for longer."
+    },
+    "shortCheck": {
+        "message": "The following submission is shorter than your minimum duration option. This could mean that this is already submitted, and just being ignored due to this option. Are you sure you would like to submit?"
+    },
+    "customServerAddress": {
+        "message": "Primary Server Address"
+    },
+    "customServerAddressDescription": {
+        "message": "Server address used to fetch and submit skip segments. Keep the default unless you run your own Bili-Cleaner node."
+    },
+    "mirrorServerAddresses": {
+        "message": "Fallback Servers"
+    },
+    "officialMirrorServer": {
+        "message": "Mirror Node"
+    },
+    "communityMirrorServer": {
+        "message": "Community Mirror"
+    },
+    "expandMirrorServers": {
+        "message": "Expand"
+    },
+    "collapseMirrorServers": {
+        "message": "Collapse"
+    },
+    "mirrorServerAddressesDescription": {
+        "message": "Backup nodes used automatically when the primary server is unavailable."
+    },
+    "serverNodeStatus": {
+        "message": "Server Connection"
+    },
+    "serverNodeStatusDescription": {
+        "message": "Requests use the primary server and automatically fall back if unreachable. Status is checked automatically."
+    },
+    "refreshServerStatus": {
+        "message": "Refresh Status"
+    },
+    "checkServerStatus": {
+        "message": "Check server status"
+    },
+    "addAndCheckServer": {
+        "message": "Add server"
+    },
+    "removeServer": {
+        "message": "Remove"
+    },
+    "mirrorServerAddressPlaceholder": {
+        "message": "https://your-node.example.com"
+    },
+    "serverNodeCount": {
+        "message": "$COUNT$ configured",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverNodeEmpty": {
+        "message": "No fallback servers configured."
+    },
+    "serverNodePreferred": {
+        "message": "Primary"
+    },
+    "serverNodeFallback": {
+        "message": "Fallback"
+    },
+    "serverNodeAvailable": {
+        "message": "Online"
+    },
+    "serverNodeOpen": {
+        "message": "Offline"
+    },
+    "serverNodeRecovering": {
+        "message": "Recovering"
+    },
+    "serverNodeChecking": {
+        "message": "Checking..."
+    },
+    "serverNodeUnknown": {
+        "message": "Unknown"
+    },
+    "serverNodeRetryAt": {
+        "message": "Retry at $TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "cacheManagement": {
+        "message": "Cache management"
+    },
+    "segmentResponseCache": {
+        "message": "Segment response cache"
+    },
+    "videoLabelsCache": {
+        "message": "Video labels cache"
+    },
+    "totalCacheSize": {
+        "message": "Total cache size"
+    },
+    "refreshCacheStats": {
+        "message": "Refresh cache stats"
+    },
+    "clearAllCache": {
+        "message": "Clear cache"
+    },
+    "confirmClearAllCache": {
+        "message": "Clear all locally cached segments and video labels?"
+    },
+    "clearAllCacheSuccess": {
+        "message": "Cache cleared."
+    },
+    "clearAllCacheFailed": {
+        "message": "Failed to clear cache"
+    },
+    "cacheManagementDescription": {
+        "message": "Cached segment responses expire automatically. Clear cache to fetch fresh data immediately."
+    },
+    "enableCache": {
+        "message": "Enable local segment cache"
+    },
+    "enableCacheDescription": {
+        "message": "Cache fetched segment lists locally for faster repeat playback."
+    },
+    "cacheType": {
+        "message": "Cache type"
+    },
+    "cacheSize": {
+        "message": "Cache size"
+    },
+    "cacheEntries": {
+        "message": "Cache entries"
+    },
+    "dailyHits": {
+        "message": "Daily hits"
+    },
+    "dailyDataRetrieved": {
+        "message": "Daily data retrieved"
+    },
+    "save": {
+        "message": "Save"
+    },
+    "reset": {
+        "message": "Reset"
+    },
+    "customAddressError": {
+        "message": "This address is not in the right form. Make sure you have http:// or https:// at the beginning and no trailing slashes."
+    },
+    "areYouSureReset": {
+        "message": "Are you sure you would like to reset this?"
+    },
+    "exportOtherData": {
+        "message": "Import/Export All Other Data"
+    },
+    "whatExportOptions": {
+        "message": "This is your entire configuration in JSON. This includes your Private UserID, so be sure to share this wisely."
+    },
+    "setOptions": {
+        "message": "Set Options"
+    },
+    "incorrectlyFormattedOptions": {
+        "message": "This JSON is not formatted correctly. Your options have not been changed."
+    },
+    "confirmNoticeTitle": {
+        "message": "Submit Segment"
+    },
+    "submit": {
+        "message": "Submit"
+    },
+    "cancel": {
+        "message": "Cancel"
+    },
+    "delete": {
+        "message": "Delete"
+    },
+    "preview": {
+        "message": "Preview"
+    },
+    "unsubmitted": {
+        "message": "Unsubmitted"
+    },
+    "inspect": {
+        "message": "Inspect"
+    },
+    "edit": {
+        "message": "Edit"
+    },
+    "copyDebugInformation": {
+        "message": "Copy Debug Information To Clipboard"
+    },
+    "copyDebugInformationFailed": {
+        "message": "Failed to write to clipboard"
+    },
+    "copyDebugInformationOptions": {
+        "message": "Copies information to the clipboard to be provided to a developer when raising a bug / when a developer requests it. Sensitive information such as your user ID, whitelisted channels, and custom server address have been removed. However it does contain information such as your useragent, browser, operating system, and extension version number."
+    },
+    "copyDebugInformationComplete": {
+        "message": "The debug information has been copied to the clip board. Feel free to remove any information you would rather not share. Save this in a text file or paste into the bug report."
+    },
+    "keyAlreadyUsed": {
+        "message": "This shortcut is bound to another action. Please select a different one."
+    },
+    "to": {
+        "message": "to"
+    },
+    "CopiedExclamation": {
+        "message": "Copied!"
+    },
+    "generic_guideline1": {
+        "message": "Include segue transitions"
+    },
+    "generic_guideline2": {
+        "message": "Plays as if nothing was skipped"
+    },
+    "category_sponsor": {
+        "message": "Sponsor"
+    },
+    "category_sponsor_description": {
+        "message": "Paid promotion, paid referrals and direct advertisements. Not for self-promotion or free shoutouts to causes/creators/websites/products they like."
+    },
+    "category_sponsor_guideline1": {
+        "message": "Paid promotions"
+    },
+    "category_sponsor_guideline2": {
+        "message": "Not for donations or custom merch"
+    },
+    "category_selfpromo": {
+        "message": "Unpaid / Self Promotion"
+    },
+    "category_selfpromo_description": {
+        "message": "Similar to \"sponsor\" except for unpaid or self promotion. This includes sections about merchandise, donations, or information about who they collaborated with."
+    },
+    "category_selfpromo_guideline1": {
+        "message": "Donations, memberships and custom merch"
+    },
+    "category_selfpromo_guideline2": {
+        "message": "Free shoutouts that don't add to the video"
+    },
+    "category_selfpromo_guideline3": {
+        "message": "Not for corporate designed products and merch"
+    },
+    "category_exclusive_access": {
+        "message": "Exclusive Access"
+    },
+    "category_exclusive_access_description": {
+        "message": "Only for labeling entire videos. Used when a video showcases a product, service or location that they've received free or subsidized access to."
+    },
+    "category_exclusive_access_pill": {
+        "message": "This video showcases a product, service or location that they've received free or subsidized access to"
+    },
+    "category_exclusive_access_guideline1": {
+        "message": "Entire video showcases something with free or subsidized access"
+    },
+    "category_interaction": {
+        "message": "Interaction Reminder"
+    },
+    "category_interaction_description": {
+        "message": "When there is a short reminder to like, subscribe or follow them in the middle of content. If it is long or about something specific, it should be under self promotion instead."
+    },
+    "category_interaction_guideline1": {
+        "message": "Short reminders to like, subscribe or follow"
+    },
+    "category_interaction_guideline2": {
+        "message": "Includes indirect reminders to comment"
+    },
+    "category_interaction_guideline3": {
+        "message": "Not for general promotion, only calls to action"
+    },
+    "category_interaction_short": {
+        "message": "Interaction"
+    },
+    "category_intro": {
+        "message": "Intermission / Intro"
+    },
+    "category_intro_description": {
+        "message": "An interval without actual content. Could be a pause, static frame, repeating animation. This should not be used for transitions containing information."
+    },
+    "category_intro_short": {
+        "message": "Intro"
+    },
+    "category_intro_guideline1": {
+        "message": "Interval without actual content"
+    },
+    "category_intro_guideline2": {
+        "message": "Not for transitions with information"
+    },
+    "category_outro": {
+        "message": "Endcards / Outro"
+    },
+    "category_outro_description": {
+        "message": "Credits or end-screen cards at the end of a video. Not for conclusions with content."
+    },
+    "category_outro_guideline1": {
+        "message": "Don't include content, even if endcards are on screen"
+    },
+    "category_preview": {
+        "message": "Preview / Recap"
+    },
+    "category_preview_description": {
+        "message": "Recaps or previews showing clips from this video or series."
+    },
+    "category_preview_guideline1": {
+        "message": "Clips that appear later, or in a future video"
+    },
+    "category_preview_guideline2": {
+        "message": "Recap of a previous video"
+    },
+    "category_preview_guideline3": {
+        "message": "Not for sections that add additional content"
+    },
+    "category_filler": {
+        "message": "Filler / Tangent"
+    },
+    "category_filler_description": {
+        "message": "Tangential scenes added only for filler or humor that are not required to understand the main content of the video. This should not include segments providing context or background details. This is a very aggressive category meant for when you aren't in the mood for \"fun\"."
+    },
+    "category_filler_short": {
+        "message": "Filler"
+    },
+    "category_filler_guideline1": {
+        "message": "Tangential scenes only for filler or humor"
+    },
+    "category_filler_guideline2": {
+        "message": "Distractions, bloopers, replays"
+    },
+    "category_filler_guideline3": {
+        "message": "Not for scenes required to understand the topic"
+    },
+    "category_music_offtopic": {
+        "message": "Non-Music Section"
+    },
+    "category_music_offtopic_description": {
+        "message": "Only for use in music videos. This only should be used for sections of music videos that aren't already covered by another category."
+    },
+    "category_music_offtopic_short": {
+        "message": "Non-Music"
+    },
+    "category_music_offtopic_guideline1": {
+        "message": "Sections not in official releases"
+    },
+    "category_music_offtopic_guideline2": {
+        "message": "Non-music in a live performance"
+    },
+    "category_poi_highlight": {
+        "message": "Highlight"
+    },
+    "category_poi_highlight_description": {
+        "message": "The part of the video that most people are looking for. Similar to \"Video starts at x\" comments."
+    },
+    "category_poi_highlight_guideline1": {
+        "message": "Section most people are looking for"
+    },
+    "category_poi_highlight_guideline2": {
+        "message": "Can skip context"
+    },
+    "category_poi_highlight_guideline3": {
+        "message": "Can skip to the title or thumbnail"
+    },
+    "category_padding": {
+        "message": "Padding"
+    },
+    "category_padding_description": {
+        "message": "Blank or static filler frames at the start or end of a video."
+    },
+    "category_padding_short": {
+        "message": "Padding"
+    },
+    "category_padding_guideline1": {
+        "message": "Extra intro or outro buffer with no content"
+    },
+    "category_padding_guideline2": {
+        "message": "Silent or static padding before or after the main video"
+    },
+    "category_livestream_messages": {
+        "message": "Livestream: Donation/Message Readings"
+    },
+    "category_livestream_messages_short": {
+        "message": "Message Reading"
+    },
+    "autoSkip": {
+        "message": "Auto Skip"
+    },
+    "manualSkip": {
+        "message": "Manual Skip"
+    },
+    "showOverlay": {
+        "message": "Show In Seek Bar"
+    },
+    "disable": {
+        "message": "Disable"
+    },
+    "autoSkip_POI": {
+        "message": "Auto skip to the start"
+    },
+    "manualSkip_POI": {
+        "message": "Ask when video loads"
+    },
+    "showOverlay_POI": {
+        "message": "Show In Seek Bar"
+    },
+    "showOverlay_full": {
+        "message": "Show Label"
+    },
+    "autoSkipOnMusicVideos": {
+        "message": "Auto skip all segments when there is a non-music segment"
+    },
+    "clickableTimeDanmaku": {
+        "message": "Clickable time danmaku"
+    },
+    "danmakuSkip": {
+        "message": "Match parachute time from the danmaku"
+    },
+    "autoSkipDanmakuSkip": {
+        "message": "Automatically skip after matching successfully"
+    },
+    "menuDanmakuSkip": {
+        "message": "Open the submission window after matching successfully"
+    },
+    "checkTimeDanmakuSkip": {
+        "message": "Check if there is already uploaded skip info near the segment, if so, this feature will not be triggered"
+    },
+    "danmakuOffsetMatchingRegexPattern": {
+        "message": "Danmaku Timestamp Offset Pattern"
+    },
+    "danmakuOffsetRegexPatternPlaceholder": {
+        "message": "Danmaku offset regex pattern placeholder"
+    },
+    "danmakuOffsetRegexTitle": {
+        "message": "Danmaku offset regex title"
+    },
+    "danmakuOffsetRegexPatternDescription": {
+        "message": "Danmaku offset regex pattern description"
+    },
+    "muteSegments": {
+        "message": "Allow segments that mute audio instead of skip"
+    },
+    "fullVideoSegments": {
+        "message": "Show an icon when a video is entirely an advertisement"
+    },
+    "fullVideoLabelsOnThumbnailsMode": {
+        "message": "Thumbnail Labels for Full-Video Categories"
+    },
+    "fullVideoLabelsOnThumbnailsMode0": {
+        "message": "Disabled"
+    },
+    "fullVideoLabelsOnThumbnailsMode1": {
+        "message": "Show badge only"
+    },
+    "fullVideoLabelsOnThumbnailsMode2": {
+        "message": "Show badge and dim thumbnail"
+    },
+    "fullVideoLabelsOnThumbnailsMode2_Warning": {
+        "message": "Warning: Dimming thumbnails may affect visibility on some Bilibili pages."
+    },
+    "fullVideoLabelsOnThumbnailsMode3": {
+        "message": "Hide labeled videos"
+    },
+    "fullVideoLabelsOnThumbnailsMode4": {
+        "message": "Blur labeled thumbnails"
+    },
+    "fullVideoLabelsOnThumbnailsMode5": {
+        "message": "Highlight with border"
+    },
+    "fullVideoBlock": {
+        "message": "Full-Video Block"
+    },
+    "previewColor": {
+        "message": "Unsubmitted Color"
+    },
+    "seekBarColor": {
+        "message": "Seek Bar Color"
+    },
+    "category": {
+        "message": "Category"
+    },
+    "skipOption": {
+        "message": "Skip Option"
+    },
+    "enableTestingServer": {
+        "message": "Enable Beta Testing Server"
+    },
+    "whatEnableTestingServer": {
+        "message": "Your submissions and votes WILL NOT COUNT towards the main server. Only use this for testing."
+    },
+    "bracketNow": {
+        "message": "(Now)"
+    },
+    "moreCategories": {
+        "message": "More Categories"
+    },
+    "chooseACategory": {
+        "message": "Choose a Category"
+    },
+    "enableThisCategoryFirst": {
+        "message": "To submit segments with the category of \"{0}\", you must enable it in the options. You will be redirected to the options now."
+    },
+    "poiOnlyOneSegment": {
+        "message": "Warning: This type of segment can have a maximum of one active at a time. Submitting multiple will cause a random one to be shown."
+    },
+    "youMustSelectACategory": {
+        "message": "You must select a category for all segments you are submitting!"
+    },
+    "bracketStart": {
+        "message": "(Start)"
+    },
+    "bracketEnd": {
+        "message": "(End)"
+    },
+    "End": {
+        "message": "End"
+    },
+    "hiddenDueToDownvote": {
+        "message": "hidden: downvote"
+    },
+    "hiddenDueToDuration": {
+        "message": "hidden: too short"
+    },
+    "manuallyHidden": {
+        "message": "manually hidden"
+    },
+    "channelDataNotFound": {
+        "message": "Channel ID is not loaded yet. If you are using an embedded video, try using the Bilibili homepage instead. This could also be caused by changes in the Bilibili layout, if you think so, make a comment here:"
+    },
+    "invidiousPermissionRefresh": {
+        "message": "The browser has revoked an optional host permission. Click below to grant it again."
+    },
+    "acceptPermission": {
+        "message": "Grant Permission"
+    },
+    "permissionRequestSuccess": {
+        "message": "Permission request succeeded!"
+    },
+    "permissionRequestFailed": {
+        "message": "Permission request failed, did you click deny?"
+    },
+    "forceChannelCheck": {
+        "message": "Force Channel Check Before Skipping"
+    },
+    "whatForceChannelCheck": {
+        "message": "By default, it will skip segments right away before it even knows what the channel is. By default, some segments at the start of the video might be skipped on whitelisted channels. Enabling this option will prevent this but making all skipping have a slight delay as getting the channelID can take some time. This delay might be unnoticeable if you have fast internet."
+    },
+    "forceChannelCheckPopup": {
+        "message": "Consider Enabling \"Force Channel Check Before Skipping\""
+    },
+    "enableSpeedUp": {
+        "message": "Speed up segments instead of skipping"
+    },
+    "whatEnableSpeedUp": {
+        "message": "Fast-forward through matched segments at a higher playback rate instead of jumping past them."
+    },
+    "speedUpPlaybackRate": {
+        "message": "Fast-forward speed"
+    },
+    "speedUpPlaybackRateDescription": {
+        "message": "Playback rate applied while fast-forwarding through a segment."
+    },
+    "downvoteDescription": {
+        "message": "Incorrect/Wrong Timing"
+    },
+    "incorrectVote": {
+        "message": "Incorrect"
+    },
+    "harmfulVote": {
+        "message": "Harmful"
+    },
+    "incorrectCategory": {
+        "message": "Change Category"
+    },
+    "nonMusicCategoryOnMusic": {
+        "message": "This video is categorized as music. Are you sure this has a sponsor? If this is actually a \"Non-Music segment\", open up the extension options and enable this category. Then, you can submit this segment as \"Non-Music\" instead of sponsor. Please read the guidelines if you are confused."
+    },
+    "multipleSegments": {
+        "message": "Multiple Segments"
+    },
+    "guidelines": {
+        "message": "Guidelines"
+    },
+    "readTheGuidelines": {
+        "message": "Read The Guidelines!!"
+    },
+    "skipFrameShortcutPopupLine1": {
+        "message": "Use frame step shortcuts to fine-tune segment boundaries"
+    },
+    "skipFrameShortcutPopupLine2": {
+        "message": "Press {0} to step frame by frame"
+    },
+    "optionsPage": {
+        "message": "Options page"
+    },
+    "categoryUpdate1": {
+        "message": "Categories are here!"
+    },
+    "categoryUpdate2": {
+        "message": "Open the options to skip intros, outros, merch, etc."
+    },
+    "help": {
+        "message": "Help"
+    },
+    "GotIt": {
+        "message": "Got it"
+    },
+    "fullVideoTooltipWarning": {
+        "message": "This segment is large. If the whole video is about one topic, then change from \"Skip\" to \"Full Video\". See the guidelines for more information."
+    },
+    "categoryPillTitleText": {
+        "message": "This entire video is labeled as this category and is too tightly integrated to be able to separate"
+    },
+    "chapterNameTooltipWarning": {
+        "message": "One of your chapter names is similar to a category. You should use categories when possible instead."
+    },
+    "experimentOptOut": {
+        "message": "Experiment opt out"
+    },
+    "hideForever": {
+        "message": "Hide forever"
+    },
+    "warningChatInfo": {
+        "message": "We noticed you were making some common mistakes. We very much appreciate your work so far, but we strive towards perfection here, so even very small mistakes matter :)"
+    },
+    "questionButton": {
+        "message": "I have a question"
+    },
+    "askAQuestion": {
+        "message": "Ask a question"
+    },
+    "warningConfirmButton": {
+        "message": "I understand the reason"
+    },
+    "warningError": {
+        "message": "Error when trying to acknowledge warning:"
+    },
+    "deArrowMessageReceived": {
+        "message": "Received custom title and thumbnail data"
+    },
+    "Donate": {
+        "message": "Donate"
+    },
+    "considerDonating": {
+        "message": "Help fund development"
+    },
+    "hideDonationLink": {
+        "message": "Hide Donation Link"
+    },
+    "darkModeOptionsPage": {
+        "message": "Dark Mode On Options Page"
+    },
+    "LearnMore": {
+        "message": "Learn More"
+    },
+    "FullDetails": {
+        "message": "Full Details"
+    },
+    "CopyDownvoteButtonInfo": {
+        "message": "Downvotes and creates a local copy for you to resubmit"
+    },
+    "OpenCategoryWikiPage": {
+        "message": "Open this category's wiki page."
+    },
+    "CopyAndDownvote": {
+        "message": "Copy and downvote"
+    },
+    "ContinueVoting": {
+        "message": "Continue Voting"
+    },
+    "ChangeCategoryTooltip": {
+        "message": "This will instantly apply to your segments"
+    },
+    "downvote": {
+        "message": "Downvote"
+    },
+    "upvote": {
+        "message": "Upvote"
+    },
+    "hideSegment": {
+        "message": "Hide segment"
+    },
+    "skipSegment": {
+        "message": "Skip segment"
+    },
+    "playChapter": {
+        "message": "Play chapter"
+    },
+    "SponsorTimeEditScrollNewFeature": {
+        "message": "Use your mousewheel while hovering over the edit box to quickly adjust the time. Combinations of the ctrl or shift key can be used to fine tune the changes."
+    },
+    "categoryPillNewFeature": {
+        "message": "New! See when a video is entirely sponsored or self-promotion"
+    },
+    "yearAbbreviation": {
+        "message": "y"
+    },
+    "dayAbbreviation": {
+        "message": "d"
+    },
+    "hourAbbreviation": {
+        "message": "h"
+    },
+    "optionsTabBehavior": {
+        "message": "Video Skipper"
+    },
+    "optionsTabInterface": {
+        "message": "Interface"
+    },
+    "optionsTabKeyBinds": {
+        "message": "Shortcuts"
+    },
+    "optionsTabBackup": {
+        "message": "Backup/Restore"
+    },
+    "optionsTabAdvanced": {
+        "message": "Server & Cache"
+    },
+    "optionsTabExperiment": {
+        "message": "Options tab experiment"
+    },
+    "noticeCollapseLabel": {
+        "message": "Notice collapse label"
+    },
+    "noticeCollapseNever": {
+        "message": "Notice collapse never"
+    },
+    "noticeFadeLabel": {
+        "message": "Notice fade label"
+    },
+    "noticeFadeNever": {
+        "message": "Notice fade never"
+    },
+    "noticeAppearanceHandled": {
+        "message": "Notice appearance handled"
+    },
+    "noticeAppearanceAll": {
+        "message": "Notice appearance all"
+    },
+    "noticeVisibilityLabel": {
+        "message": "Skip notice appearance"
+    },
+    "unbind": {
+        "message": "Unbind"
+    },
+    "notSet": {
+        "message": "Not set"
+    },
+    "change": {
+        "message": "Change"
+    },
+    "bilibiliKeybindWarning": {
+        "message": "This shortcut may conflict with a built-in Bilibili hotkey."
+    },
+    "betaServerWarning": {
+        "message": "BETA Server is enabled!"
+    },
+    "openOptionsPage": {
+        "message": "Open options page"
+    },
+    "resetToDefault": {
+        "message": "Reset settings to default"
+    },
+    "confirmResetToDefault": {
+        "message": "Are you sure you want to reset all settings to their default values? This cannot be undone."
+    },
+    "exportSegments": {
+        "message": "Export segments"
+    },
+    "importSegments": {
+        "message": "Import segments"
+    },
+    "Import": {
+        "message": "Import"
+    },
+    "disclaimer": {
+        "message": "Disclaimer"
+    },
+    "hideNewFeatureUpdates": {
+        "message": "Hide prompts about new features"
+    },
+    "unsubmittedSegmentCounts": {
+        "message": "You currently have {0} on {1}"
+    },
+    "unsubmittedSegmentCountsZero": {
+        "message": "You currently have no unsubmitted segments"
+    },
+    "unsubmittedSegmentsSingular": {
+        "message": "unsubmitted segment"
+    },
+    "unsubmittedSegmentsPlural": {
+        "message": "unsubmitted segments"
+    },
+    "videosSingular": {
+        "message": "video"
+    },
+    "videosPlural": {
+        "message": "videos"
+    },
+    "clearUnsubmittedSegments": {
+        "message": "Clear all segments"
+    },
+    "clearUnsubmittedSegmentsConfirm": {
+        "message": "Are you sure you want to clear all your unsubmitted segments?"
+    },
+    "showUnsubmittedSegments": {
+        "message": "Show segments"
+    },
+    "hideUnsubmittedSegments": {
+        "message": "Hide segments"
+    },
+    "videoID": {
+        "message": "Video ID"
+    },
+    "segmentCount": {
+        "message": "Segment Count"
+    },
+    "actions": {
+        "message": "Actions"
+    },
+    "exportSegmentsAsURL": {
+        "message": "Share as URL"
+    },
+    "segmentFetchFailureWarning": {
+        "message": "Warning: The server hasn't responded with segments yet. There might actually be segments on this video already submitted but you just haven't received them due to issues with the server."
+    },
+    "allowScrollingToEdit": {
+        "message": "Allow Scrolling To Edit Times"
+    },
+    "showPreviewYoutubeButton": {
+        "message": "Show preview youtube button"
+    },
+    "NoticeTimeAfterSkip": {
+        "message": "{seconds}s"
+    },
+    "FillerWarning": {
+        "message": "Warning: This is an incredibly aggressive category. You most likely will have to unskip stuff, or disable it sometimes. Be warned that many videos have over 50% or more of the video skipped! However, remember that there are still specific guidelines to follow when submitting."
+    },
+    "cleanPopup": {
+        "message": "Compact popup"
+    },
+    "syncDisabledWarning": {
+        "message": "Warning: Extension storage has been disabled in your browser. Settings will not be saved if you try saving them."
+    },
+    "syncDisabledWarningDeArrow": {
+        "message": "DeArrow will not function without storage."
+    },
+    "syncDisabledFirefoxSuggestions": {
+        "message": "You can enable it by going to about:config and setting the value of \"webextensions.storage.sync.enabled\" to true."
+    },
+    "storageFull": {
+        "message": "Extension storage is full. Please delete some unsubmitted segments in the options."
+    },
+    "storageWriteFailed": {
+        "message": "Could not save local extension data. Your changes may not be saved. Browser error:"
+    },
+    "previewSegmentRequired": {
+        "message": "Please preview your segments before submitting. You can do this by clicking the preview button or using the following shortcut:"
+    },
+    "previewYoutubeVideoButton": {
+        "message": "Preview youtube video button"
+    },
+    "refreshPortedSegments": {
+        "message": "Refresh ported segments"
+    },
+    "refreshSuccess": {
+        "message": "Refresh success"
+    },
+    "refreshFailed": {
+        "message": "Refresh failed"
+    },
+    "dynamicAndCommentSponsorBlocker": {
+        "message": "Feed & Comment Sponsor Blocker"
+    },
+    "dynamicAndCommentSponsorBlockerDescription": {
+        "message": "Dynamic and comment sponsor blocker description"
+    },
+    "dynamicSpaceSponsorBlocker": {
+        "message": "Dynamic space sponsor blocker"
+    },
+    "dynamicSpaceSponsorBlockerDescription": {
+        "message": "Dynamic space sponsor blocker description"
+    },
+    "dynamicAndCommentSponsorWhitelistedChannels": {
+        "message": "Whitelisted Channels for Sponsor Blocker"
+    },
+    "dynamicAndCommentSponsorWhitelistedChannelsDescription": {
+        "message": "Dynamic and comment sponsor whitelisted channels description"
+    },
+    "dynamicSponsorShow": {
+        "message": "Show Sponsored Content"
+    },
+    "dynamicSponsorHide": {
+        "message": "Hide Sponsored Content"
+    },
+    "dynamicAndCommentSponsorRegexPattern": {
+        "message": "Sponsor Matching Pattern"
+    },
+    "dynamicAndCommentSponsorRegexPatternDescription": {
+        "message": "Dynamic and comment sponsor regex pattern description"
+    },
+    "dynamicAndCommentSponsorRegexFlags": {
+        "message": "Sponsor Matching Flags"
+    },
+    "dynamicAndCommentSponsorRegexFlagsDescription": {
+        "message": "Dynamic and comment sponsor regex flags description"
+    },
+    "dynamicSponsorRuleName_legacyCustom": {
+        "message": "Custom Rule"
+    },
+    "category_dynamicSponsor_sponsor": {
+        "message": "Sponsored Post"
+    },
+    "category_dynamicSponsor_sponsor_description": {
+        "message": "Sponsored or promotional feed posts and comments."
+    },
+    "category_dynamicSponsor_forward_sponsor": {
+        "message": "Forwarded Sponsor"
+    },
+    "category_dynamicSponsor_forward_sponsor_description": {
+        "message": "Reposted or forwarded promotional content."
+    },
+    "category_dynamicSponsor_suspicion_sponsor": {
+        "message": "Suspected Sponsor"
+    },
+    "category_dynamicSponsor_suspicion_sponsor_description": {
+        "message": "Posts or comments suspected of containing promotions."
+    },
+    "DynamicSponsorMatch": {
+        "message": "Sponsored Content Detected"
+    },
+    "dynamicSponsorBlockerDebug": {
+        "message": "Dynamic sponsor blocker debug"
+    },
+    "dynamicSponsorBlockerDebugDescription": {
+        "message": "Dynamic sponsor blocker debug description"
+    },
+    "commentSponsorBlock": {
+        "message": "Comment sponsor block"
+    },
+    "commentSponsorBlockDescription": {
+        "message": "Comment sponsor block description"
+    },
+    "dynamicSponsorBlock": {
+        "message": "Dynamic sponsor block"
+    },
+    "dynamicSponsorBlockDescription": {
+        "message": "Dynamic sponsor block description"
+    },
+    "commentSponsorReplyBlock": {
+        "message": "Comment sponsor reply block"
+    },
+    "commentSponsorReplyBlockDescription": {
+        "message": "Comment sponsor reply block description"
+    },
+    "requestVote": {
+        "message": "Vote"
+    },
+    "whitelistManagement": {
+        "message": "Channel Whitelist"
+    },
+    "whitelistCount": {
+        "message": "{0} whitelisted channels"
+    },
+    "whitelistCountZero": {
+        "message": "No whitelisted channels yet."
+    },
+    "showWhitelist": {
+        "message": "Show whitelist"
+    },
+    "hideWhitelist": {
+        "message": "Hide whitelist"
+    },
+    "clearWhitelist": {
+        "message": "Clear whitelist"
+    },
+    "clearWhitelistConfirm": {
+        "message": "Remove all whitelisted channels?"
+    },
+    "removeFromWhitelistConfirm": {
+        "message": "Remove from whitelist confirm"
+    },
+    "whitelistUploaderName": {
+        "message": "Channel"
+    },
+    "whitelistUploaderId": {
+        "message": "UID"
+    },
+    "whitelistActions": {
+        "message": "Actions"
+    },
+    "whitelistRemove": {
+        "message": "Remove"
+    },
+    "whitelistEmptyHint": {
+        "message": "Use the extension popup on a Bilibili video page to whitelist a creator."
+    },
+    "whitelistUnknownUploader": {
+        "message": "Unknown channel"
+    },
+    "danmakuMatchingTitle": {
+        "message": "Danmaku matching title"
+    },
+    "cacheManagementTitle": {
+        "message": "Cache"
+    },
+    "dynamicAndCommentSponsorRegexPatternKeywordNumber": {
+        "message": "Dynamic and comment sponsor regex pattern keyword number"
+    },
+    "dynamicAndCommentSponsorRegexPatternKeywordNumberDescription": {
+        "message": "Dynamic and comment sponsor regex pattern keyword number description"
+    },
+    "lifecycleDebug": {
+        "message": "Lifecycle debug"
+    },
+    "lifecycleDebugDescription": {
+        "message": "Lifecycle debug description"
+    },
+    "copyPageLogs": {
+        "message": "Copy page logs"
+    },
+    "copyPageLogsSuccess": {
+        "message": "Copy page logs success"
+    },
+    "copyPageLogsFailed": {
+        "message": "Copy page logs failed"
+    },
+    "previewIncludeOtherSegments": {
+        "message": "Include other segments during preview"
+    },
+    "rules_categoryDescription": {
+        "message": "Description"
+    },
+    "category_jumpscare": {
+        "message": "Jumpscare"
+    },
+    "category_jumpscare_short": {
+        "message": "Jumpscare"
+    },
+    "category_jumpscare_description": {
+        "message": "Sudden loud noises or flashing visuals."
+    },
+    "category_jumpscare_guideline1": {
+        "message": "Sudden loud noises or startling visual scares"
+    },
+    "category_jumpscare_guideline2": {
+        "message": "Marked to warn or skip frightening moments"
+    },
+    "addServer": {
+        "message": "Add server"
+    },
+    "serverKindOfficial": {
+        "message": "Official"
+    },
+    "serverKindAlias": {
+        "message": "Alias"
+    },
+    "serverKindMirror": {
+        "message": "Mirror"
+    },
+    "serverKindCommunity": {
+        "message": "Custom"
+    },
+    "optionsTabCleaner": {
+        "message": "Cleaner & Filters"
+    },
+    "themeAriaLabel": {
+        "message": "Appearance theme"
+    },
+    "themeLight": {
+        "message": "Light"
+    },
+    "themeDark": {
+        "message": "Dark"
+    },
+    "themeAuto": {
+        "message": "Auto"
+    },
+    "themeLightTitle": {
+        "message": "Light Mode"
+    },
+    "themeDarkTitle": {
+        "message": "Dark Mode"
+    },
+    "themeAutoTitle": {
+        "message": "Match System Theme"
+    },
+    "bcHeaderTitle": {
+        "message": "Bili-Cleaner Preferences"
+    },
+    "bcHeaderSubtitle": {
+        "message": "Hide page clutter, filter unwanted content, customize blocking rules, and control playback. Changes apply immediately to open Bilibili tabs."
+    },
+    "bcActiveCount": {
+        "message": "$ACTIVE$ / $TOTAL$ active",
+        "placeholders": {
+            "active": {
+                "content": "$1"
+            },
+            "total": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcEnginePausedPill": {
+        "message": "Cleaner paused"
+    },
+    "bcResetDefaults": {
+        "message": "Reset Defaults"
+    },
+    "bcConfirmReset": {
+        "message": "Confirm Reset"
+    },
+    "bcEngineTitle": {
+        "message": "Page & Content Cleaner"
+    },
+    "bcTagActive": {
+        "message": "Active"
+    },
+    "bcTagPaused": {
+        "message": "Paused"
+    },
+    "bcEngineActiveDesc": {
+        "message": "Page cleanup and content filters are active on your open Bilibili tabs."
+    },
+    "bcEnginePausedDesc": {
+        "message": "Paused — page cleanup and content filters are temporarily turned off."
+    },
+    "bcStateOn": {
+        "message": "On"
+    },
+    "bcStateOff": {
+        "message": "Off"
+    },
+    "bcToastSaved": {
+        "message": "Saved & applied"
+    },
+    "bcAllEnabled": {
+        "message": "All enabled"
+    },
+    "bcAllDisabled": {
+        "message": "All disabled"
+    },
+    "bcToastMinDuration": {
+        "message": "Min duration: $VAL$",
+        "placeholders": {
+            "val": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastFps": {
+        "message": "Frame step rate: $FPS$ FPS",
+        "placeholders": {
+            "fps": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastReset": {
+        "message": "Cleaner preferences restored to defaults"
+    },
+    "bcSearchPlaceholder": {
+        "message": "Search settings...  (press /)"
+    },
+    "bcSearchAria": {
+        "message": "Search Bili-Cleaner settings"
+    },
+    "bcClearSearch": {
+        "message": "Clear search"
+    },
+    "bcClear": {
+        "message": "Clear"
+    },
+    "bcSearchResultsAria": {
+        "message": "Search results"
+    },
+    "bcSearchFound": {
+        "message": "Found $COUNT$ matching settings for \"$QUERY$\"",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            },
+            "query": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcBackToTabs": {
+        "message": "Clear Search"
+    },
+    "bcSearchEmpty": {
+        "message": "No matching settings found. Try searching for \"ad\", \"comment\", \"duration\", \"uploader\", or \"frame\"."
+    },
+    "bcTabUi": {
+        "message": "UI Cleaner"
+    },
+    "bcTabFilters": {
+        "message": "Content Filters"
+    },
+    "bcTabPatterns": {
+        "message": "Blocking Rules"
+    },
+    "bcTabPlayer": {
+        "message": "Frame Stepping"
+    },
+    "bcUiSummary": {
+        "message": "Hide banners, promotional icons, and clutter as soon as Bilibili pages open."
+    },
+    "bcFiltersSummary": {
+        "message": "Automatically hide unwanted comments, dynamic posts, and video recommendations as you browse."
+    },
+    "bcPlayerSummary": {
+        "message": "Frame stepping works independently even when Page & Content Cleaner is paused."
+    },
+    "bcEnableAll": {
+        "message": "Enable All"
+    },
+    "bcDisableAll": {
+        "message": "Disable All"
+    },
+    "bcUiGroupNavTitle": {
+        "message": "Top Navigation Bar Icons"
+    },
+    "bcUiGroupNavDesc": {
+        "message": "Individually hide promotional icons and trending placeholders in the Bilibili header bar."
+    },
+    "bcHideNavAppTitle": {
+        "message": "App Download Icon"
+    },
+    "bcHideNavAppDesc": {
+        "message": "Hides the Download App icon and QR code popup."
+    },
+    "bcHideNavMatchTitle": {
+        "message": "Esports Match Icon"
+    },
+    "bcHideNavMatchDesc": {
+        "message": "Hides the Esports Match navigation icon."
+    },
+    "bcHideNavShowTitle": {
+        "message": "Member Shop / Show Icon"
+    },
+    "bcHideNavShowDesc": {
+        "message": "Hides the Member Shop / Show navigation icon."
+    },
+    "bcHideNavGameTitle": {
+        "message": "Game Center Icon"
+    },
+    "bcHideNavGameDesc": {
+        "message": "Hides the Game Center navigation icon."
+    },
+    "bcHideNavLocationTitle": {
+        "message": "Event & Promo Entry Icon"
+    },
+    "bcHideNavLocationDesc": {
+        "message": "Hides seasonal campaign and event entry icons."
+    },
+    "bcHideSearchPlaceholderTitle": {
+        "message": "Search Bar Placeholder"
+    },
+    "bcHideSearchPlaceholderDesc": {
+        "message": "Hides trending promotional text inside the search box."
+    },
+    "bcUiGroupAdsTitle": {
+        "message": "Feed Ad & Promo Cards"
+    },
+    "bcUiGroupAdsDesc": {
+        "message": "Individually hide sponsored, paid course, promotional, and sidebar ad cards."
+    },
+    "bcHideFeedAdTitle": {
+        "message": "Sponsored Feed Ad Cards"
+    },
+    "bcHideFeedAdDesc": {
+        "message": "Hides sponsored ad cards in homepage feeds."
+    },
+    "bcHideFeedCheeseTitle": {
+        "message": "Paid Course Cards"
+    },
+    "bcHideFeedCheeseDesc": {
+        "message": "Hides paid course promo cards in homepage feeds."
+    },
+    "bcHideFeedAdCreativeTitle": {
+        "message": "Promotional Feed Cards"
+    },
+    "bcHideFeedAdCreativeDesc": {
+        "message": "Hides native promotional cards in homepage feeds."
+    },
+    "bcHideVideoAdSmallTitle": {
+        "message": "Sidebar Small Ad Cards"
+    },
+    "bcHideVideoAdSmallDesc": {
+        "message": "Hides compact ad cards on video watch sidebars."
+    },
+    "bcHideVideoGameSmallTitle": {
+        "message": "Sidebar Small Game Cards"
+    },
+    "bcHideVideoGameSmallDesc": {
+        "message": "Hides compact game promo cards on video watch sidebars."
+    },
+    "bcUiGroupVideoTitle": {
+        "message": "Video Page Elements"
+    },
+    "bcUiGroupVideoDesc": {
+        "message": "Individually hide extra banners, tags, and clutter blocks on watch pages."
+    },
+    "bcHideVideoResourceListTitle": {
+        "message": "Resource List Panel"
+    },
+    "bcHideVideoResourceListDesc": {
+        "message": "Hides the promotional resource list section."
+    },
+    "bcHideVideoCopyrightTitle": {
+        "message": "Copyright Badge"
+    },
+    "bcHideVideoCopyrightDesc": {
+        "message": "Hides the copyright notice tag under the video title."
+    },
+    "bcHideVideoVipEntryTitle": {
+        "message": "VIP Entry Banner"
+    },
+    "bcHideVideoVipEntryDesc": {
+        "message": "Hides the Big VIP promotional entry banner."
+    },
+    "bcHideVideoNoteTitle": {
+        "message": "Video Notes Entry"
+    },
+    "bcHideVideoNoteDesc": {
+        "message": "Hides the video notes prompt block."
+    },
+    "bcHideVideoPortButtonTitle": {
+        "message": "Extra Action Button"
+    },
+    "bcHideVideoPortButtonDesc": {
+        "message": "Hides the extra third-party button under the player."
+    },
+    "bcUiGroupDynamicTitle": {
+        "message": "Dynamic Feed Layout"
+    },
+    "bcUiGroupDynamicDesc": {
+        "message": "Individually adjust the dynamic feed layout and trending sidebar."
+    },
+    "bcDynamicCompactWidthTitle": {
+        "message": "Compact Centered Layout"
+    },
+    "bcDynamicCompactWidthDesc": {
+        "message": "Centers the dynamic feed at 45% width for cleaner reading."
+    },
+    "bcDynamicHideTrendingTitle": {
+        "message": "Trending Search Sidebar"
+    },
+    "bcDynamicHideTrendingDesc": {
+        "message": "Hides the trending topics card in the dynamic feed sidebar."
+    },
+    "playerIconsGroupTitle": {
+        "message": "Player Control Icons"
+    },
+    "playerIconInfo": {
+        "message": "Info / Popup Icon"
+    },
+    "playerIconStart": {
+        "message": "Start / Stop Segment Icon"
+    },
+    "playerIconUpload": {
+        "message": "Submit Segments Icon"
+    },
+    "playerIconDelete": {
+        "message": "Clear Segments Icon"
+    },
+    "playerIconSkip": {
+        "message": "Skip Segment Icon"
+    },
+    "bcFilterCommentsTitle": {
+        "message": "Filter Comments"
+    },
+    "bcFilterCommentsDesc": {
+        "message": "Hides comments and replies that match your Common or Comments blocking rules."
+    },
+    "bcFilterStatusesTitle": {
+        "message": "Filter Dynamic Feed Posts"
+    },
+    "bcFilterStatusesDesc": {
+        "message": "Hides dynamic feed posts that match your Common or Dynamic Posts blocking rules."
+    },
+    "bcFilterShortVideosTitle": {
+        "message": "Filter Short Videos by Duration"
+    },
+    "bcFilterShortVideosDesc": {
+        "message": "Hides recommended videos shorter than the minimum duration threshold below."
+    },
+    "bcBadgeDuration": {
+        "message": "Duration"
+    },
+    "bcFilterVideoTitlesTitle": {
+        "message": "Filter Videos by Title"
+    },
+    "bcFilterVideoTitlesDesc": {
+        "message": "Hides recommended videos whose titles match your Common or Video Titles blocking rules."
+    },
+    "bcFilterUploadersTitle": {
+        "message": "Filter Videos by Uploader"
+    },
+    "bcFilterUploadersDesc": {
+        "message": "Hides recommended videos from uploaders matching your Uploaders blocking rules."
+    },
+    "bcFrameStepperTitle": {
+        "message": "Frame-by-Frame Keyboard Stepping"
+    },
+    "bcFrameStepperDesc": {
+        "message": "Press Comma (,) or Period (.) to move backward or forward one frame at a time. Automatically pauses playback and ignores typing inside text fields."
+    },
+    "bcBadgeHotkey": {
+        "message": "Shortcut"
+    },
+    "bcDebugLogTitle": {
+        "message": "Record Filtering Activity Log"
+    },
+    "bcDebugLogDesc": {
+        "message": "Records hidden comments, posts, and videos along with the rule that matched them in the browser console for troubleshooting."
+    },
+    "bcBadgeDebug": {
+        "message": "Diagnostics"
+    },
+    "bcDurationOff": {
+        "message": "Off"
+    },
+    "bcMinDurationTitle": {
+        "message": "Minimum Video Duration"
+    },
+    "bcMinDurationDesc": {
+        "message": "Recommended videos shorter than $VAL$ are hidden.",
+        "placeholders": {
+            "val": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcUnitSec": {
+        "message": "sec"
+    },
+    "bcDurationPresets": {
+        "message": "Duration presets"
+    },
+    "bcFpsTitle": {
+        "message": "Frame Step Precision & Shortcuts"
+    },
+    "bcMsPerStep": {
+        "message": "$MS$ ms / step",
+        "placeholders": {
+            "ms": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcFpsAria": {
+        "message": "Frame step FPS"
+    },
+    "bcPatternGroupsAria": {
+        "message": "Rule groups"
+    },
+    "bcGroupCommon": {
+        "message": "Common"
+    },
+    "bcGroupCommonHint": {
+        "message": "Applies to comments, dynamic posts, and video titles together."
+    },
+    "bcGroupCommonPlaceholder": {
+        "message": "Type sample text to test your Common rules..."
+    },
+    "bcGroupComment": {
+        "message": "Comments"
+    },
+    "bcGroupCommentHint": {
+        "message": "Hides matching comments and replies on videos and posts (also applies Common rules)."
+    },
+    "bcGroupCommentPlaceholder": {
+        "message": "Type a sample comment to test..."
+    },
+    "bcGroupStatus": {
+        "message": "Dynamic Posts"
+    },
+    "bcGroupStatusHint": {
+        "message": "Hides matching posts in your dynamic feed (also applies Common rules)."
+    },
+    "bcGroupStatusPlaceholder": {
+        "message": "Type sample dynamic post text to test..."
+    },
+    "bcGroupVideo": {
+        "message": "Video Titles"
+    },
+    "bcGroupVideoHint": {
+        "message": "Hides recommended videos with matching titles (also applies Common rules)."
+    },
+    "bcGroupVideoPlaceholder": {
+        "message": "Type a sample video title to test..."
+    },
+    "bcGroupUp": {
+        "message": "Uploaders"
+    },
+    "bcGroupUpHint": {
+        "message": "Hides recommended videos from matching uploaders."
+    },
+    "bcGroupUpPlaceholder": {
+        "message": "Type a sample uploader name to test..."
+    },
+    "bcLiveTester": {
+        "message": "Test Your Rules"
+    },
+    "bcVerdictBlocked": {
+        "message": "Hidden"
+    },
+    "bcVerdictAllowed": {
+        "message": "Shown"
+    },
+    "bcVerdictAllowedDesc": {
+        "message": "no active rule in $GROUP$ matched this text.",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcOriginCustom": {
+        "message": "Custom rule"
+    },
+    "bcOriginCommon": {
+        "message": "Common rule"
+    },
+    "bcOriginRule": {
+        "message": "Rule"
+    },
+    "bcAddPatternPlaceholder": {
+        "message": "Enter a keyword or rule to block (e.g. Promo|clickbait)"
+    },
+    "bcAddPattern": {
+        "message": "Add Rule"
+    },
+    "bcErrEmptyPattern": {
+        "message": "Please enter a keyword or blocking rule."
+    },
+    "bcErrInvalidPattern": {
+        "message": "Invalid rule \"$PAT$\": $ERR$",
+        "placeholders": {
+            "pat": {
+                "content": "$1"
+            },
+            "err": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcErrDuplicatePattern": {
+        "message": "This rule already exists in this group."
+    },
+    "bcToastAddedPatternOne": {
+        "message": "Added blocking rule"
+    },
+    "bcToastAddedPatternMany": {
+        "message": "Added $COUNT$ blocking rules",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastRemovedPattern": {
+        "message": "Removed blocking rule"
+    },
+    "bcToastClearedGroup": {
+        "message": "Cleared $GROUP$ blocking rules",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcCustomPatternsHeading": {
+        "message": "$GROUP$ Blocking Rules ($COUNT$)",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcClearGroup": {
+        "message": "Clear Group"
+    },
+    "bcConfirmClear": {
+        "message": "Confirm Clear"
+    },
+    "bcNoCustomPatterns": {
+        "message": "No blocking rules in $GROUP$ yet. Add a keyword or rule above and test it live.",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcCopy": {
+        "message": "Copy"
+    },
+    "bcCopied": {
+        "message": "Copied"
+    },
+    "optionsInfo": {
+        "message": "Open Settings"
+    },
+    "categoryGuidelines": {
+        "message": "Category Guidelines"
+    },
+    "welcomePageTitle": {
+        "message": "Welcome - Bili-Cleaner"
+    },
+    "welcomeHeading": {
+        "message": "Welcome to Bili-Cleaner"
+    },
+    "welcomeSubtitle": {
+        "message": "Skip unwanted video segments automatically and keep Bilibili pages clean."
+    },
+    "welcomeFeatureSkipTitle": {
+        "message": "Automatic Segment Skipping"
+    },
+    "welcomeFeatureSkipDesc": {
+        "message": "Skip sponsors, intros, outros, and reminders automatically using community-submitted timestamps."
+    },
+    "welcomeFeatureCleanTitle": {
+        "message": "Built-in UI & Content Cleaner"
+    },
+    "welcomeFeatureCleanDesc": {
+        "message": "Declutter homepage feeds, sidebars, comments, and video pages with customizable filters."
+    },
+    "welcomeFeatureSyncTitle": {
+        "message": "Fast & Privacy-First"
+    },
+    "welcomeFeatureSyncDesc": {
+        "message": "Automatic backup server switching keeps skipping fast with zero tracking."
+    },
+    "welcomeOpenSettings": {
+        "message": "Open Settings"
+    },
+    "welcomeViewSource": {
+        "message": "GitHub Repository"
+    },
+    "usernameRequiredToSubmit": {
+        "message": "Please set a username before submitting segments."
+    },
+    "usernameRequiredPrompt": {
+        "message": "Please enter a username before submitting segments:"
+    },
+    "usernameRequiredHint": {
+        "message": "Set a username to submit segments"
+    },
+    "usernameSetSuccess": {
+        "message": "Username saved!"
+    },
+    "usernameNotSet": {
+        "message": "Not set"
+    },
+    "languageAriaLabel": {
+        "message": "Display language"
+    },
+    "languageAuto": {
+        "message": "Auto (Browser)"
+    },
+    "languageEn": {
+        "message": "English"
+    },
+    "languageZhTW": {
+        "message": "Traditional Chinese (zh-TW)"
+    },
+    "builtinFragmentsTitle": {
+        "message": "Mark Built-in Chapter"
+    },
+    "builtinFragmentsHint": {
+        "message": "Click a chapter to fill start and end times automatically"
+    },
+    "builtinFragmentAdd": {
+        "message": "Mark"
+    },
+    "builtinFragmentMarked": {
+        "message": "Marked"
+    },
+    "builtinFragmentPickPlaceholder": {
+        "message": "Add from built-in chapters..."
+    },
+    "optionsGroupUiCleaner": {
+        "message": "UI Cleaner"
+    },
+    "optionsGroupContentCleaner": {
+        "message": "Content Cleaner"
+    },
+    "optionsGroupVideoCleaner": {
+        "message": "Video Cleaner"
+    },
+    "optionsGroupSettings": {
+        "message": "Settings"
+    },
+    "optionsItemPageElements": {
+        "message": "Page Elements"
+    },
+    "optionsItemPlayerOverlay": {
+        "message": "Player & Popup"
+    },
+    "optionsItemSegmentSkipper": {
+        "message": "Segment Skipping"
+    },
+    "optionsItemChannelWhitelist": {
+        "message": "Channel Whitelist"
+    },
+    "optionsItemFrameStepping": {
+        "message": "Frame Stepping"
+    },
+    "optionsItemServerData": {
+        "message": "Server & Data"
+    },
+    "troubleshootingTitle": {
+        "message": "Troubleshooting"
+    },
+    "bcManageRulesLink": {
+        "message": "Manage Rules"
+    },
+    "optionsSubtitleSegmentSkipper": {
+        "message": "Choose which video segments to skip, mute, or fast-forward automatically."
+    },
+    "optionsSubtitleChannelWhitelist": {
+        "message": "Allow specific creators so segments on their videos are never skipped."
+    },
+    "optionsSubtitlePlayerOverlay": {
+        "message": "Customize skip notices, player toolbar icons, and popup display."
+    },
+    "optionsSubtitleShortcuts": {
+        "message": "Customize keyboard shortcuts for skipping, marking, and frame stepping."
+    },
+    "optionsSubtitleServerData": {
+        "message": "Manage segment servers, local cache storage, and troubleshooting logs."
+    },
+    "optionsPlaybackSectionTitle": {
+        "message": "Playback Behavior"
+    }
+}

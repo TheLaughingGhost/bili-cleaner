@@ -1,0 +1,136 @@
+name: Autonomous Daily Maintenance
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: auto-maintain-bili-cleaner
+  cancel-in-progress: true
+
+jobs:
+  health-and-hygiene:
+    name: Edge Node Health & Repo Hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Verify locale & CJK policy and run fast unit tests
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess, pathlib
+          cjk = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]')
+          simp = re.compile(r'[\u4e0e\u4e3a\u4e49\u4ea7\u4ec5\u4ece\u4f20\u4f53\u5220\u52a1\u52a8\u533a\u53d1\u56fe\u5934\u5b9e\u5bf9\u5c06\u5e76\u5e7f\u5e94\u5f00\u5f52\u5f55\u603b\u62a5\u6362\u636e\u6570\u65ad\u65e0\u65f6\u663e\u6761\u6807\u6837\u68c0\u6c14\u6ca1\u6d45\u6ee4\u70b9\u7535\u753b\u76d6\u786e\u79cd\u79f0\u7b80\u7ea7\u7ebf\u7ec4\u7ecf\u7ed3\u7ed9\u7edf\u7eed\u7ef4\u7f13\u7f16\u7f51\u7ffb\u8054\u89c4\u89c6\u8ba4\u8ba9\u8bae\u8bbe\u8bc1\u8bc4\u8bcd\u8bd1\u8bd5\u8be2\u8be6\u8bed\u8bef\u8bf4\u8bf7\u8bfb\u8c03\u8c08\u8d23\u8d2d\u8d44\u8d5b\u8f6c\u8f7d\u8fbe\u8fc7\u8fd8\u8fd9\u8fdb\u8fdd\u8fde\u9009\u903b\u9057\u90bb\u949f\u94ae\u94fe\u9519\u952e\u957f\u95e8\u95ed\u95ee\u95f4\u9605\u9645\u9646\u968f\u9690\u96be\u9759\u9875\u9879\u987e\u9886\u9891\u989c\u98ce\u9970\u9a8c]')
+          allowed_trad = {
+              'public/_locales/zh_TW/messages.json',
+          }
+          for p in subprocess.check_output(['git', 'ls-files']).decode().splitlines():
+              fp = pathlib.Path(p)
+              if not fp.is_file(): continue
+              raw = fp.read_bytes()
+              if b'\x00' in raw: continue
+              txt = raw.decode('utf-8', errors='ignore')
+              if p in allowed_trad:
+                  json.loads(txt)
+                  if simp.search(txt):
+                      raise SystemExit(f"Simplified Chinese detected in {p}")
+              elif cjk.search(txt):
+                  raise SystemExit(f"CJK detected outside Traditional Chinese locales: {p}")
+          print("Locale & CJK policy verified.")
+          PY
+          node --experimental-strip-types --test scripts/test-cleaner.mjs
+          node --test scripts/test-publish-cws.mjs
+          node --test scripts/test-verify-package.mjs
+
+      - name: Check Chrome Web Store API v2 credentials & listing health (if configured)
+        id: cws-health
+        env:
+          HAS_CWS: ${{ (secrets.CWS_PUBLISHER_ID != '' || secrets.CHROME_PUBLISHER_ID != '') && (secrets.CWS_ITEM_ID != '' || secrets.CHROME_ITEM_ID != '') && (secrets.CWS_REFRESH_TOKEN != '' || secrets.CHROME_REFRESH_TOKEN != '') }}
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID || secrets.CHROME_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ secrets.CWS_ITEM_ID || secrets.CHROME_ITEM_ID }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID || secrets.CHROME_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET || secrets.CHROME_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN || secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          if [[ "$HAS_CWS" != "true" ]]; then
+            echo "CWS secrets not yet configured; skipping daily store status check."
+            exit 0
+          fi
+          node scripts/publish-cws-v2.mjs --check
+
+      - name: Probe live Cloudflare Edge Node endpoints
+        id: probe
+        run: |
+          PRIMARY="https://bili-cleaner.thelaughingghost.workers.dev"
+          FAILURES=""
+
+          check_url() {
+            local url="$1"
+            local code
+            code=$(curl -sS -o /tmp/probe_body -w "%{http_code}" --max-time 15 "$url" || echo "000")
+            echo "$url -> HTTP $code"
+            if [ "$code" != "200" ]; then
+              FAILURES="${FAILURES}\n- ${url} returned HTTP ${code}"
+            fi
+          }
+
+          check_url "${PRIMARY}/health"
+          check_url "${PRIMARY}/api/ready"
+          check_url "${PRIMARY}/privacy"
+          check_url "${PRIMARY}/api/skipSegments/492e"
+
+          if [ -n "$FAILURES" ]; then
+            echo "healthy=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "details<<EOF"
+              printf "%b\n" "$FAILURES"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          else
+            echo "healthy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Manage ops-alert GitHub Issue based on edge health
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEALTHY: ${{ steps.probe.outputs.healthy }}
+          DETAILS: ${{ steps.probe.outputs.details }}
+        run: |
+          ISSUE_TITLE="[Ops] Edge node health check failed (bili-cleaner.thelaughingghost.workers.dev)"
+          EXISTING=$(gh issue list --state open --label "ops-alert" --json number,title --jq ".[] | select(.title == \"$ISSUE_TITLE\") | .number" | head -n 1 || true)
+
+          if [ "$HEALTHY" = "true" ]; then
+            if [ -n "$EXISTING" ]; then
+              gh issue close "$EXISTING" --comment "Edge node recovered: all endpoints (`/health`, `/api/ready`, `/privacy`, `/api/skipSegments/492e`) returned HTTP 200."
+              echo "Closed resolved ops-alert issue #$EXISTING"
+            else
+              echo "Edge node is healthy; no open ops-alert issue."
+            fi
+          else
+            gh label create "ops-alert" --color "d73a4a" --description "Automated infrastructure health alert" --force >/dev/null 2>&1 || true
+            BODY="Automated daily maintenance check detected an edge node issue:
+          ${DETAILS}
+
+          Run URL: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            if [ -n "$EXISTING" ]; then
+              gh issue comment "$EXISTING" --body "$BODY"
+              echo "Updated existing ops-alert issue #$EXISTING"
+            else
+              gh issue create --title "$ISSUE_TITLE" --label "ops-alert" --body "$BODY"
+              echo "Opened new ops-alert issue."
+            fi
+          fi

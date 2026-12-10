@@ -1,0 +1,28 @@
+name: Selector / Filter Pattern Update
+description: Report a broken Bilibili CSS selector or request a cleaner filter update
+labels: ["cleaner", "selector-update"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - UI Cleaner (CSS rules)
+        - Comment Filter (Shadow DOM)
+        - Dynamic Feed Filter
+        - Video Card / Duration Filter
+        - Frame Stepper / Video Skipper
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Page Type / Example URL
+      placeholder: "https://www.bilibili.com/video/BV..."
+  - type: textarea
+    id: details
+    attributes:
+      label: Selector or Pattern Details
+      placeholder: "Describe the new DOM element or pattern that slipped through."
+    validations:
+      required: true

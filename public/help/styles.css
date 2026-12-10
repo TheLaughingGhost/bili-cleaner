@@ -1,0 +1,255 @@
+/* Bili-Cleaner Welcome Page — matches Options Light / Dark / Auto palette */
+
+:root {
+	--color-scheme: light;
+	--background: #f5f5f7;
+	--canvas-glow: radial-gradient(960px 540px at 50% -120px, rgba(255, 255, 255, 0.96), transparent 68%);
+	--surface: rgba(255, 255, 255, 0.88);
+	--surface-subtle: #f0f1f4;
+	--border-color: rgba(15, 23, 42, 0.085);
+	--specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+	--text-primary: #1d1d1f;
+	--text-secondary: #6e6e73;
+	--accent: #0084c7;
+	--accent-top: #149be0;
+	--accent-hover: #0072ad;
+	--accent-soft: rgba(0, 132, 199, 0.1);
+	--btn-secondary-bg: rgba(15, 23, 42, 0.055);
+	--btn-secondary-hover: rgba(15, 23, 42, 0.09);
+	--card-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 20px 44px -16px rgba(15, 23, 42, 0.11);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--color-scheme: dark;
+		--background: #0c0d10;
+		--canvas-glow: radial-gradient(960px 540px at 50% -120px, rgba(255, 255, 255, 0.045), transparent 68%);
+		--surface: rgba(24, 26, 32, 0.86);
+		--surface-subtle: #111318;
+		--border-color: rgba(255, 255, 255, 0.085);
+		--specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+		--text-primary: #f5f5f7;
+		--text-secondary: #98989f;
+		--accent: #009ce0;
+		--accent-top: #1ab0f0;
+		--accent-hover: #0089c7;
+		--accent-soft: rgba(14, 165, 233, 0.14);
+		--btn-secondary-bg: rgba(255, 255, 255, 0.065);
+		--btn-secondary-hover: rgba(255, 255, 255, 0.105);
+		--card-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 24px 52px -18px rgba(0, 0, 0, 0.68);
+	}
+}
+
+:root[data-theme="dark"] {
+	--color-scheme: dark;
+	--background: #0c0d10;
+	--canvas-glow: radial-gradient(960px 540px at 50% -120px, rgba(255, 255, 255, 0.045), transparent 68%);
+	--surface: rgba(24, 26, 32, 0.86);
+	--surface-subtle: #111318;
+	--border-color: rgba(255, 255, 255, 0.085);
+	--specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.065);
+	--text-primary: #f5f5f7;
+	--text-secondary: #98989f;
+	--accent: #009ce0;
+	--accent-top: #1ab0f0;
+	--accent-hover: #0089c7;
+	--accent-soft: rgba(14, 165, 233, 0.14);
+	--btn-secondary-bg: rgba(255, 255, 255, 0.065);
+	--btn-secondary-hover: rgba(255, 255, 255, 0.105);
+	--card-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 24px 52px -18px rgba(0, 0, 0, 0.68);
+}
+
+:root[data-theme="light"] {
+	--color-scheme: light;
+	--background: #f5f5f7;
+	--canvas-glow: radial-gradient(960px 540px at 50% -120px, rgba(255, 255, 255, 0.96), transparent 68%);
+	--surface: rgba(255, 255, 255, 0.88);
+	--surface-subtle: #f0f1f4;
+	--border-color: rgba(15, 23, 42, 0.085);
+	--specular-top: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+	--text-primary: #1d1d1f;
+	--text-secondary: #6e6e73;
+	--accent: #0084c7;
+	--accent-top: #149be0;
+	--accent-hover: #0072ad;
+	--accent-soft: rgba(0, 132, 199, 0.1);
+	--btn-secondary-bg: rgba(15, 23, 42, 0.055);
+	--btn-secondary-hover: rgba(15, 23, 42, 0.09);
+	--card-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 20px 44px -16px rgba(15, 23, 42, 0.11);
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	color-scheme: var(--color-scheme);
+	background-color: var(--background);
+}
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 32px 20px;
+	background-color: var(--background);
+	background-image: var(--canvas-glow);
+	color: var(--text-primary);
+	font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+	-webkit-font-smoothing: antialiased;
+	line-height: 1.55;
+}
+
+.welcome-shell {
+	width: 100%;
+	max-width: 740px;
+}
+
+.welcome-card {
+	background-color: var(--surface);
+	backdrop-filter: blur(26px) saturate(180%);
+	-webkit-backdrop-filter: blur(26px) saturate(180%);
+	border: 1px solid var(--border-color);
+	border-radius: 22px;
+	padding: 36px;
+	box-shadow: var(--specular-top), var(--card-shadow);
+}
+
+.welcome-header {
+	display: flex;
+	align-items: center;
+	gap: 18px;
+	margin-bottom: 24px;
+}
+
+.welcome-logo {
+	width: 56px;
+	height: 56px;
+	flex-shrink: 0;
+}
+
+.welcome-title-group {
+	min-width: 0;
+}
+
+.welcome-title-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px;
+}
+
+.welcome-header h1 {
+	margin: 0;
+	font-size: 24px;
+	font-weight: 700;
+	letter-spacing: -0.015em;
+	color: var(--text-primary);
+}
+
+.welcome-badge {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 10px;
+	border-radius: 999px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--accent);
+	background-color: var(--accent-soft);
+	border: 1px solid var(--border-color);
+}
+
+.welcome-badge:empty {
+	display: none;
+}
+
+.welcome-subtitle {
+	margin: 6px 0 0;
+	font-size: 14.5px;
+	color: var(--text-secondary);
+}
+
+.welcome-features {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+	margin-bottom: 26px;
+}
+
+.welcome-feature {
+	padding: 16px;
+	border-radius: 12px;
+	background-color: var(--surface-subtle);
+	border: 1px solid var(--border-color);
+}
+
+.welcome-feature h2 {
+	margin: 0 0 6px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--text-primary);
+}
+
+.welcome-feature p {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.5;
+	color: var(--text-secondary);
+}
+
+.welcome-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+}
+
+.welcome-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 10px 18px;
+	border-radius: 10px;
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.welcome-btn-primary {
+	background-color: var(--accent);
+	color: #ffffff;
+	border: 1px solid transparent;
+}
+
+.welcome-btn-primary:hover {
+	background-color: var(--accent-hover);
+}
+
+.welcome-btn-secondary {
+	background-color: var(--btn-secondary-bg);
+	color: var(--text-primary);
+	border: 1px solid var(--border-color);
+}
+
+.welcome-btn-secondary:hover {
+	background-color: var(--btn-secondary-hover);
+}
+
+@media (max-width: 680px) {
+	.welcome-card {
+		padding: 24px 20px;
+	}
+
+	.welcome-header {
+		align-items: flex-start;
+	}
+
+	.welcome-features {
+		grid-template-columns: 1fr;
+	}
+}

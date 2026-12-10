@@ -1,0 +1,107 @@
+{
+  "manifest_version": 3,
+  "minimum_chrome_version": "102",
+  "permissions": [
+    "storage",
+    "scripting"
+  ],
+  "optional_permissions": [
+    "webNavigation"
+  ],
+  "host_permissions": [
+    "https://*.bilibili.com/*",
+    "https://bili-cleaner.thelaughingghost.workers.dev/*"
+  ],
+  "optional_host_permissions": [
+    "*://*/*"
+  ],
+  "content_scripts": [
+    {
+      "world": "ISOLATED",
+      "run_at": "document_start",
+      "matches": [
+        "https://*.bilibili.com/*"
+      ],
+      "exclude_matches": [
+        "https://live.bilibili.com/*"
+      ],
+      "all_frames": true,
+      "js": [
+        "./js/content.js"
+      ],
+      "css": [
+        "content.css",
+        "shared.css"
+      ]
+    }
+  ],
+  "background": {
+    "service_worker": "./js/background.js"
+  },
+  "action": {
+    "default_title": "Bili-Cleaner",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/IconSponsorBlocker16px.png",
+      "32": "icons/IconSponsorBlocker32px.png",
+      "64": "icons/IconSponsorBlocker64px.png",
+      "128": "icons/IconSponsorBlocker128px.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "icons/LogoSponsorBlocker.svg",
+        "icons/IconSponsorBlocker.svg",
+        "icons/IconSponsorBlocker256px.png",
+        "icons/PlayerStartIconSponsorBlocker.svg",
+        "icons/PlayerStopIconSponsorBlocker.svg",
+        "icons/PlayerUploadIconSponsorBlocker.svg",
+        "icons/PlayerUploadFailedIconSponsorBlocker.svg",
+        "icons/PlayerCancelSegmentIconSponsorBlocker.svg",
+        "icons/clipboard.svg",
+        "icons/settings.svg",
+        "icons/pencil.svg",
+        "icons/check.svg",
+        "icons/check-smaller.svg",
+        "icons/thumbs_down.svg",
+        "icons/thumbs_down_locked.svg",
+        "icons/thumbs_up.svg",
+        "icons/help.svg",
+        "icons/close.png",
+        "icons/skipIcon.svg",
+        "icons/beep.ogg",
+        "icons/pause.svg",
+        "icons/stop.svg",
+        "icons/skip.svg",
+        "icons/visible.svg",
+        "icons/not_visible.svg",
+        "icons/sort.svg",
+        "icons/money.svg",
+        "icons/segway.png",
+        "icons/close-smaller.svg",
+        "icons/right-arrow.svg",
+        "icons/campaign.svg",
+        "icons/star.svg",
+        "icons/lightbulb.svg",
+        "icons/bolt.svg",
+        "icons/stopwatch.svg",
+        "icons/music-note.svg",
+        "icons/import.svg",
+        "icons/export.svg",
+        "icons/PlayerInfoIconSponsorBlocker.svg",
+        "icons/PlayerDeleteIconSponsorBlocker.svg",
+        "popup.html",
+        "popup.css",
+        "content.css",
+        "shared.css",
+        "js/document.js",
+        "_locales/en/messages.json",
+        "_locales/zh_TW/messages.json"
+      ],
+      "matches": [
+        "https://*.bilibili.com/*"
+      ]
+    }
+  ]
+}

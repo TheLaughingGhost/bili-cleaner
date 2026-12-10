@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Bili-Cleaner icon">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f2446" />
+      <stop offset="55%" stop-color="#091529" />
+      <stop offset="100%" stop-color="#050c18" />
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="54%" r="46%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.34" />
+      <stop offset="65%" stop-color="#00a1d6" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#00a1d6" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67e8f9" stop-opacity="0.92" />
+      <stop offset="50%" stop-color="#00a1d6" stop-opacity="0.72" />
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0.92" />
+    </linearGradient>
+    <linearGradient id="tvStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#67e8f9" />
+      <stop offset="50%" stop-color="#22d3ee" />
+      <stop offset="100%" stop-color="#00a1d6" />
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0d223d" />
+      <stop offset="100%" stop-color="#050e1c" />
+    </linearGradient>
+    <linearGradient id="chevLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#bae6fd" />
+    </linearGradient>
+    <linearGradient id="chevRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a5f3fc" />
+      <stop offset="100%" stop-color="#22d3ee" />
+    </linearGradient>
+    <linearGradient id="sparkleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#e0f2fe" />
+      <stop offset="100%" stop-color="#67e8f9" />
+    </linearGradient>
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <clipPath id="squircleClip">
+      <rect x="24" y="24" width="464" height="464" rx="112" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer rounded squircle container -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" />
+  <g clip-path="url(#squircleClip)">
+    <ellipse cx="256" cy="276" rx="220" ry="200" fill="url(#coreGlow)" />
+    <ellipse cx="256" cy="48" rx="230" ry="92" fill="url(#sheenGrad)" />
+  </g>
+  <rect x="29" y="29" width="454" height="454" rx="108" fill="none" stroke="url(#rimGrad)" stroke-width="10" />
+
+  <!-- Twin slanted antennas -->
+  <line x1="194" y1="168" x2="146" y2="100" stroke="url(#tvStroke)" stroke-width="26" stroke-linecap="round" />
+  <line x1="314" y1="168" x2="362" y2="100" stroke="url(#tvStroke)" stroke-width="26" stroke-linecap="round" />
+  <circle cx="146" cy="100" r="9" fill="#e0f2fe" />
+  <circle cx="362" cy="100" r="9" fill="#e0f2fe" />
+
+  <!-- Rounded TV frame -->
+  <rect
+    x="92"
+    y="168"
+    width="324"
+    height="234"
+    rx="56"
+    fill="url(#screenGrad)"
+    stroke="url(#tvStroke)"
+    stroke-width="26"
+  />
+
+  <!-- Crisp separated Fast-Forward / Skip double chevron (>>) inside screen -->
+  <path
+    d="M154 236 C154 225 166 218 175 224 L242 273 C250 279 250 291 242 297 L175 346 C166 352 154 345 154 334 Z"
+    fill="url(#chevLeft)"
+  />
+  <path
+    d="M258 236 C258 225 270 218 279 224 L346 273 C354 279 354 291 346 297 L279 346 C270 352 258 345 258 334 Z"
+    fill="url(#chevRight)"
+  />
+
+  <!-- Clean sparkle star on top-right corner of TV bezel (with generous margin inside rim) -->
+  <path
+    d="M402 108 Q407 156 454 162 Q407 168 402 216 Q397 168 350 162 Q397 156 402 108 Z"
+    fill="#091529"
+    stroke="#091529"
+    stroke-width="18"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M402 108 Q407 156 454 162 Q407 168 402 216 Q397 168 350 162 Q397 156 402 108 Z"
+    fill="url(#sparkleGrad)"
+  />
+  <!-- Companion mini twinkle -->
+  <circle cx="436" cy="116" r="9" fill="#67e8f9" />
+</svg>

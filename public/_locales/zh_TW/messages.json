@@ -1,0 +1,2268 @@
+{
+    "0": {
+        "message": "連線逾時。請檢查網路連線，若網路正常則伺服器可能暫時忙碌或離線。"
+    },
+    "400": {
+        "message": "伺服器回報此請求無效"
+    },
+    "409": {
+        "message": "此片段先前已經提交過"
+    },
+    "502": {
+        "message": "伺服器目前似乎過載，請稍後幾秒再試。"
+    },
+    "submissionUnavailableInPip": {
+        "message": "請返回主播放器以編輯並送出片段，您的草稿已保留。"
+    },
+    "officialPrimaryServer": {
+        "message": "主要節點"
+    },
+    "customMirrorServer": {
+        "message": "自訂節點"
+    },
+    "serverSourceOfficial": {
+        "message": "預設"
+    },
+    "serverSourceManual": {
+        "message": "自訂"
+    },
+    "officialAliasServer": {
+        "message": "別名節點"
+    },
+    "skipResumeAction": {
+        "message": "暫停後恢復行為"
+    },
+    "resumeFollowPolicy": {
+        "message": "依片段策略執行"
+    },
+    "resumeManual": {
+        "message": "切換為手動跳過"
+    },
+    "speedUpResumeAction": {
+        "message": "加速播放恢復行為"
+    },
+    "resumeSpeedContinue": {
+        "message": "繼續加速播放"
+    },
+    "resumeSpeedManual": {
+        "message": "取消加速播放"
+    },
+    "expandSkipNotices": {
+        "message": "展開堆疊通知"
+    },
+    "fullName": {
+        "message": "Bili-Cleaner"
+    },
+    "shortName": {
+        "message": "Bili-Cleaner"
+    },
+    "Description": {
+        "message": "自動跳過 Bilibili 影片贊助廣告、片頭片尾，並清理介面雜訊與過濾垃圾內容。"
+    },
+    "confirm": {
+        "message": "確認"
+    },
+    "close": {
+        "message": "關閉"
+    },
+    "channelWhitelisted": {
+        "message": "已將頻道加入白名單！"
+    },
+    "Segment": {
+        "message": "片段"
+    },
+    "Segments": {
+        "message": "個片段"
+    },
+    "SegmentsCap": {
+        "message": "片段"
+    },
+    "upvoteButtonInfo": {
+        "message": "贊成此片段標記"
+    },
+    "reportButtonTitle": {
+        "message": "檢舉"
+    },
+    "reportButtonInfo": {
+        "message": "回報此片段標記有誤"
+    },
+    "Dismiss": {
+        "message": "關閉"
+    },
+    "Loading": {
+        "message": "載入中..."
+    },
+    "Hide": {
+        "message": "不再顯示"
+    },
+    "hitGoBack": {
+        "message": "點擊「取消跳過」可回到原本的播放位置。"
+    },
+    "unskip": {
+        "message": "取消跳過"
+    },
+    "reskip": {
+        "message": "重新跳過"
+    },
+    "unmute": {
+        "message": "取消靜音"
+    },
+    "paused": {
+        "message": "已暫停"
+    },
+    "manualPaused": {
+        "message": "計時已暫停"
+    },
+    "confirmMSG": {
+        "message": "若要編輯或刪除個別片段，請點擊資訊按鈕，或點擊右上角擴充功能圖示開啟彈出視窗。"
+    },
+    "clearThis": {
+        "message": "確定要清除嗎？"
+    },
+    "Unknown": {
+        "message": "提交片段時發生錯誤，請稍後再試。"
+    },
+    "sponsorFound": {
+        "message": "此影片已有標記片段！"
+    },
+    "sponsor404": {
+        "message": "尚未找到任何片段"
+    },
+    "sponsorStart": {
+        "message": "標記片段開始"
+    },
+    "sponsorEnd": {
+        "message": "標記片段結束"
+    },
+    "sponsorCancel": {
+        "message": "取消建立片段"
+    },
+    "noVideoID": {
+        "message": "未偵測到 Bilibili 影片。\n若偵測有誤，請重新整理分頁。"
+    },
+    "refreshSegments": {
+        "message": "重新載入片段"
+    },
+    "success": {
+        "message": "成功！"
+    },
+    "voted": {
+        "message": "已投票！"
+    },
+    "serverDown": {
+        "message": "伺服器目前無法連線，請稍後再試。"
+    },
+    "connectionError": {
+        "message": "發生連線錯誤，錯誤代碼："
+    },
+    "segmentsStillLoading": {
+        "message": "正在載入片段..."
+    },
+    "clearTimes": {
+        "message": "清除片段"
+    },
+    "openPopup": {
+        "message": "開啟 Bili-Cleaner 彈出視窗"
+    },
+    "closePopup": {
+        "message": "關閉彈出視窗"
+    },
+    "closeIcon": {
+        "message": "關閉圖示"
+    },
+    "OpenSubmissionMenu": {
+        "message": "開啟送出選單"
+    },
+    "sortSegments": {
+        "message": "排序片段"
+    },
+    "submitCheck": {
+        "message": "確定要提交此片段嗎？"
+    },
+    "whitelistChannel": {
+        "message": "加入頻道白名單"
+    },
+    "removeFromWhitelist": {
+        "message": "從白名單移除"
+    },
+    "voteOnTime": {
+        "message": "為片段評分"
+    },
+    "Submissions": {
+        "message": "已送出片段"
+    },
+    "savedPeopleFrom": {
+        "message": "您已協助大家跳過 "
+    },
+    "viewLeaderboard": {
+        "message": "排行榜"
+    },
+    "recordTimesDescription": {
+        "message": "送出"
+    },
+    "submissionEditHint": {
+        "message": "點擊送出後即可編輯片段細節"
+    },
+    "popupHint": {
+        "message": "提示：您可在設定頁自訂片段送出快捷鍵"
+    },
+    "clearTimesButton": {
+        "message": "清除時間"
+    },
+    "Username": {
+        "message": "使用者名稱"
+    },
+    "setUsername": {
+        "message": "設定使用者名稱"
+    },
+    "copyPublicID": {
+        "message": "複製公開使用者 ID"
+    },
+    "copySegmentID": {
+        "message": "複製片段 ID"
+    },
+    "hideThis": {
+        "message": "隱藏此項"
+    },
+    "myContributions": {
+        "message": "我的貢獻"
+    },
+    "pageNavigation": {
+        "message": "導覽"
+    },
+    "Options": {
+        "message": "設定"
+    },
+    "showButtons": {
+        "message": "在 Bilibili 播放器上顯示按鈕"
+    },
+    "hideButtons": {
+        "message": "隱藏 Bilibili 播放器上的按鈕"
+    },
+    "hideButtonsDescription": {
+        "message": "顯示或隱藏 Bilibili 播放器上用於標記與送出片段的控制按鈕。"
+    },
+    "showSkipButton": {
+        "message": "在播放器保留跳至亮點按鈕"
+    },
+    "showInfoButton": {
+        "message": "在 Bilibili 播放器顯示資訊按鈕"
+    },
+    "hideInfoButton": {
+        "message": "在 Bilibili 播放器隱藏資訊按鈕"
+    },
+    "autoHideInfoButton": {
+        "message": "自動隱藏資訊按鈕"
+    },
+    "showUploadButton": {
+        "message": "顯示上傳按鈕"
+    },
+    "hideDeleteButton": {
+        "message": "在 Bilibili 播放器隱藏刪除按鈕"
+    },
+    "showDeleteButton": {
+        "message": "在 Bilibili 播放器顯示刪除按鈕"
+    },
+    "enableViewTracking": {
+        "message": "啟用跳過次數統計"
+    },
+    "whatViewTracking": {
+        "message": "This feature tracks which segments you have skipped to let users know how much their submission has helped others and used as a metric along with upvotes to ensure that spam doesn't get into the database. The extension sends a message to the server each time you skip a segment. Hopefully most people don't change this setting so that the view numbers are accurate. :)"
+    },
+    "enableViewTrackingInPrivate": {
+        "message": "Enable Skip Count Tracking In Private/Incognito tabs"
+    },
+    "enableTrackDownvotes": {
+        "message": "記住已踩的片段"
+    },
+    "whatTrackDownvotes": {
+        "message": "Any segments you downvote will remain hidden even after refreshing"
+    },
+    "trackDownvotesWarning": {
+        "message": "Warning: Disabling this will delete all previously stored downvotes"
+    },
+    "enableTrackDownvotesInPrivate": {
+        "message": "Store segment downvotes in private/incognito tabs"
+    },
+    "enableQueryByHashPrefix": {
+        "message": "使用雜湊前綴查詢"
+    },
+    "whatQueryByHashPrefix": {
+        "message": "Instead of requesting segments from the server using the videoID, the first 4 characters of the hash of the videoID are sent. This server will send back data for all videos with similar hashes."
+    },
+    "enableShowCategoryWithoutPermission": {
+        "message": "Show categories in submission menu even without submission permission"
+    },
+    "whatShowCategoryWithoutPermission": {
+        "message": "Some categories require permission to submit due to minimum reputation requirements"
+    },
+    "showNotice": {
+        "message": "再次顯示提示"
+    },
+    "showSkipNotice": {
+        "message": "跳過片段後顯示提示通知"
+    },
+    "showCategoryGuidelines": {
+        "message": "Show Category Help"
+    },
+    "noticeVisibilityMode0": {
+        "message": "完整大小跳過提示"
+    },
+    "noticeVisibilityMode1": {
+        "message": "自動跳過時顯示精簡提示"
+    },
+    "noticeVisibilityMode2": {
+        "message": "一律顯示精簡提示"
+    },
+    "noticeVisibilityMode3": {
+        "message": "自動跳過時顯示淡化提示"
+    },
+    "noticeVisibilityMode4": {
+        "message": "一律顯示淡化提示"
+    },
+    "longDescription": {
+        "message": "Bili-Cleaner 協助您自動跳過 Bilibili 影片中的贊助廣告、片頭、片尾與互動提醒，同時提供介面廣告清理、留言與短影片過濾以及逐幀微調工具。"
+    },
+    "website": {
+        "message": "網站"
+    },
+    "sourceCode": {
+        "message": "原始碼"
+    },
+    "setSkipShortcut": {
+        "message": "跳過片段"
+    },
+    "setSkipToPoiShortcut": {
+        "message": "跳至精彩重點"
+    },
+    "setStartSponsorShortcut": {
+        "message": "標記片段起點／終點"
+    },
+    "setOpenSubmissionMenuKeybind": {
+        "message": "開啟片段送出選單"
+    },
+    "setSubmitKeybind": {
+        "message": "提交片段"
+    },
+    "setPreviewKeybind": {
+        "message": "預覽片段"
+    },
+    "setCloseSkipNoticeKeybind": {
+        "message": "關閉跳過提示"
+    },
+    "nextFrameKeybind": {
+        "message": "下一幀"
+    },
+    "previousFrameKeybind": {
+        "message": "上一幀"
+    },
+    "keybindDescription": {
+        "message": "請按下按鍵並選擇所需的修飾鍵。"
+    },
+    "disableSkipping": {
+        "message": "已啟用跳過功能"
+    },
+    "enableSkipping": {
+        "message": "已停用跳過功能"
+    },
+    "yourWork": {
+        "message": "您的貢獻"
+    },
+    "errorCode": {
+        "message": "錯誤代碼："
+    },
+    "skip": {
+        "message": "跳過"
+    },
+    "pauseSpeedUp": {
+        "message": "暫停加速"
+    },
+    "resumeSpeedUp": {
+        "message": "恢復加速"
+    },
+    "mute": {
+        "message": "靜音"
+    },
+    "full": {
+        "message": "整支影片"
+    },
+    "skip_category": {
+        "message": "跳過 {0}？"
+    },
+    "mute_category": {
+        "message": "靜音 {0}？"
+    },
+    "skip_to_category": {
+        "message": "跳至 {0}？"
+    },
+    "autoSkipped": {
+        "message": "已跳過 {0}"
+    },
+    "autoMuted": {
+        "message": "正在靜音 {0}"
+    },
+    "skipped": {
+        "message": "已跳過 {0}"
+    },
+    "muted": {
+        "message": "已靜音 {0}"
+    },
+    "skipped_to_category": {
+        "message": "已跳至 {0}"
+    },
+    "disableAutoSkip": {
+        "message": "停用自動跳過"
+    },
+    "enableAutoSkip": {
+        "message": "啟用自動跳過"
+    },
+    "audioNotification": {
+        "message": "跳過時播放提示音"
+    },
+    "audioNotificationDescription": {
+        "message": "Audio notification on skip will play a sound whenever a segment is skipped. If disabled (or auto skip is disabled), no sound will be played."
+    },
+    "skipSoundVolume": {
+        "message": "提示音量"
+    },
+    "skipSoundVolumeDescription": {
+        "message": "Playback volume of the skip notification sound. The preview uses the same volume as the actual skip."
+    },
+    "skipSoundFade": {
+        "message": "Skip Sound Fade-Out"
+    },
+    "skipSoundFadeDescription": {
+        "message": "Gradually fade the skip sound to silence after it reaches the chosen progress of playback (e.g. 75% fades out the last quarter). 100% disables the fade."
+    },
+    "showTimeWithSkips": {
+        "message": "顯示扣除跳過片段後的片長"
+    },
+    "showTimeWithSkipsDescription": {
+        "message": "在播放器進度條時間旁以括號顯示扣除所有片段後的實際總時長。"
+    },
+    "youHaveSkipped": {
+        "message": "您已跳過"
+    },
+    "minLower": {
+        "message": "分鐘"
+    },
+    "minsLower": {
+        "message": "分鐘"
+    },
+    "hourLower": {
+        "message": "小時"
+    },
+    "hoursLower": {
+        "message": "小時"
+    },
+    "youHaveSavedTime": {
+        "message": "你已為大家節省"
+    },
+    "youHaveSavedTimeEnd": {
+        "message": " 的寶貴時間"
+    },
+    "serverStatus": {
+        "message": "伺服器狀態"
+    },
+    "projectRepo": {
+        "message": "原始碼"
+    },
+    "statusReminder": {
+        "message": "請查看 bili-cleaner.thelaughingghost.workers.dev/health 以確認伺服器狀態。"
+    },
+    "changeUserID": {
+        "message": "Import/Export Your Private UserID"
+    },
+    "whatChangeUserID": {
+        "message": "This should be kept private. This is like a password and should not be shared with anyone. If someone has this, they can impersonate you. If you are looking for your public userID, click the clipboard icon in the popup."
+    },
+    "setUserID": {
+        "message": "Set Private UserID"
+    },
+    "userIDChangeWarning": {
+        "message": "Warning: Changing the Private UserID is permanent. Are you sure you would like to do this? Make sure to backup your old one just in case."
+    },
+    "createdBy": {
+        "message": "開發者"
+    },
+    "minDuration": {
+        "message": "最短片段時長（秒）："
+    },
+    "minDurationDescription": {
+        "message": "短於此設定值的片段將不會跳過，也不會顯示在播放器中。"
+    },
+    "enableManualSkipOnFullVideo": {
+        "message": "Use manual skip when a full video label exists"
+    },
+    "whatManualSkipOnFullVideo": {
+        "message": "For people who want to watch the video uninterrupted if it is fully sponsored or self promotion."
+    },
+    "enableSkipOnSeekToSegment": {
+        "message": "手動拖曳進度條進入片段時仍自動跳過"
+    },
+    "whatSkipOnSeekToSegment": {
+        "message": "即使您手動跳轉至片段中間位置，也立即自動跳過該片段。"
+    },
+    "optionSectionSkipNotice": {
+        "message": "跳過提示"
+    },
+    "optionSectionPlayerAndButtons": {
+        "message": "播放器與彈出視窗"
+    },
+    "showNewIcon": {
+        "message": "Use new icon"
+    },
+    "optionSectionExtensionRelated": {
+        "message": "Option section extension related"
+    },
+    "advanceSkipNotice": {
+        "message": "片段開始前提前顯示跳過提示"
+    },
+    "skipNoticeDurationBefore": {
+        "message": "提前提示時間（秒）："
+    },
+    "skipNoticeDurationBeforeDescription": {
+        "message": "在進入片段前提前幾秒顯示提示通知。"
+    },
+    "skipNoticeDuration": {
+        "message": "跳過提示顯示時間（秒）："
+    },
+    "skipNoticeDurationDescription": {
+        "message": "跳過提示最少會在畫面上停留的秒數；手動跳過提示可能會顯示更久。"
+    },
+    "shortCheck": {
+        "message": "以下提交的片段短於你設定的最短時長。這可能表示該片段已存在並因最短時長而被忽略。確定要提交嗎？"
+    },
+    "customServerAddress": {
+        "message": "主伺服器網址"
+    },
+    "customServerAddressDescription": {
+        "message": "用於讀取與送出片段資料的伺服器網址。除非您自行架設節點，否則建議維持預設值。"
+    },
+    "mirrorServerAddresses": {
+        "message": "備援伺服器"
+    },
+    "officialMirrorServer": {
+        "message": "鏡像節點"
+    },
+    "communityMirrorServer": {
+        "message": "社群鏡像"
+    },
+    "expandMirrorServers": {
+        "message": "展開"
+    },
+    "collapseMirrorServers": {
+        "message": "收合"
+    },
+    "mirrorServerAddressesDescription": {
+        "message": "當主伺服器無法連線時自動啟用的備援節點。"
+    },
+    "serverNodeStatus": {
+        "message": "伺服器連線"
+    },
+    "serverNodeStatusDescription": {
+        "message": "優先使用主伺服器，無法連線時自動切換至備援伺服器。系統會自動偵測連線狀態。"
+    },
+    "refreshServerStatus": {
+        "message": "Refresh Status"
+    },
+    "checkServerStatus": {
+        "message": "Check server status"
+    },
+    "addAndCheckServer": {
+        "message": "新增伺服器"
+    },
+    "removeServer": {
+        "message": "移除"
+    },
+    "mirrorServerAddressPlaceholder": {
+        "message": "https://your-node.example.com"
+    },
+    "serverNodeCount": {
+        "message": "已設定 $COUNT$ 個",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverNodeEmpty": {
+        "message": "尚未設定備援伺服器。"
+    },
+    "serverNodePreferred": {
+        "message": "主節點"
+    },
+    "serverNodeFallback": {
+        "message": "備援"
+    },
+    "serverNodeAvailable": {
+        "message": "線上"
+    },
+    "serverNodeOpen": {
+        "message": "離線"
+    },
+    "serverNodeRecovering": {
+        "message": "恢復中"
+    },
+    "serverNodeChecking": {
+        "message": "偵測中..."
+    },
+    "serverNodeUnknown": {
+        "message": "未知"
+    },
+    "serverNodeRetryAt": {
+        "message": "將於 $TIME$ 重試",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "cacheManagement": {
+        "message": "快取管理"
+    },
+    "segmentResponseCache": {
+        "message": "片段回應快取"
+    },
+    "videoLabelsCache": {
+        "message": "影片標籤快取"
+    },
+    "totalCacheSize": {
+        "message": "快取總計"
+    },
+    "refreshCacheStats": {
+        "message": "Refresh cache stats"
+    },
+    "clearAllCache": {
+        "message": "清除快取"
+    },
+    "confirmClearAllCache": {
+        "message": "確定要清除所有本機快取的片段與影片標籤嗎？"
+    },
+    "clearAllCacheSuccess": {
+        "message": "已清除快取。"
+    },
+    "clearAllCacheFailed": {
+        "message": "清除快取失敗"
+    },
+    "cacheManagementDescription": {
+        "message": "快取的片段資料會自動過期；清除快取後將立即重新向伺服器取得最新資料。"
+    },
+    "enableCache": {
+        "message": "啟用本機片段快取"
+    },
+    "enableCacheDescription": {
+        "message": "在本機快取已載入的片段清單，加快重複觀看時的載入速度。"
+    },
+    "cacheType": {
+        "message": "快取類型"
+    },
+    "cacheSize": {
+        "message": "大小"
+    },
+    "cacheEntries": {
+        "message": "項目數"
+    },
+    "dailyHits": {
+        "message": "今日命中"
+    },
+    "dailyDataRetrieved": {
+        "message": "今日讀取量"
+    },
+    "save": {
+        "message": "儲存"
+    },
+    "reset": {
+        "message": "重設"
+    },
+    "customAddressError": {
+        "message": "網址格式不正確，請確認以 http:// 或 https:// 開頭且結尾不含斜線。"
+    },
+    "areYouSureReset": {
+        "message": "確定要重設為預設值嗎？"
+    },
+    "exportOtherData": {
+        "message": "Import/Export All Other Data"
+    },
+    "whatExportOptions": {
+        "message": "This is your entire configuration in JSON. This includes your Private UserID, so be sure to share this wisely."
+    },
+    "setOptions": {
+        "message": "Set Options"
+    },
+    "incorrectlyFormattedOptions": {
+        "message": "This JSON is not formatted correctly. Your options have not been changed."
+    },
+    "confirmNoticeTitle": {
+        "message": "送出片段"
+    },
+    "submit": {
+        "message": "送出"
+    },
+    "cancel": {
+        "message": "取消"
+    },
+    "delete": {
+        "message": "刪除"
+    },
+    "preview": {
+        "message": "預覽"
+    },
+    "unsubmitted": {
+        "message": "未送出"
+    },
+    "inspect": {
+        "message": "檢視"
+    },
+    "edit": {
+        "message": "編輯"
+    },
+    "copyDebugInformation": {
+        "message": "Copy Debug Information To Clipboard"
+    },
+    "copyDebugInformationFailed": {
+        "message": "寫入剪貼簿失敗"
+    },
+    "copyDebugInformationOptions": {
+        "message": "Copies information to the clipboard to be provided to a developer when raising a bug / when a developer requests it. Sensitive information such as your user ID, whitelisted channels, and custom server address have been removed. However it does contain information such as your useragent, browser, operating system, and extension version number."
+    },
+    "copyDebugInformationComplete": {
+        "message": "The debug information has been copied to the clip board. Feel free to remove any information you would rather not share. Save this in a text file or paste into the bug report."
+    },
+    "keyAlreadyUsed": {
+        "message": "此快捷鍵已指派給其他動作，請改選其他按鍵。"
+    },
+    "to": {
+        "message": "至"
+    },
+    "CopiedExclamation": {
+        "message": "已複製！"
+    },
+    "generic_guideline1": {
+        "message": "包含過場銜接畫面"
+    },
+    "generic_guideline2": {
+        "message": "跳過後應自然流暢，彷彿原本就沒有這段內容"
+    },
+    "category_sponsor": {
+        "message": "贊助廣告"
+    },
+    "category_sponsor_description": {
+        "message": "付費業配、付費推廣與直接商業廣告。不包含無償推廣或個人周邊。"
+    },
+    "category_sponsor_guideline1": {
+        "message": "付費業配與商業推廣"
+    },
+    "category_sponsor_guideline2": {
+        "message": "不包含贊助打賞或個人周邊商品"
+    },
+    "category_selfpromo": {
+        "message": "無償／自我推廣"
+    },
+    "category_selfpromo_description": {
+        "message": "與「贊助廣告」類似，但屬於無償或自我推廣，例如個人周邊、贊助連結或合作宣傳。"
+    },
+    "category_selfpromo_guideline1": {
+        "message": "贊助打賞、會員推廣與個人周邊商品"
+    },
+    "category_selfpromo_guideline2": {
+        "message": "與影片主題無關的免費宣傳"
+    },
+    "category_selfpromo_guideline3": {
+        "message": "不包含企業或品牌合作商品"
+    },
+    "category_exclusive_access": {
+        "message": "獨家／廠商提供"
+    },
+    "category_exclusive_access_description": {
+        "message": "僅用於標記整支影片，表示創作者免費或以優惠取得該產品、服務或場地。"
+    },
+    "category_exclusive_access_pill": {
+        "message": "本影片展示的產品、服務或場地由廠商免費或優惠提供"
+    },
+    "category_exclusive_access_guideline1": {
+        "message": "整支影片皆為廠商免費提供或補貼的產品展示"
+    },
+    "category_interaction": {
+        "message": "互動提醒"
+    },
+    "category_interaction_description": {
+        "message": "影片中簡短提醒按讚、投幣、收藏或追蹤的片段；若篇幅較長請歸類於自我推廣。"
+    },
+    "category_interaction_guideline1": {
+        "message": "提醒按讚、訂閱、追蹤或投幣的簡短片段"
+    },
+    "category_interaction_guideline2": {
+        "message": "包含間接提醒留言互動的內容"
+    },
+    "category_interaction_guideline3": {
+        "message": "僅限互動提醒，不包含一般商品推廣"
+    },
+    "category_interaction_short": {
+        "message": "互動提醒"
+    },
+    "category_intro": {
+        "message": "片頭／過場動畫"
+    },
+    "category_intro_description": {
+        "message": "不含實質內容的片頭、靜態畫面或重複動畫；不適用於包含資訊的轉場。"
+    },
+    "category_intro_short": {
+        "message": "片頭"
+    },
+    "category_intro_guideline1": {
+        "message": "無實質內容的片頭動畫或靜態過場"
+    },
+    "category_intro_guideline2": {
+        "message": "不包含帶有實質資訊的轉場"
+    },
+    "category_outro": {
+        "message": "片尾／謝幕畫面"
+    },
+    "category_outro_description": {
+        "message": "片尾名單或結束畫面，不包含帶有實質結論內容的結語。"
+    },
+    "category_outro_guideline1": {
+        "message": "片尾工作人員名單或結束畫面，不包含實質內容"
+    },
+    "category_preview": {
+        "message": "預告／前情提要"
+    },
+    "category_preview_description": {
+        "message": "展示本片或系列其他影片片段的預告與回顧內容。"
+    },
+    "category_preview_guideline1": {
+        "message": "稍後出現或未來影片的預告片段"
+    },
+    "category_preview_guideline2": {
+        "message": "前情提要或上一集回顧"
+    },
+    "category_preview_guideline3": {
+        "message": "不包含補充新資訊的片段"
+    },
+    "category_filler": {
+        "message": "無關閒聊／離題"
+    },
+    "category_filler_description": {
+        "message": "僅供搞笑或湊時長、與主題理解無關的離題片段（較激進類別）。"
+    },
+    "category_filler_short": {
+        "message": "閒聊離題"
+    },
+    "category_filler_guideline1": {
+        "message": "與主旨無關的閒聊、搞笑或填塞片段"
+    },
+    "category_filler_guideline2": {
+        "message": "花絮、NG 片段或重複回放"
+    },
+    "category_filler_guideline3": {
+        "message": "不包含理解主題所需的必要內容"
+    },
+    "category_music_offtopic": {
+        "message": "音樂：非音樂片段"
+    },
+    "category_music_offtopic_description": {
+        "message": "僅用於音樂影片，標記不屬於其他類別的非音樂段落。"
+    },
+    "category_music_offtopic_short": {
+        "message": "非音樂"
+    },
+    "category_music_offtopic_guideline1": {
+        "message": "正式音源中不存在的非音樂片段"
+    },
+    "category_music_offtopic_guideline2": {
+        "message": "現場演出中的非音樂談話片段"
+    },
+    "category_poi_highlight": {
+        "message": "精彩重點"
+    },
+    "category_poi_highlight_description": {
+        "message": "多數觀眾最想直接觀看的核心段落（類似「正片從 X:XX 開始」）。"
+    },
+    "category_poi_highlight_guideline1": {
+        "message": "多數觀眾想直接觀看的核心亮點位置"
+    },
+    "category_poi_highlight_guideline2": {
+        "message": "可跳過前面冗長鋪陳"
+    },
+    "category_poi_highlight_guideline3": {
+        "message": "可直接跳至標題或封面對應的重點畫面"
+    },
+    "category_padding": {
+        "message": "空白填充"
+    },
+    "category_padding_description": {
+        "message": "影片開頭或結尾的空白或靜止填充畫面。"
+    },
+    "category_padding_short": {
+        "message": "填充"
+    },
+    "category_padding_guideline1": {
+        "message": "片頭或片尾多餘的空白緩衝片段"
+    },
+    "category_padding_guideline2": {
+        "message": "正片前後的靜音或靜止畫面"
+    },
+    "category_livestream_messages": {
+        "message": "直播：斗內／念留言"
+    },
+    "category_livestream_messages_short": {
+        "message": "念留言"
+    },
+    "autoSkip": {
+        "message": "自動跳過"
+    },
+    "manualSkip": {
+        "message": "手動跳過"
+    },
+    "showOverlay": {
+        "message": "僅在進度條顯示"
+    },
+    "disable": {
+        "message": "停用"
+    },
+    "autoSkip_POI": {
+        "message": "自動跳至重點"
+    },
+    "manualSkip_POI": {
+        "message": "載入影片時詢問"
+    },
+    "showOverlay_POI": {
+        "message": "僅在進度條顯示"
+    },
+    "showOverlay_full": {
+        "message": "顯示標籤"
+    },
+    "autoSkipOnMusicVideos": {
+        "message": "包含非音樂片段時自動跳過所有片段"
+    },
+    "clickableTimeDanmaku": {
+        "message": "Clickable time danmaku"
+    },
+    "danmakuSkip": {
+        "message": "Match parachute time from the danmaku"
+    },
+    "autoSkipDanmakuSkip": {
+        "message": "比對彈幕時間後自動跳過"
+    },
+    "menuDanmakuSkip": {
+        "message": "Open the submission window after matching successfully"
+    },
+    "checkTimeDanmakuSkip": {
+        "message": "Check if there is already uploaded skip info near the segment, if so, this feature will not be triggered"
+    },
+    "danmakuOffsetMatchingRegexPattern": {
+        "message": "彈幕時間偏移比對規則"
+    },
+    "danmakuOffsetRegexPatternPlaceholder": {
+        "message": "Danmaku offset regex pattern placeholder"
+    },
+    "danmakuOffsetRegexTitle": {
+        "message": "Danmaku offset regex title"
+    },
+    "danmakuOffsetRegexPatternDescription": {
+        "message": "Danmaku offset regex pattern description"
+    },
+    "muteSegments": {
+        "message": "允許以靜音取代跳過的片段"
+    },
+    "fullVideoSegments": {
+        "message": "當整支影片皆為廣告時顯示標籤圖示"
+    },
+    "fullVideoLabelsOnThumbnailsMode": {
+        "message": "縮圖完整影片標籤顯示方式"
+    },
+    "fullVideoLabelsOnThumbnailsMode0": {
+        "message": "停用"
+    },
+    "fullVideoLabelsOnThumbnailsMode1": {
+        "message": "僅顯示標籤徽章"
+    },
+    "fullVideoLabelsOnThumbnailsMode2": {
+        "message": "顯示徽章並降低縮圖亮度"
+    },
+    "fullVideoLabelsOnThumbnailsMode2_Warning": {
+        "message": "警告：降低縮圖亮度可能會影響部分 Bilibili 頁面的辨識度。"
+    },
+    "fullVideoLabelsOnThumbnailsMode3": {
+        "message": "隱藏已標記的影片"
+    },
+    "fullVideoLabelsOnThumbnailsMode4": {
+        "message": "模糊已標記的縮圖"
+    },
+    "fullVideoLabelsOnThumbnailsMode5": {
+        "message": "以外框標示強調"
+    },
+    "fullVideoBlock": {
+        "message": "整部影片封鎖"
+    },
+    "previewColor": {
+        "message": "未送出顏色"
+    },
+    "seekBarColor": {
+        "message": "進度條顏色"
+    },
+    "category": {
+        "message": "類別"
+    },
+    "skipOption": {
+        "message": "跳過選項"
+    },
+    "enableTestingServer": {
+        "message": "Enable Beta Testing Server"
+    },
+    "whatEnableTestingServer": {
+        "message": "Your submissions and votes WILL NOT COUNT towards the main server. Only use this for testing."
+    },
+    "bracketNow": {
+        "message": "（目前）"
+    },
+    "moreCategories": {
+        "message": "更多分類"
+    },
+    "chooseACategory": {
+        "message": "選擇分類"
+    },
+    "enableThisCategoryFirst": {
+        "message": "若要提交「{0}」分類的片段，必須先在設定中啟用此分類。現在將為你前往設定頁面。"
+    },
+    "poiOnlyOneSegment": {
+        "message": "警告：此類型的片段每支影片最多只能有一個生效。提交多個會隨機顯示其中一個。"
+    },
+    "youMustSelectACategory": {
+        "message": "請為所有要送出的片段選擇類別！"
+    },
+    "bracketStart": {
+        "message": "（起點）"
+    },
+    "bracketEnd": {
+        "message": "（終點）"
+    },
+    "End": {
+        "message": "結束"
+    },
+    "hiddenDueToDownvote": {
+        "message": "已隱藏：反對票過多"
+    },
+    "hiddenDueToDuration": {
+        "message": "已隱藏：時長過短"
+    },
+    "manuallyHidden": {
+        "message": "已手動隱藏"
+    },
+    "channelDataNotFound": {
+        "message": "尚未載入頻道 ID，請在 Bilibili 影片頁面重試。"
+    },
+    "invidiousPermissionRefresh": {
+        "message": "瀏覽器已撤銷擴充功能所需的主機權限，請點擊下方按鈕重新授權。"
+    },
+    "acceptPermission": {
+        "message": "授予權限"
+    },
+    "permissionRequestSuccess": {
+        "message": "權限授予成功！"
+    },
+    "permissionRequestFailed": {
+        "message": "權限授予失敗，你是否點擊了拒絕？"
+    },
+    "forceChannelCheck": {
+        "message": "跳過前強制檢查頻道白名單"
+    },
+    "whatForceChannelCheck": {
+        "message": "By default, it will skip segments right away before it even knows what the channel is. By default, some segments at the start of the video might be skipped on whitelisted channels. Enabling this option will prevent this but making all skipping have a slight delay as getting the channelID can take some time. This delay might be unnoticeable if you have fast internet."
+    },
+    "forceChannelCheckPopup": {
+        "message": "Consider Enabling \"Force Channel Check Before Skipping\""
+    },
+    "enableSpeedUp": {
+        "message": "以倍速快轉取代直接跳過"
+    },
+    "whatEnableSpeedUp": {
+        "message": "遇到符合條件的片段時改以較高倍速快轉播放，而非直接跳轉。"
+    },
+    "speedUpPlaybackRate": {
+        "message": "快轉倍速"
+    },
+    "speedUpPlaybackRateDescription": {
+        "message": "快轉經過片段時套用的播放速率。"
+    },
+    "downvoteDescription": {
+        "message": "時間不正確／標記有誤"
+    },
+    "incorrectVote": {
+        "message": "不正確"
+    },
+    "harmfulVote": {
+        "message": "惡意／有害"
+    },
+    "incorrectCategory": {
+        "message": "變更類別"
+    },
+    "nonMusicCategoryOnMusic": {
+        "message": "此影片屬於音樂分類，確定要標記為贊助廣告嗎？若其實是「非音樂片段」，請先在設定中啟用該分類，再以「非音樂片段」提交。如有疑問請參閱分類指南。"
+    },
+    "multipleSegments": {
+        "message": "多個片段"
+    },
+    "guidelines": {
+        "message": "分類指南"
+    },
+    "readTheGuidelines": {
+        "message": "請閱讀分類指南！"
+    },
+    "skipFrameShortcutPopupLine1": {
+        "message": "可使用逐幀微調快捷鍵精準調整時間點"
+    },
+    "skipFrameShortcutPopupLine2": {
+        "message": "按 {0} 進行逐幀調整"
+    },
+    "optionsPage": {
+        "message": "設定頁面"
+    },
+    "categoryUpdate1": {
+        "message": "Categories are here!"
+    },
+    "categoryUpdate2": {
+        "message": "Open the options to skip intros, outros, merch, etc."
+    },
+    "help": {
+        "message": "說明"
+    },
+    "GotIt": {
+        "message": "知道了"
+    },
+    "fullVideoTooltipWarning": {
+        "message": "此片段時間非常長。若整支影片皆為同一主題，請將類型從「跳過」改為「完整影片」。詳情請參閱分類指南。"
+    },
+    "categoryPillTitleText": {
+        "message": "整支影片均被標記為此分類，且與正片緊密結合無法單獨分割"
+    },
+    "chapterNameTooltipWarning": {
+        "message": "One of your chapter names is similar to a category. You should use categories when possible instead."
+    },
+    "experimentOptOut": {
+        "message": "Experiment opt out"
+    },
+    "hideForever": {
+        "message": "Hide forever"
+    },
+    "warningChatInfo": {
+        "message": "我們注意到你的提交中有幾項常見錯誤。非常感謝你的貢獻，但為維持資料庫品質，仍請留意細節。"
+    },
+    "questionButton": {
+        "message": "我有疑問"
+    },
+    "askAQuestion": {
+        "message": "提出問題"
+    },
+    "warningConfirmButton": {
+        "message": "我已了解原因"
+    },
+    "warningError": {
+        "message": "確認警告訊息時發生錯誤："
+    },
+    "deArrowMessageReceived": {
+        "message": "已接收自訂標題與縮圖資料"
+    },
+    "Donate": {
+        "message": "Donate"
+    },
+    "considerDonating": {
+        "message": "Help fund development"
+    },
+    "hideDonationLink": {
+        "message": "Hide Donation Link"
+    },
+    "darkModeOptionsPage": {
+        "message": "Dark Mode On Options Page"
+    },
+    "LearnMore": {
+        "message": "了解更多"
+    },
+    "FullDetails": {
+        "message": "完整詳情"
+    },
+    "CopyDownvoteButtonInfo": {
+        "message": "反對此標記並建立本機副本以重新送出"
+    },
+    "OpenCategoryWikiPage": {
+        "message": "開啟此分類的說明頁面。"
+    },
+    "CopyAndDownvote": {
+        "message": "複製並反對"
+    },
+    "ContinueVoting": {
+        "message": "繼續投票"
+    },
+    "ChangeCategoryTooltip": {
+        "message": "將立即套用至你的片段"
+    },
+    "downvote": {
+        "message": "反對"
+    },
+    "upvote": {
+        "message": "贊成"
+    },
+    "hideSegment": {
+        "message": "隱藏片段"
+    },
+    "skipSegment": {
+        "message": "跳過片段"
+    },
+    "playChapter": {
+        "message": "Play chapter"
+    },
+    "SponsorTimeEditScrollNewFeature": {
+        "message": "將滑鼠游標停在時間輸入框上並滾動滾輪可快速調整時間，搭配 Ctrl 或 Shift 鍵可進行微調。"
+    },
+    "categoryPillNewFeature": {
+        "message": "New! See when a video is entirely sponsored or self-promotion"
+    },
+    "yearAbbreviation": {
+        "message": "年"
+    },
+    "dayAbbreviation": {
+        "message": "天"
+    },
+    "hourAbbreviation": {
+        "message": "時"
+    },
+    "optionsTabBehavior": {
+        "message": "影片跳過"
+    },
+    "optionsTabInterface": {
+        "message": "介面顯示"
+    },
+    "optionsTabKeyBinds": {
+        "message": "快捷鍵"
+    },
+    "optionsTabBackup": {
+        "message": "Backup/Restore"
+    },
+    "optionsTabAdvanced": {
+        "message": "伺服器與快取"
+    },
+    "optionsTabExperiment": {
+        "message": "Options tab experiment"
+    },
+    "noticeCollapseLabel": {
+        "message": "Notice collapse label"
+    },
+    "noticeCollapseNever": {
+        "message": "Notice collapse never"
+    },
+    "noticeFadeLabel": {
+        "message": "Notice fade label"
+    },
+    "noticeFadeNever": {
+        "message": "Notice fade never"
+    },
+    "noticeAppearanceHandled": {
+        "message": "Notice appearance handled"
+    },
+    "noticeAppearanceAll": {
+        "message": "Notice appearance all"
+    },
+    "noticeVisibilityLabel": {
+        "message": "Skip notice appearance"
+    },
+    "unbind": {
+        "message": "解除綁定"
+    },
+    "notSet": {
+        "message": "未設定"
+    },
+    "change": {
+        "message": "變更"
+    },
+    "bilibiliKeybindWarning": {
+        "message": "此快捷鍵可能與 Bilibili 內建快捷鍵衝突。"
+    },
+    "betaServerWarning": {
+        "message": "BETA Server is enabled!"
+    },
+    "openOptionsPage": {
+        "message": "開啟設定頁面"
+    },
+    "resetToDefault": {
+        "message": "重設為預設值"
+    },
+    "confirmResetToDefault": {
+        "message": "確定要將所有設定重設為預設值嗎？此操作無法復原。"
+    },
+    "exportSegments": {
+        "message": "匯出片段"
+    },
+    "importSegments": {
+        "message": "匯入片段"
+    },
+    "Import": {
+        "message": "匯入"
+    },
+    "disclaimer": {
+        "message": "免責聲明"
+    },
+    "hideNewFeatureUpdates": {
+        "message": "Hide prompts about new features"
+    },
+    "unsubmittedSegmentCounts": {
+        "message": "You currently have {0} on {1}"
+    },
+    "unsubmittedSegmentCountsZero": {
+        "message": "You currently have no unsubmitted segments"
+    },
+    "unsubmittedSegmentsSingular": {
+        "message": "unsubmitted segment"
+    },
+    "unsubmittedSegmentsPlural": {
+        "message": "unsubmitted segments"
+    },
+    "videosSingular": {
+        "message": "video"
+    },
+    "videosPlural": {
+        "message": "videos"
+    },
+    "clearUnsubmittedSegments": {
+        "message": "清除所有未送出片段"
+    },
+    "clearUnsubmittedSegmentsConfirm": {
+        "message": "確定要清除所有未送出的片段嗎？"
+    },
+    "showUnsubmittedSegments": {
+        "message": "Show segments"
+    },
+    "hideUnsubmittedSegments": {
+        "message": "Hide segments"
+    },
+    "videoID": {
+        "message": "影片 ID"
+    },
+    "segmentCount": {
+        "message": "片段數量"
+    },
+    "actions": {
+        "message": "操作"
+    },
+    "exportSegmentsAsURL": {
+        "message": "以網址分享"
+    },
+    "segmentFetchFailureWarning": {
+        "message": "警告：伺服器尚未回應片段資料。這支影片可能已有社群提交的片段，但因伺服器連線問題暫時無法載入。"
+    },
+    "allowScrollingToEdit": {
+        "message": "Allow Scrolling To Edit Times"
+    },
+    "showPreviewYoutubeButton": {
+        "message": "Show preview youtube button"
+    },
+    "NoticeTimeAfterSkip": {
+        "message": "{seconds}秒"
+    },
+    "FillerWarning": {
+        "message": "警告：此類別較為激進，可能會跳過大量內容。確定要設為自動跳過嗎？"
+    },
+    "cleanPopup": {
+        "message": "精簡彈出視窗"
+    },
+    "syncDisabledWarning": {
+        "message": "警告：瀏覽器的擴充功能同步儲存空間已停用，變更的設定可能無法保存。"
+    },
+    "syncDisabledWarningDeArrow": {
+        "message": "停用儲存空間時將無法正常運作。"
+    },
+    "syncDisabledFirefoxSuggestions": {
+        "message": "請前往 about:config 並將「webextensions.storage.sync.enabled」設為 true 以重新啟用。"
+    },
+    "storageFull": {
+        "message": "擴充功能儲存空間已滿，請刪除部分未提交的片段。"
+    },
+    "storageWriteFailed": {
+        "message": "無法寫入本機擴充功能資料，你的變更可能尚未儲存。瀏覽器錯誤："
+    },
+    "previewSegmentRequired": {
+        "message": "提交前請先預覽片段。你可以點擊預覽按鈕或使用以下快捷鍵："
+    },
+    "previewYoutubeVideoButton": {
+        "message": "Preview youtube video button"
+    },
+    "refreshPortedSegments": {
+        "message": "Refresh ported segments"
+    },
+    "refreshSuccess": {
+        "message": "重新整理成功"
+    },
+    "refreshFailed": {
+        "message": "重新整理失敗"
+    },
+    "dynamicAndCommentSponsorBlocker": {
+        "message": "動態與留言推廣攔截"
+    },
+    "dynamicAndCommentSponsorBlockerDescription": {
+        "message": "Dynamic and comment sponsor blocker description"
+    },
+    "dynamicSpaceSponsorBlocker": {
+        "message": "Dynamic space sponsor blocker"
+    },
+    "dynamicSpaceSponsorBlockerDescription": {
+        "message": "Dynamic space sponsor blocker description"
+    },
+    "dynamicAndCommentSponsorWhitelistedChannels": {
+        "message": "推廣攔截白名單頻道"
+    },
+    "dynamicAndCommentSponsorWhitelistedChannelsDescription": {
+        "message": "Dynamic and comment sponsor whitelisted channels description"
+    },
+    "dynamicSponsorShow": {
+        "message": "顯示推廣內容"
+    },
+    "dynamicSponsorHide": {
+        "message": "隱藏推廣內容"
+    },
+    "dynamicAndCommentSponsorRegexPattern": {
+        "message": "推廣比對正規表達式"
+    },
+    "dynamicAndCommentSponsorRegexPatternDescription": {
+        "message": "Dynamic and comment sponsor regex pattern description"
+    },
+    "dynamicAndCommentSponsorRegexFlags": {
+        "message": "推廣比對旗標"
+    },
+    "dynamicAndCommentSponsorRegexFlagsDescription": {
+        "message": "Dynamic and comment sponsor regex flags description"
+    },
+    "dynamicSponsorRuleName_legacyCustom": {
+        "message": "自訂規則"
+    },
+    "category_dynamicSponsor_sponsor": {
+        "message": "推廣動態"
+    },
+    "category_dynamicSponsor_sponsor_description": {
+        "message": "包含商業贊助或推廣連結的動態與留言。"
+    },
+    "category_dynamicSponsor_forward_sponsor": {
+        "message": "轉發推廣"
+    },
+    "category_dynamicSponsor_forward_sponsor_description": {
+        "message": "轉發或分享的商業推廣內容。"
+    },
+    "category_dynamicSponsor_suspicion_sponsor": {
+        "message": "疑似推廣"
+    },
+    "category_dynamicSponsor_suspicion_sponsor_description": {
+        "message": "疑似包含商業推廣的動態或留言。"
+    },
+    "DynamicSponsorMatch": {
+        "message": "偵測到推廣內容"
+    },
+    "dynamicSponsorBlockerDebug": {
+        "message": "Dynamic sponsor blocker debug"
+    },
+    "dynamicSponsorBlockerDebugDescription": {
+        "message": "Dynamic sponsor blocker debug description"
+    },
+    "commentSponsorBlock": {
+        "message": "Comment sponsor block"
+    },
+    "commentSponsorBlockDescription": {
+        "message": "Comment sponsor block description"
+    },
+    "dynamicSponsorBlock": {
+        "message": "Dynamic sponsor block"
+    },
+    "dynamicSponsorBlockDescription": {
+        "message": "Dynamic sponsor block description"
+    },
+    "commentSponsorReplyBlock": {
+        "message": "Comment sponsor reply block"
+    },
+    "commentSponsorReplyBlockDescription": {
+        "message": "Comment sponsor reply block description"
+    },
+    "requestVote": {
+        "message": "投票"
+    },
+    "whitelistManagement": {
+        "message": "頻道白名單"
+    },
+    "whitelistCount": {
+        "message": "已將 {0} 個頻道加入白名單"
+    },
+    "whitelistCountZero": {
+        "message": "目前尚未加入任何白名單頻道。"
+    },
+    "showWhitelist": {
+        "message": "Show whitelist"
+    },
+    "hideWhitelist": {
+        "message": "Hide whitelist"
+    },
+    "clearWhitelist": {
+        "message": "清空白名單"
+    },
+    "clearWhitelistConfirm": {
+        "message": "確定要移除所有白名單頻道嗎？"
+    },
+    "removeFromWhitelistConfirm": {
+        "message": "確定要將此頻道移出白名單嗎？"
+    },
+    "whitelistUploaderName": {
+        "message": "頻道名稱"
+    },
+    "whitelistUploaderId": {
+        "message": "UID"
+    },
+    "whitelistActions": {
+        "message": "操作"
+    },
+    "whitelistRemove": {
+        "message": "移除"
+    },
+    "whitelistEmptyHint": {
+        "message": "請在 Bilibili 影片頁面開啟擴充功能彈出視窗以將創作者加入白名單。"
+    },
+    "whitelistUnknownUploader": {
+        "message": "未知頻道"
+    },
+    "danmakuMatchingTitle": {
+        "message": "Danmaku matching title"
+    },
+    "cacheManagementTitle": {
+        "message": "快取管理"
+    },
+    "dynamicAndCommentSponsorRegexPatternKeywordNumber": {
+        "message": "Dynamic and comment sponsor regex pattern keyword number"
+    },
+    "dynamicAndCommentSponsorRegexPatternKeywordNumberDescription": {
+        "message": "Dynamic and comment sponsor regex pattern keyword number description"
+    },
+    "lifecycleDebug": {
+        "message": "Lifecycle debug"
+    },
+    "lifecycleDebugDescription": {
+        "message": "Lifecycle debug description"
+    },
+    "copyPageLogs": {
+        "message": "Copy page logs"
+    },
+    "copyPageLogsSuccess": {
+        "message": "Copy page logs success"
+    },
+    "copyPageLogsFailed": {
+        "message": "Copy page logs failed"
+    },
+    "previewIncludeOtherSegments": {
+        "message": "預覽時包含其他片段"
+    },
+    "rules_categoryDescription": {
+        "message": "說明"
+    },
+    "category_jumpscare": {
+        "message": "突發驚嚇"
+    },
+    "category_jumpscare_short": {
+        "message": "驚嚇"
+    },
+    "category_jumpscare_description": {
+        "message": "突如其來的巨大聲響或強光閃爍畫面。"
+    },
+    "category_jumpscare_guideline1": {
+        "message": "突發巨響或驚嚇畫面"
+    },
+    "category_jumpscare_guideline2": {
+        "message": "標記以提醒或跳過驚嚇片段"
+    },
+    "addServer": {
+        "message": "新增伺服器"
+    },
+    "serverKindOfficial": {
+        "message": "官方"
+    },
+    "serverKindAlias": {
+        "message": "別名"
+    },
+    "serverKindMirror": {
+        "message": "鏡像"
+    },
+    "serverKindCommunity": {
+        "message": "自訂"
+    },
+    "optionsTabCleaner": {
+        "message": "介面清理與過濾"
+    },
+    "themeAriaLabel": {
+        "message": "外觀主題"
+    },
+    "themeLight": {
+        "message": "淺色"
+    },
+    "themeDark": {
+        "message": "深色"
+    },
+    "themeAuto": {
+        "message": "自動"
+    },
+    "themeLightTitle": {
+        "message": "淺色模式"
+    },
+    "themeDarkTitle": {
+        "message": "深色模式"
+    },
+    "themeAutoTitle": {
+        "message": "跟隨系統主題"
+    },
+    "bcHeaderTitle": {
+        "message": "Bili-Cleaner 偏好設定"
+    },
+    "bcHeaderSubtitle": {
+        "message": "隱藏頁面雜訊、過濾不想看的內容、自訂封鎖規則與微調播放。變更將即時套用至已開啟的 Bilibili 分頁。"
+    },
+    "bcActiveCount": {
+        "message": "已啟用 $ACTIVE$ / $TOTAL$ 項",
+        "placeholders": {
+            "active": {
+                "content": "$1"
+            },
+            "total": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcEnginePausedPill": {
+        "message": "清理已暫停"
+    },
+    "bcResetDefaults": {
+        "message": "重設為預設值"
+    },
+    "bcConfirmReset": {
+        "message": "確認重設"
+    },
+    "bcEngineTitle": {
+        "message": "頁面與內容清理"
+    },
+    "bcTagActive": {
+        "message": "運作中"
+    },
+    "bcTagPaused": {
+        "message": "已暫停"
+    },
+    "bcEngineActiveDesc": {
+        "message": "頁面清理與內容過濾正在已開啟的 Bilibili 分頁運作中。"
+    },
+    "bcEnginePausedDesc": {
+        "message": "已暫停 — 頁面清理與內容過濾暫時關閉。"
+    },
+    "bcStateOn": {
+        "message": "開啟"
+    },
+    "bcStateOff": {
+        "message": "關閉"
+    },
+    "bcToastSaved": {
+        "message": "已儲存並套用"
+    },
+    "bcAllEnabled": {
+        "message": "已全部啟用"
+    },
+    "bcAllDisabled": {
+        "message": "已全部停用"
+    },
+    "bcToastMinDuration": {
+        "message": "最短影片時長：$VAL$",
+        "placeholders": {
+            "val": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastFps": {
+        "message": "逐幀步進幀率：$FPS$ FPS",
+        "placeholders": {
+            "fps": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastReset": {
+        "message": "已將清理偏好設定還原為預設值"
+    },
+    "bcSearchPlaceholder": {
+        "message": "搜尋設定...（按 / 鍵）"
+    },
+    "bcSearchAria": {
+        "message": "搜尋 Bili-Cleaner 設定"
+    },
+    "bcClearSearch": {
+        "message": "清除搜尋"
+    },
+    "bcClear": {
+        "message": "清除"
+    },
+    "bcSearchResultsAria": {
+        "message": "搜尋結果"
+    },
+    "bcSearchFound": {
+        "message": "找到 $COUNT$ 項符合「$QUERY$」的設定",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            },
+            "query": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcBackToTabs": {
+        "message": "返回設定"
+    },
+    "bcSearchEmpty": {
+        "message": "找不到符合的設定。請嘗試搜尋「廣告」、「留言」、「時長」、「創作者」或「逐幀」。"
+    },
+    "bcTabUi": {
+        "message": "介面清理"
+    },
+    "bcTabFilters": {
+        "message": "內容過濾"
+    },
+    "bcTabPatterns": {
+        "message": "封鎖規則"
+    },
+    "bcTabPlayer": {
+        "message": "逐幀播放"
+    },
+    "bcUiSummary": {
+        "message": "開啟 Bilibili 頁面時立即隱藏廣告橫幅、推廣圖示與多餘區塊。"
+    },
+    "bcFiltersSummary": {
+        "message": "瀏覽時自動隱藏不想看的留言、動態貼文與推薦影片。"
+    },
+    "bcPlayerSummary": {
+        "message": "即使暫停頁面與內容清理，逐幀播放功能仍可正常運作。"
+    },
+    "bcEnableAll": {
+        "message": "全部啟用"
+    },
+    "bcDisableAll": {
+        "message": "全部停用"
+    },
+    "bcUiGroupNavTitle": {
+        "message": "頂部導覽列圖示與搜尋欄"
+    },
+    "bcUiGroupNavDesc": {
+        "message": "獨立控制頂部導覽列各項推廣圖示與搜尋框熱搜推薦詞。"
+    },
+    "bcHideNavAppTitle": {
+        "message": "App 下載圖示"
+    },
+    "bcHideNavAppDesc": {
+        "message": "隱藏頂部導覽列的 App 下載入口與二維碼彈窗。"
+    },
+    "bcHideNavMatchTitle": {
+        "message": "賽事圖示"
+    },
+    "bcHideNavMatchDesc": {
+        "message": "隱藏頂部導覽列的電競賽事入口。"
+    },
+    "bcHideNavShowTitle": {
+        "message": "會員購圖示"
+    },
+    "bcHideNavShowDesc": {
+        "message": "隱藏頂部導覽列的會員購入口。"
+    },
+    "bcHideNavGameTitle": {
+        "message": "遊戲中心圖示"
+    },
+    "bcHideNavGameDesc": {
+        "message": "隱藏頂部導覽列的遊戲中心入口。"
+    },
+    "bcHideNavLocationTitle": {
+        "message": "活動與定位推廣圖示"
+    },
+    "bcHideNavLocationDesc": {
+        "message": "隱藏頂部導覽列的活動與定位推廣入口。"
+    },
+    "bcHideSearchPlaceholderTitle": {
+        "message": "搜尋欄熱搜推薦詞"
+    },
+    "bcHideSearchPlaceholderDesc": {
+        "message": "隱藏搜尋輸入框內的推廣熱搜關鍵字。"
+    },
+    "bcUiGroupAdsTitle": {
+        "message": "首頁與側邊欄廣告卡片"
+    },
+    "bcUiGroupAdsDesc": {
+        "message": "獨立控制首頁推薦與播放頁側邊欄中的各類廣告與推廣卡片。"
+    },
+    "bcHideFeedAdTitle": {
+        "message": "贊助廣告卡片"
+    },
+    "bcHideFeedAdDesc": {
+        "message": "隱藏首頁推薦中的贊助廣告卡片。"
+    },
+    "bcHideFeedCheeseTitle": {
+        "message": "付費課程卡片"
+    },
+    "bcHideFeedCheeseDesc": {
+        "message": "隱藏首頁推薦中的課堂／付費課程推廣卡片。"
+    },
+    "bcHideFeedAdCreativeTitle": {
+        "message": "商業推廣卡片"
+    },
+    "bcHideFeedAdCreativeDesc": {
+        "message": "隱藏首頁推薦中的商業推廣卡片。"
+    },
+    "bcHideVideoAdSmallTitle": {
+        "message": "側邊欄小廣告卡片"
+    },
+    "bcHideVideoAdSmallDesc": {
+        "message": "隱藏播放頁側邊欄的小型廣告卡片。"
+    },
+    "bcHideVideoGameSmallTitle": {
+        "message": "側邊欄遊戲卡片"
+    },
+    "bcHideVideoGameSmallDesc": {
+        "message": "隱藏播放頁側邊欄的小型遊戲推廣卡片。"
+    },
+    "bcUiGroupVideoTitle": {
+        "message": "影片播放頁元件"
+    },
+    "bcUiGroupVideoDesc": {
+        "message": "獨立控制影片播放頁中的橫幅、標籤與雜訊區塊。"
+    },
+    "bcHideVideoResourceListTitle": {
+        "message": "資源清單區塊"
+    },
+    "bcHideVideoResourceListDesc": {
+        "message": "隱藏播放頁的推廣資源清單面板。"
+    },
+    "bcHideVideoCopyrightTitle": {
+        "message": "版權聲明標籤"
+    },
+    "bcHideVideoCopyrightDesc": {
+        "message": "隱藏影片標題下方的版權標籤。"
+    },
+    "bcHideVideoVipEntryTitle": {
+        "message": "大會員入口橫幅"
+    },
+    "bcHideVideoVipEntryDesc": {
+        "message": "隱藏播放頁的大會員推廣橫幅。"
+    },
+    "bcHideVideoNoteTitle": {
+        "message": "影片筆記入口"
+    },
+    "bcHideVideoNoteDesc": {
+        "message": "隱藏播放頁的影片筆記提示區塊。"
+    },
+    "bcHideVideoPortButtonTitle": {
+        "message": "多餘操作按鈕"
+    },
+    "bcHideVideoPortButtonDesc": {
+        "message": "隱藏播放器下方的多餘外部按鈕。"
+    },
+    "bcUiGroupDynamicTitle": {
+        "message": "動態頁排版與側邊欄"
+    },
+    "bcUiGroupDynamicDesc": {
+        "message": "獨立調整動態資訊流排版寬度與側邊欄熱搜區塊。"
+    },
+    "bcDynamicCompactWidthTitle": {
+        "message": "精簡置中排版"
+    },
+    "bcDynamicCompactWidthDesc": {
+        "message": "將動態資訊流置中為 45% 寬度，閱讀更清爽。"
+    },
+    "bcDynamicHideTrendingTitle": {
+        "message": "熱搜側邊欄"
+    },
+    "bcDynamicHideTrendingDesc": {
+        "message": "隱藏動態頁側邊欄的熱搜話題區塊。"
+    },
+    "playerIconsGroupTitle": {
+        "message": "播放器控制列圖示"
+    },
+    "playerIconInfo": {
+        "message": "資訊／彈窗圖示"
+    },
+    "playerIconStart": {
+        "message": "開始／結束標記圖示"
+    },
+    "playerIconUpload": {
+        "message": "提交片段圖示"
+    },
+    "playerIconDelete": {
+        "message": "清除標記圖示"
+    },
+    "playerIconSkip": {
+        "message": "跳過片段圖示"
+    },
+    "bcFilterCommentsTitle": {
+        "message": "過濾留言"
+    },
+    "bcFilterCommentsDesc": {
+        "message": "隱藏符合「通用」或「留言」封鎖規則的留言與回覆。"
+    },
+    "bcFilterStatusesTitle": {
+        "message": "過濾動態貼文"
+    },
+    "bcFilterStatusesDesc": {
+        "message": "隱藏符合「通用」或「動態貼文」封鎖規則的動態貼文。"
+    },
+    "bcFilterShortVideosTitle": {
+        "message": "依時長過濾短影片"
+    },
+    "bcFilterShortVideosDesc": {
+        "message": "隱藏短於下方設定門檻的推薦影片。"
+    },
+    "bcBadgeDuration": {
+        "message": "時長"
+    },
+    "bcFilterVideoTitlesTitle": {
+        "message": "依標題過濾影片"
+    },
+    "bcFilterVideoTitlesDesc": {
+        "message": "隱藏標題符合「通用」或「影片標題」封鎖規則的推薦影片。"
+    },
+    "bcFilterUploadersTitle": {
+        "message": "依創作者過濾影片"
+    },
+    "bcFilterUploadersDesc": {
+        "message": "隱藏創作者名稱符合「創作者」封鎖規則的推薦影片。"
+    },
+    "bcFrameStepperTitle": {
+        "message": "鍵盤逐幀微調"
+    },
+    "bcFrameStepperDesc": {
+        "message": "按逗號 (,) 或句號 (.) 即可逐幀倒退或前進；會自動暫停影片，且在輸入文字時不會誤觸。"
+    },
+    "bcBadgeHotkey": {
+        "message": "快捷鍵"
+    },
+    "bcDebugLogTitle": {
+        "message": "記錄已過濾項目"
+    },
+    "bcDebugLogDesc": {
+        "message": "在瀏覽器主控台記錄被隱藏的留言、貼文與影片及對應規則，方便排查問題。"
+    },
+    "bcBadgeDebug": {
+        "message": "疑難排解"
+    },
+    "bcDurationOff": {
+        "message": "關閉"
+    },
+    "bcMinDurationTitle": {
+        "message": "最短影片時長"
+    },
+    "bcMinDurationDesc": {
+        "message": "短於 $VAL$ 的推薦影片將被隱藏。",
+        "placeholders": {
+            "val": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcUnitSec": {
+        "message": "秒"
+    },
+    "bcDurationPresets": {
+        "message": "時長預設值"
+    },
+    "bcFpsTitle": {
+        "message": "逐幀精度與快捷鍵"
+    },
+    "bcMsPerStep": {
+        "message": "$MS$ 毫秒／幀",
+        "placeholders": {
+            "ms": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcFpsAria": {
+        "message": "逐幀步進幀率"
+    },
+    "bcPatternGroupsAria": {
+        "message": "規則群組"
+    },
+    "bcGroupCommon": {
+        "message": "通用"
+    },
+    "bcGroupCommonHint": {
+        "message": "同時套用於留言、動態貼文與影片標題。"
+    },
+    "bcGroupCommonPlaceholder": {
+        "message": "輸入測試文字以驗證通用規則..."
+    },
+    "bcGroupComment": {
+        "message": "留言"
+    },
+    "bcGroupCommentHint": {
+        "message": "隱藏影片與貼文中符合條件的留言與回覆（同時套用通用規則）。"
+    },
+    "bcGroupCommentPlaceholder": {
+        "message": "輸入測試留言..."
+    },
+    "bcGroupStatus": {
+        "message": "動態貼文"
+    },
+    "bcGroupStatusHint": {
+        "message": "隱藏動態資訊流中符合條件的貼文（同時套用通用規則）。"
+    },
+    "bcGroupStatusPlaceholder": {
+        "message": "輸入測試動態內容..."
+    },
+    "bcGroupVideo": {
+        "message": "影片標題"
+    },
+    "bcGroupVideoHint": {
+        "message": "隱藏標題符合條件的推薦影片（同時套用通用規則）。"
+    },
+    "bcGroupVideoPlaceholder": {
+        "message": "輸入測試影片標題..."
+    },
+    "bcGroupUp": {
+        "message": "創作者"
+    },
+    "bcGroupUpHint": {
+        "message": "隱藏符合條件的創作者所發布的推薦影片。"
+    },
+    "bcGroupUpPlaceholder": {
+        "message": "輸入測試創作者名稱..."
+    },
+    "bcLiveTester": {
+        "message": "即時測試規則"
+    },
+    "bcVerdictBlocked": {
+        "message": "會被隱藏"
+    },
+    "bcVerdictAllowed": {
+        "message": "正常顯示"
+    },
+    "bcVerdictAllowedDesc": {
+        "message": "「$GROUP$」中沒有任何啟用規則符合此文字。",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcOriginCustom": {
+        "message": "自訂規則"
+    },
+    "bcOriginCommon": {
+        "message": "通用規則"
+    },
+    "bcOriginRule": {
+        "message": "規則"
+    },
+    "bcAddPatternPlaceholder": {
+        "message": "輸入要封鎖的關鍵字或條件（例如 推廣|標題黨）"
+    },
+    "bcAddPattern": {
+        "message": "新增規則"
+    },
+    "bcErrEmptyPattern": {
+        "message": "請輸入關鍵字或封鎖規則。"
+    },
+    "bcErrInvalidPattern": {
+        "message": "規則格式無效「$PAT$」：$ERR$",
+        "placeholders": {
+            "pat": {
+                "content": "$1"
+            },
+            "err": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcErrDuplicatePattern": {
+        "message": "此規則已存在於該群組中。"
+    },
+    "bcToastAddedPatternOne": {
+        "message": "已新增封鎖規則"
+    },
+    "bcToastAddedPatternMany": {
+        "message": "已新增 $COUNT$ 條封鎖規則",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastRemovedPattern": {
+        "message": "已移除封鎖規則"
+    },
+    "bcToastClearedGroup": {
+        "message": "已清除「$GROUP$」封鎖規則",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcCustomPatternsHeading": {
+        "message": "「$GROUP$」封鎖規則（$COUNT$）",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcClearGroup": {
+        "message": "清除此群組"
+    },
+    "bcConfirmClear": {
+        "message": "確認清除"
+    },
+    "bcNoCustomPatterns": {
+        "message": "「$GROUP$」尚未新增任何規則。請在上方輸入關鍵字或條件並即時測試。",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcCopy": {
+        "message": "複製"
+    },
+    "bcCopied": {
+        "message": "已複製"
+    },
+    "optionsInfo": {
+        "message": "開啟設定"
+    },
+    "categoryGuidelines": {
+        "message": "分類指南"
+    },
+    "welcomePageTitle": {
+        "message": "歡迎使用 - Bili-Cleaner"
+    },
+    "welcomeHeading": {
+        "message": "歡迎使用 Bili-Cleaner"
+    },
+    "welcomeSubtitle": {
+        "message": "自動跳過不想看的影片片段，並讓 Bilibili 頁面保持清爽乾淨。"
+    },
+    "welcomeFeatureSkipTitle": {
+        "message": "自動跳過片段"
+    },
+    "welcomeFeatureSkipDesc": {
+        "message": "透過社群共同標記的時間點，自動跳過贊助廣告、片頭、片尾與互動提醒。"
+    },
+    "welcomeFeatureCleanTitle": {
+        "message": "內建介面與內容清理"
+    },
+    "welcomeFeatureCleanDesc": {
+        "message": "透過可自訂的過濾條件，清除首頁推薦、側邊欄、留言區與播放頁雜訊。"
+    },
+    "welcomeFeatureSyncTitle": {
+        "message": "快速連線與隱私優先"
+    },
+    "welcomeFeatureSyncDesc": {
+        "message": "自動切換備援伺服器確保連線順暢，不追蹤個人瀏覽紀錄。"
+    },
+    "welcomeOpenSettings": {
+        "message": "開啟設定"
+    },
+    "welcomeViewSource": {
+        "message": "GitHub 專案頁"
+    },
+    "usernameRequiredToSubmit": {
+        "message": "提交片段前，請先設定使用者名稱。"
+    },
+    "usernameRequiredPrompt": {
+        "message": "提交片段前必須先設定使用者名稱，請輸入您的使用者名稱："
+    },
+    "usernameRequiredHint": {
+        "message": "設定使用者名稱後即可提交片段"
+    },
+    "usernameSetSuccess": {
+        "message": "已儲存使用者名稱！"
+    },
+    "usernameNotSet": {
+        "message": "尚未設定"
+    },
+    "languageAriaLabel": {
+        "message": "顯示語言"
+    },
+    "languageAuto": {
+        "message": "自動（跟隨瀏覽器）"
+    },
+    "languageEn": {
+        "message": "English"
+    },
+    "languageZhTW": {
+        "message": "繁體中文"
+    },
+    "builtinFragmentsTitle": {
+        "message": "標記內建章節片段"
+    },
+    "builtinFragmentsHint": {
+        "message": "點擊下方影片章節即可自動填入起訖時間"
+    },
+    "builtinFragmentAdd": {
+        "message": "標記"
+    },
+    "builtinFragmentMarked": {
+        "message": "已標記"
+    },
+    "builtinFragmentPickPlaceholder": {
+        "message": "從影片內建章節快速新增..."
+    },
+    "optionsGroupUiCleaner": {
+        "message": "介面清理"
+    },
+    "optionsGroupContentCleaner": {
+        "message": "內容清理"
+    },
+    "optionsGroupVideoCleaner": {
+        "message": "影片清理"
+    },
+    "optionsGroupSettings": {
+        "message": "設定"
+    },
+    "optionsItemPageElements": {
+        "message": "頁面元素"
+    },
+    "optionsItemPlayerOverlay": {
+        "message": "播放器與彈窗"
+    },
+    "optionsItemSegmentSkipper": {
+        "message": "片段跳過"
+    },
+    "optionsItemChannelWhitelist": {
+        "message": "頻道白名單"
+    },
+    "optionsItemFrameStepping": {
+        "message": "逐幀播放"
+    },
+    "optionsItemServerData": {
+        "message": "伺服器與資料"
+    },
+    "troubleshootingTitle": {
+        "message": "疑難排解"
+    },
+    "bcManageRulesLink": {
+        "message": "管理規則"
+    },
+    "optionsSubtitleSegmentSkipper": {
+        "message": "選擇自動跳過、靜音或快轉的影片片段類型。"
+    },
+    "optionsSubtitleChannelWhitelist": {
+        "message": "允許特定創作者的影片不被自動跳過片段。"
+    },
+    "optionsSubtitlePlayerOverlay": {
+        "message": "自訂跳過通知、播放器按鈕與擴充彈窗顯示方式。"
+    },
+    "optionsSubtitleShortcuts": {
+        "message": "自訂跳過片段、標記與逐幀播放的鍵盤快捷鍵。"
+    },
+    "optionsSubtitleServerData": {
+        "message": "管理片段伺服器連線、本機快取與問題排解記錄。"
+    },
+    "optionsPlaybackSectionTitle": {
+        "message": "播放行為"
+    }
+}

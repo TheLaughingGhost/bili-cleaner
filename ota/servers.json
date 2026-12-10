@@ -1,0 +1,13 @@
+{
+    "schemaVersion": 1,
+    "data": {
+        "version": 1,
+        "nodes": [
+            {
+                "id": "bili-cleaner-primary",
+                "address": "https://bili-cleaner.thelaughingghost.workers.dev",
+                "kind": "primary"
+            }
+        ]
+    }
+}

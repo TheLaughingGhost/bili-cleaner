@@ -1,0 +1,322 @@
+name: Build, Test & Auto-Release Extension
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      cws_check_only:
+        description: "Fast Chrome Web Store API v2 status check only (skips Webpack build)"
+        type: boolean
+        default: false
+      publish_cws:
+        description: "Upload & publish Chrome build to Chrome Web Store (requires CWS_* secrets)"
+        type: boolean
+        default: false
+      cws_upload_only:
+        description: "Upload Chrome build draft to CWS without submitting for review"
+        type: boolean
+        default: false
+      cws_publish_type:
+        description: "Chrome Web Store publish mode"
+        type: choice
+        default: DEFAULT_PUBLISH
+        options:
+          - DEFAULT_PUBLISH
+          - STAGED_PUBLISH
+      cws_deploy_percentage:
+        description: "Optional rollout percentage (1-100, leave empty for store default)"
+        type: string
+        required: false
+        default: ""
+  workflow_call:
+    inputs:
+      release_tag:
+        description: "Version tag to release (e.g. v1.0.0)"
+        type: string
+        required: false
+        default: ""
+      publish_cws:
+        description: "Upload & publish Chrome build to Chrome Web Store"
+        type: boolean
+        required: false
+        default: true
+      cws_upload_only:
+        description: "Upload Chrome build draft without submitting for review"
+        type: boolean
+        required: false
+        default: false
+      cws_publish_type:
+        description: "Chrome Web Store publish mode"
+        type: string
+        required: false
+        default: "DEFAULT_PUBLISH"
+      cws_deploy_percentage:
+        description: "Optional rollout percentage (1-100)"
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-and-release-${{ inputs.release_tag || github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') && github.event_name != 'workflow_dispatch' && github.event_name != 'workflow_call' }}
+
+jobs:
+  cws-check-only:
+    name: Fast Chrome Web Store API v2 Check
+    if: github.event_name == 'workflow_dispatch' && inputs.cws_check_only == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Check CWS secrets and query :fetchStatus
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID || secrets.CHROME_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ secrets.CWS_ITEM_ID || secrets.CHROME_ITEM_ID }}
+          CWS_ACCESS_TOKEN: ${{ secrets.CWS_ACCESS_TOKEN || secrets.CHROME_ACCESS_TOKEN }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID || secrets.CHROME_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET || secrets.CHROME_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN || secrets.CHROME_REFRESH_TOKEN }}
+        run: node scripts/publish-cws-v2.mjs --check
+
+  test-and-build:
+    name: Verify, Test & Build Packages
+    if: "!(github.event_name == 'workflow_dispatch' && inputs.cws_check_only == true)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      release_tag: ${{ steps.meta.outputs.release_tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release_tag || github.sha }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Verify locale & CJK policy (English + Traditional Chinese zh_TW only)
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess, pathlib
+          cjk = re.compile(r'[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]')
+          simp = re.compile(r'[\u4e0e\u4e3a\u4e49\u4ea7\u4ec5\u4ece\u4f20\u4f53\u5220\u52a1\u52a8\u533a\u53d1\u56fe\u5934\u5b9e\u5bf9\u5c06\u5e76\u5e7f\u5e94\u5f00\u5f52\u5f55\u603b\u62a5\u6362\u636e\u6570\u65ad\u65e0\u65f6\u663e\u6761\u6807\u6837\u68c0\u6c14\u6ca1\u6d45\u6ee4\u70b9\u7535\u753b\u76d6\u786e\u79cd\u79f0\u7b80\u7ea7\u7ebf\u7ec4\u7ecf\u7ed3\u7ed9\u7edf\u7eed\u7ef4\u7f13\u7f16\u7f51\u7ffb\u8054\u89c4\u89c6\u8ba4\u8ba9\u8bae\u8bbe\u8bc1\u8bc4\u8bcd\u8bd1\u8bd5\u8be2\u8be6\u8bed\u8bef\u8bf4\u8bf7\u8bfb\u8c03\u8c08\u8d23\u8d2d\u8d44\u8d5b\u8f6c\u8f7d\u8fbe\u8fc7\u8fd8\u8fd9\u8fdb\u8fdd\u8fde\u9009\u903b\u9057\u90bb\u949f\u94ae\u94fe\u9519\u952e\u957f\u95e8\u95ed\u95ee\u95f4\u9605\u9645\u9646\u968f\u9690\u96be\u9759\u9875\u9879\u987e\u9886\u9891\u989c\u98ce\u9970\u9a8c]')
+          allowed_trad = {
+              'public/_locales/zh_TW/messages.json',
+          }
+          hits, simp_hits = [], []
+          for p in subprocess.check_output(['git', 'ls-files']).decode().splitlines():
+              fp = pathlib.Path(p)
+              if not fp.is_file():
+                  continue
+              raw = fp.read_bytes()
+              if b'\x00' in raw:
+                  continue
+              txt = raw.decode('utf-8', errors='ignore')
+              if p in allowed_trad:
+                  json.loads(txt)
+                  if simp.search(txt):
+                      simp_hits.append(p)
+              elif cjk.search(txt):
+                  hits.append(p)
+          if hits:
+              raise SystemExit(f"CJK characters detected outside Traditional Chinese locale: {hits}")
+          if simp_hits:
+              raise SystemExit(f"Simplified Chinese characters detected in Traditional Chinese locale: {simp_hits}")
+          en_keys = set(json.loads(pathlib.Path('public/_locales/en/messages.json').read_text()).keys())
+          for p in sorted(allowed_trad):
+              loc_keys = set(json.loads(pathlib.Path(p).read_text()).keys())
+              missing = sorted(en_keys - loc_keys)
+              if missing:
+                  raise SystemExit(f"Missing keys in {p}: {missing[:10]}")
+          print("Locale & CJK policy verified (en + zh_TW, 0 Simplified Chinese, 0 CJK in code).")
+          PY
+
+      - name: Validate manifest version and tag alignment
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.release_tag || '' }}
+        run: |
+          VERSION=$(node -p "require('./manifest/manifest.json').version")
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          if [[ "$VERSION" != "$PKG_VERSION" ]]; then
+            echo "::error::manifest/manifest.json ($VERSION) does not match package.json ($PKG_VERSION)"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Manifest version: $VERSION"
+
+          TAG=""
+          if [[ -n "$INPUT_TAG" ]]; then
+            TAG="$INPUT_TAG"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if [[ -n "$TAG" ]]; then
+            TAG_VER="${TAG#v}"
+            if [[ "$TAG_VER" != "$VERSION" ]]; then
+              echo "::error::Tag $TAG does not match manifest/manifest.json version $VERSION"
+              exit 1
+            fi
+          fi
+
+      - name: Run unit tests (cleaner, built-in fragments, CWS publisher, package verifier)
+        run: |
+          node --experimental-strip-types --test scripts/test-cleaner.mjs
+          node --experimental-strip-types --test scripts/test-builtin-fragments.mjs
+          node --test scripts/test-publish-cws.mjs
+          node --test scripts/test-verify-package.mjs
+
+      - name: Prepare config.json
+        run: cp config.json.example config.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate OTA configuration and run ESLint
+        run: |
+          npx ts-node scripts/validate-ota.ts
+          npm run lint
+
+      - name: Build & verify Chrome, Firefox & Edge packages
+        env:
+          EXT_VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          mkdir -p builds
+          {
+            echo "### Extension Package Verification"
+            echo "| Target | Version | Manifest | Files | Size | Status |"
+            echo "| :--- | :--- | :--- | :--- | :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          npm run build:chrome
+          (cd dist && zip -rq "../builds/bili-cleaner-chrome-v${EXT_VERSION}.zip" .)
+          node scripts/verify-package.mjs "builds/bili-cleaner-chrome-v${EXT_VERSION}.zip" --target=chrome --expected-version="${EXT_VERSION}"
+
+          rm -rf dist
+          npm run build:firefox
+          (cd dist && zip -rq "../builds/bili-cleaner-firefox-v${EXT_VERSION}.zip" .)
+          node scripts/verify-package.mjs "builds/bili-cleaner-firefox-v${EXT_VERSION}.zip" --target=firefox --expected-version="${EXT_VERSION}"
+
+          rm -rf dist
+          npm run build:edge
+          (cd dist && zip -rq "../builds/bili-cleaner-edge-v${EXT_VERSION}.zip" .)
+          node scripts/verify-package.mjs "builds/bili-cleaner-edge-v${EXT_VERSION}.zip" --target=edge --expected-version="${EXT_VERSION}"
+
+          (
+            cd builds
+            sha256sum \
+              "bili-cleaner-chrome-v${EXT_VERSION}.zip" \
+              "bili-cleaner-firefox-v${EXT_VERSION}.zip" \
+              "bili-cleaner-edge-v${EXT_VERSION}.zip" > SHA256SUMS.txt
+          )
+          ls -lh builds/
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: bili-cleaner-builds
+          path: |
+            builds/*.zip
+            builds/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish GitHub Release on version tag
+        # Release freeze active: only build downloadable test ZIP artifacts until lifted
+        if: false
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EXT_VERSION: ${{ steps.meta.outputs.version }}
+          TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          ASSETS=(
+            "builds/bili-cleaner-chrome-v${EXT_VERSION}.zip"
+            "builds/bili-cleaner-firefox-v${EXT_VERSION}.zip"
+            "builds/bili-cleaner-edge-v${EXT_VERSION}.zip"
+            "builds/SHA256SUMS.txt"
+          )
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "Bili-Cleaner ${TAG}" \
+              --generate-notes
+          fi
+
+  publish-chrome-web-store:
+    name: Publish to Chrome Web Store (API v2)
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Strictly serialize CWS writes so concurrent runs never race on the single draft slot
+    concurrency:
+      group: cws-publish-bili-cleaner
+      cancel-in-progress: false
+    # Release freeze active: disabled until lifted by maintainer
+    if: false
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.test-and-build.outputs.release_tag || github.sha }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Download built Chrome package
+        uses: actions/download-artifact@v4
+        with:
+          name: bili-cleaner-builds
+          path: builds
+
+      - name: Check CWS secrets availability
+        id: cws-check
+        env:
+          HAS_IDS: ${{ (secrets.CWS_PUBLISHER_ID != '' || secrets.CHROME_PUBLISHER_ID != '') && (secrets.CWS_ITEM_ID != '' || secrets.CHROME_ITEM_ID != '') }}
+          HAS_AUTH: ${{ secrets.CWS_ACCESS_TOKEN != '' || secrets.CHROME_ACCESS_TOKEN != '' || ((secrets.CWS_CLIENT_ID != '' || secrets.CHROME_CLIENT_ID != '') && (secrets.CWS_CLIENT_SECRET != '' || secrets.CHROME_CLIENT_SECRET != '') && (secrets.CWS_REFRESH_TOKEN != '' || secrets.CHROME_REFRESH_TOKEN != '')) }}
+        run: |
+          if [[ "$HAS_IDS" == "true" && "$HAS_AUTH" == "true" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Chrome Web Store secrets are not configured yet (CWS_PUBLISHER_ID, CWS_ITEM_ID, CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN). Skipping CWS publish."
+          fi
+
+      - name: Upload and submit via Chrome Web Store API v2
+        if: steps.cws-check.outputs.ready == 'true'
+        env:
+          CWS_PUBLISHER_ID: ${{ secrets.CWS_PUBLISHER_ID || secrets.CHROME_PUBLISHER_ID }}
+          CWS_ITEM_ID: ${{ secrets.CWS_ITEM_ID || secrets.CHROME_ITEM_ID }}
+          CWS_ACCESS_TOKEN: ${{ secrets.CWS_ACCESS_TOKEN || secrets.CHROME_ACCESS_TOKEN }}
+          CWS_CLIENT_ID: ${{ secrets.CWS_CLIENT_ID || secrets.CHROME_CLIENT_ID }}
+          CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET || secrets.CHROME_CLIENT_SECRET }}
+          CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN || secrets.CHROME_REFRESH_TOKEN }}
+          CWS_UPLOAD_ONLY: ${{ inputs.cws_upload_only || 'false' }}
+          CWS_PUBLISH_TYPE: ${{ inputs.cws_publish_type || 'DEFAULT_PUBLISH' }}
+          CWS_DEPLOY_PERCENTAGE: ${{ inputs.cws_deploy_percentage || '' }}
+          CWS_EXPECTED_VERSION: ${{ needs.test-and-build.outputs.version }}
+        run: node scripts/publish-cws-v2.mjs "builds/bili-cleaner-chrome-v${CWS_EXPECTED_VERSION}.zip"

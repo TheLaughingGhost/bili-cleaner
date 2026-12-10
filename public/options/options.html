@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<!-- Link to specific tabs by using their ID in the URL like: options.html#keybinds -->
+<html lang="en">
+<head>
+	<title>__MSG_Options__ - Bili-Cleaner</title>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<link rel="icon" href="../icons/IconSponsorBlocker32px.png" type="image/png" />
+	<link rel="icon" href="../icons/IconSponsorBlocker.svg" type="image/svg+xml" sizes="any" />
+
+	<link href="options.css" rel="stylesheet" />
+	<link href="cleaner.css" rel="stylesheet" />
+
+	<script src="../js/options.js"></script>
+</head>
+
+<body class="sponsorBlockPageBody">
+	<div id="bc-ghost-backdrop" class="bc-ghost-backdrop" aria-hidden="true"></div>
+	<div id="options-container">
+		<div id="menubar" class="center">
+			<div id="title" class="titleBar">
+				<img src="../icons/LogoSponsorBlocker.svg" class="profilepic" alt="Bili-Cleaner logo" />
+				<div class="title-text">__MSG_fullName__</div>
+				<div id="version"></div>
+				<div id="createdBy">
+					<a href="https://github.com/TheLaughingGhost/bili-cleaner" target="_blank" rel="noopener noreferrer">TheLaughingGhost / bili-cleaner</a>
+				</div>
+			</div>
+
+			<nav id="navigation" aria-label="__MSG_Options__">
+				<div class="bc-nav-group" data-nav-group="ui-cleaner">
+					<div class="bc-nav-group-label">__MSG_optionsGroupUiCleaner__</div>
+					<button type="button" class="tab-heading" data-tab-id="ui-cleaner" data-for="cleaner" data-cleaner-tab="ui">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="3" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="11" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.6"/><rect x="11" y="11" width="6" height="6" rx="1.4" stroke="currentColor" stroke-width="1.6"/></svg>
+						<span>__MSG_optionsItemPageElements__</span>
+					</button>
+					<button type="button" class="tab-heading" data-tab-id="interface" data-for="interface">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="3.8" width="15" height="10.4" rx="1.8" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 17h7M10 14.2V17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+						<span>__MSG_optionsItemPlayerOverlay__</span>
+					</button>
+				</div>
+
+				<div class="bc-nav-group" data-nav-group="content-cleaner">
+					<div class="bc-nav-group-label">__MSG_optionsGroupContentCleaner__</div>
+					<button type="button" class="tab-heading" data-tab-id="content-filters" data-for="cleaner" data-cleaner-tab="filters">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.2 4.5h13.6L11.6 10.6v4.6l-3.2 1.3v-5.9L3.2 4.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+						<span>__MSG_bcTabFilters__</span>
+					</button>
+					<button type="button" class="tab-heading" data-tab-id="blocking-rules" data-for="cleaner" data-cleaner-tab="patterns">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="6.8" stroke="currentColor" stroke-width="1.6"/><path d="M5.4 14.6L14.6 5.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+						<span>__MSG_bcTabPatterns__</span>
+					</button>
+				</div>
+
+				<div class="bc-nav-group" data-nav-group="video-cleaner">
+					<div class="bc-nav-group-label">__MSG_optionsGroupVideoCleaner__</div>
+					<button type="button" class="tab-heading" data-tab-id="behavior" data-for="behavior">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M3.5 5.6l5.6 4.4-5.6 4.4V5.6ZM10.8 5.6l5.7 4.4-5.7 4.4V5.6Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+						<span>__MSG_optionsItemSegmentSkipper__</span>
+					</button>
+					<button type="button" class="tab-heading" data-tab-id="whitelist" data-for="whitelist">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="8.2" cy="7" r="3" stroke="currentColor" stroke-width="1.6"/><path d="M3.2 16c.6-2.8 2.6-4.2 5-4.2 1.2 0 2.3.3 3.2 1M13 13.8l1.6 1.7 3-3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span>__MSG_optionsItemChannelWhitelist__</span>
+					</button>
+					<button type="button" class="tab-heading" data-tab-id="player-tools" data-for="cleaner" data-cleaner-tab="player">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1.8" stroke="currentColor" stroke-width="1.6"/><path d="M7 4v12M13 4v12M3 8h4M3 12h4M13 8h4M13 12h4" stroke="currentColor" stroke-width="1.4"/></svg>
+						<span>__MSG_optionsItemFrameStepping__</span>
+					</button>
+				</div>
+
+				<div class="bc-nav-group" data-nav-group="settings">
+					<div class="bc-nav-group-label">__MSG_optionsGroupSettings__</div>
+					<button type="button" class="tab-heading" data-tab-id="keybinds" data-for="keybinds">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="5" width="15" height="10" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 8.5h1M8.5 8.5h1M11.5 8.5h1M14.5 8.5h.5M6.5 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+						<span>__MSG_optionsTabKeyBinds__</span>
+					</button>
+					<button type="button" class="tab-heading" data-tab-id="advanced" data-for="advanced">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.2" y="3.5" width="13.6" height="5" rx="1.4" stroke="currentColor" stroke-width="1.6"/><rect x="3.2" y="11.5" width="13.6" height="5" rx="1.4" stroke="currentColor" stroke-width="1.6"/><circle cx="6.2" cy="6" r=".8" fill="currentColor"/><circle cx="6.2" cy="14" r=".8" fill="currentColor"/></svg>
+						<span>__MSG_optionsItemServerData__</span>
+					</button>
+				</div>
+			</nav>
+
+			<div class="bc-sidebar-controls">
+				<div id="bc-sidebar-language" class="bc-sidebar-language">
+					<svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+						<circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.6"/>
+						<ellipse cx="10" cy="10" rx="3.4" ry="7.2" stroke="currentColor" stroke-width="1.5"/>
+						<path d="M3.2 7.5h13.6M3.2 12.5h13.6" stroke="currentColor" stroke-width="1.4"/>
+					</svg>
+					<select id="bc-language-select" class="bc-language-select" aria-label="__MSG_languageAriaLabel__">
+						<option value="auto">__MSG_languageAuto__</option>
+						<option value="en">__MSG_languageEn__</option>
+						<option value="zh_TW">__MSG_languageZhTW__</option>
+					</select>
+				</div>
+
+				<div id="bc-sidebar-theme" class="bc-sidebar-theme" role="radiogroup" aria-label="__MSG_themeAriaLabel__">
+					<button type="button" class="bc-theme-opt" data-theme-mode="light" role="radio" aria-checked="false" title="__MSG_themeLightTitle__">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><circle cx="10" cy="10" r="3.6" stroke="currentColor" stroke-width="1.8"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+						<span>__MSG_themeLight__</span>
+					</button>
+					<button type="button" class="bc-theme-opt" data-theme-mode="dark" role="radio" aria-checked="false" title="__MSG_themeDarkTitle__">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.8 6.8 0 1 0 8.8 8.8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+						<span>__MSG_themeDark__</span>
+					</button>
+					<button type="button" class="bc-theme-opt" data-theme-mode="system" role="radio" aria-checked="true" title="__MSG_themeAutoTitle__">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.8" y="3.5" width="14.4" height="9.8" rx="1.8" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 16.5h5M10 13.3v3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+						<span>__MSG_themeAuto__</span>
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<div id="options">
+			<div id="cleaner" class="option-group hidden">
+				<div id="bili-cleaner-root"></div>
+			</div>
+
+			<div id="behavior" class="option-group hidden">
+				<header class="bc-page-head">
+					<h2 class="bc-title">__MSG_optionsItemSegmentSkipper__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitleSegmentSkipper__</p>
+				</header>
+
+				<div class="section bc-category-section">
+					<div id="category-home">
+						<div id="category-type" data-type="react-CategoryChooserComponent"></div>
+					</div>
+				</div>
+
+				<div class="section">
+					<h3>__MSG_optionsPlaybackSectionTitle__</h3>
+
+					<div data-type="toggle" data-sync="muteSegments">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="muteSegments" type="checkbox" checked aria-label="__MSG_muteSegments__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_muteSegments__</span>
+						</div>
+					</div>
+
+					<div data-type="toggle" data-sync="fullVideoSegments">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="fullVideoSegments" type="checkbox" checked aria-label="__MSG_fullVideoSegments__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_fullVideoSegments__</span>
+						</div>
+					</div>
+
+					<div data-type="number-change" data-sync="minDuration">
+						<label class="number-container">
+							<span class="optionLabel">__MSG_minDuration__</span>
+							<input type="number" step="0.1" min="0" />
+						</label>
+
+						<div class="small-description">__MSG_minDurationDescription__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="skipOnSeekToSegment">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="skipOnSeekToSegment" type="checkbox" aria-label="__MSG_enableSkipOnSeekToSegment__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_enableSkipOnSeekToSegment__</span>
+						</div>
+
+						<div class="small-description">__MSG_whatSkipOnSeekToSegment__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="enableSpeedUp">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="enableSpeedUp" type="checkbox" aria-label="__MSG_enableSpeedUp__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_enableSpeedUp__</span>
+						</div>
+
+						<div class="small-description">__MSG_whatEnableSpeedUp__</div>
+
+						<div class="bc-nested-setting" data-type="selector" data-sync="speedUpPlaybackRate" data-dependent-on="enableSpeedUp">
+							<div class="bc-inline-field">
+								<label class="optionLabel" for="speedUpPlaybackRate">__MSG_speedUpPlaybackRate__</label>
+								<select id="speedUpPlaybackRate" class="selector-element optionsSelector">
+									<option value="2">2x</option>
+									<option value="3">3x</option>
+									<option value="4">4x</option>
+									<option value="6">6x</option>
+									<option value="8">8x</option>
+									<option value="16">16x</option>
+								</select>
+							</div>
+
+							<div class="small-description">__MSG_speedUpPlaybackRateDescription__</div>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div id="whitelist" class="option-group hidden">
+				<header class="bc-page-head">
+					<h2 class="bc-title">__MSG_optionsItemChannelWhitelist__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitleChannelWhitelist__</p>
+				</header>
+
+				<div class="section">
+					<h3>__MSG_whitelistManagement__</h3>
+					<div data-type="react-WhitelistManagerComponent"></div>
+				</div>
+			</div>
+
+			<div id="interface" class="option-group hidden">
+				<header class="bc-page-head">
+					<h2 class="bc-title">__MSG_optionsItemPlayerOverlay__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitlePlayerOverlay__</p>
+				</header>
+
+				<div class="section">
+					<h3>__MSG_optionSectionSkipNotice__</h3>
+
+					<div data-type="toggle" data-toggle-type="reverse" data-sync="dontShowNotice">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="dontShowNotice" type="checkbox" checked aria-label="__MSG_showSkipNotice__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_showSkipNotice__</span>
+						</div>
+					</div>
+
+					<div data-type="number-change" data-sync="skipNoticeDuration" data-dependent-on="dontShowNotice">
+						<label class="number-container">
+							<span class="optionLabel">__MSG_skipNoticeDuration__</span>
+							<input type="number" step="1" min="1" />
+						</label>
+
+						<div class="small-description">__MSG_skipNoticeDurationDescription__</div>
+					</div>
+
+					<div data-type="toggle" data-toggle-type="switch" data-sync="advanceSkipNotice" data-dependent-on="dontShowNotice">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="advanceSkipNotice" type="checkbox" checked aria-label="__MSG_advanceSkipNotice__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_advanceSkipNotice__</span>
+						</div>
+
+						<div class="bc-nested-setting" data-type="number-change" data-sync="skipNoticeDurationBefore" data-dependent-on="advanceSkipNotice">
+							<div class="bc-inline-field">
+								<label class="number-container">
+									<span class="optionLabel">__MSG_skipNoticeDurationBefore__</span>
+									<input type="number" step="1" min="1" />
+								</label>
+								<span class="bc-inline-unit">+ 1 s</span>
+							</div>
+
+							<div class="small-description">__MSG_skipNoticeDurationBeforeDescription__</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="section">
+					<h3>__MSG_optionSectionPlayerAndButtons__</h3>
+
+					<div data-type="toggle" data-toggle-type="reverse" data-sync="hideVideoPlayerControls">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="hideVideoPlayerControls" type="checkbox" checked aria-label="__MSG_showButtons__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_showButtons__</span>
+						</div>
+
+						<div class="small-description">__MSG_hideButtonsDescription__</div>
+
+						<div class="bc-player-icons-block" data-dependent-on="hideVideoPlayerControls">
+							<div class="bc-player-icons-header">__MSG_playerIconsGroupTitle__</div>
+							<div class="bc-player-icons-grid">
+								<div class="bc-player-icon-tile" data-type="toggle" data-toggle-type="reverse" data-sync="hideInfoButtonPlayerControls">
+									<div class="bc-player-icon-label">
+										<img src="../icons/PlayerInfoIconSponsorBlocker.svg" class="bc-player-icon-preview" alt="" />
+										<span>__MSG_playerIconInfo__</span>
+									</div>
+									<label class="switch">
+										<input id="hideInfoButtonPlayerControls" type="checkbox" checked aria-label="__MSG_playerIconInfo__" />
+										<span class="slider round"></span>
+									</label>
+								</div>
+
+								<div class="bc-player-icon-tile" data-type="toggle" data-toggle-type="reverse" data-sync="hideStartButtonPlayerControls">
+									<div class="bc-player-icon-label">
+										<img src="../icons/PlayerStartIconSponsorBlocker.svg" class="bc-player-icon-preview" alt="" />
+										<span>__MSG_playerIconStart__</span>
+									</div>
+									<label class="switch">
+										<input id="hideStartButtonPlayerControls" type="checkbox" checked aria-label="__MSG_playerIconStart__" />
+										<span class="slider round"></span>
+									</label>
+								</div>
+
+								<div class="bc-player-icon-tile" data-type="toggle" data-toggle-type="reverse" data-sync="hideUploadButtonPlayerControls">
+									<div class="bc-player-icon-label">
+										<img src="../icons/PlayerUploadIconSponsorBlocker.svg" class="bc-player-icon-preview" alt="" />
+										<span>__MSG_playerIconUpload__</span>
+									</div>
+									<label class="switch">
+										<input id="hideUploadButtonPlayerControls" type="checkbox" checked aria-label="__MSG_playerIconUpload__" />
+										<span class="slider round"></span>
+									</label>
+								</div>
+
+								<div class="bc-player-icon-tile" data-type="toggle" data-toggle-type="reverse" data-sync="hideDeleteButtonPlayerControls">
+									<div class="bc-player-icon-label">
+										<img src="../icons/PlayerDeleteIconSponsorBlocker.svg" class="bc-player-icon-preview" alt="" />
+										<span>__MSG_playerIconDelete__</span>
+									</div>
+									<label class="switch">
+										<input id="hideDeleteButtonPlayerControls" type="checkbox" checked aria-label="__MSG_playerIconDelete__" />
+										<span class="slider round"></span>
+									</label>
+								</div>
+
+								<div class="bc-player-icon-tile" data-type="toggle" data-toggle-type="reverse" data-sync="hideSkipButtonPlayerControls">
+									<div class="bc-player-icon-label">
+										<img src="../icons/skipIcon.svg" class="bc-player-icon-preview" alt="" />
+										<span>__MSG_playerIconSkip__</span>
+									</div>
+									<label class="switch">
+										<input id="hideSkipButtonPlayerControls" type="checkbox" checked aria-label="__MSG_playerIconSkip__" />
+										<span class="slider round"></span>
+									</label>
+								</div>
+							</div>
+						</div>
+					</div>
+
+					<div data-type="toggle" data-sync="showTimeWithSkips">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="showTimeWithSkips" type="checkbox" checked aria-label="__MSG_showTimeWithSkips__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_showTimeWithSkips__</span>
+						</div>
+						<div class="small-description">__MSG_showTimeWithSkipsDescription__</div>
+					</div>
+
+					<div data-type="toggle" data-sync="cleanPopup" data-no-safari="true">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="cleanPopup" type="checkbox" aria-label="__MSG_cleanPopup__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_cleanPopup__</span>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div id="keybinds" class="option-group hidden">
+				<header class="bc-page-head">
+					<h2 class="bc-title">__MSG_optionsTabKeyBinds__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitleShortcuts__</p>
+				</header>
+
+				<div class="section bc-keybinds-section">
+					<div data-type="keybind-change" data-sync="skipKeybind">
+						<span class="optionLabel">__MSG_setSkipShortcut__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+
+					<div data-type="keybind-change" data-sync="skipToHighlightKeybind">
+						<span class="optionLabel">__MSG_setSkipToPoiShortcut__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+
+					<div data-type="keybind-change" data-sync="closeSkipNoticeKeybind">
+						<span class="optionLabel">__MSG_setCloseSkipNoticeKeybind__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+
+					<div data-type="keybind-change" data-sync="startSponsorKeybind">
+						<span class="optionLabel">__MSG_setStartSponsorShortcut__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+
+					<div data-type="keybind-change" data-sync="submitKeybind">
+						<span class="optionLabel">__MSG_setOpenSubmissionMenuKeybind__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+
+					<div data-type="keybind-change" data-sync="nextFrameKeybind">
+						<span class="optionLabel">__MSG_nextFrameKeybind__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+
+					<div data-type="keybind-change" data-sync="previousFrameKeybind">
+						<span class="optionLabel">__MSG_previousFrameKeybind__</span>
+						<div class="inline bc-keybind-control"></div>
+					</div>
+				</div>
+			</div>
+
+			<div id="advanced" class="option-group hidden">
+				<header class="bc-page-head">
+					<h2 class="bc-title">__MSG_optionsItemServerData__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitleServerData__</p>
+				</header>
+
+				<div class="server-settings section">
+					<h3>__MSG_serverNodeStatus__</h3>
+
+					<div class="server-settings-heading">
+						<div class="small-description">__MSG_serverNodeStatusDescription__</div>
+					</div>
+
+					<div class="server-primary-row" id="primaryServerRow" data-type="text-change" data-sync="serverAddress">
+						<div class="server-primary-main">
+							<div class="server-node-copy">
+								<div class="server-node-heading">
+									<span class="server-node-role">__MSG_serverNodePreferred__</span>
+									<span id="primaryServerSource" class="server-node-badge"></span>
+								</div>
+							</div>
+
+							<input class="option-text-box server-address-input" type="text"
+								aria-label="__MSG_customServerAddress__" />
+						</div>
+
+						<span id="primaryServerHealth" class="server-node-state"></span>
+
+						<div class="server-node-actions">
+							<button class="option-button text-change-set" type="button">__MSG_save__</button>
+							<button class="server-node-action text-change-reset" type="button">__MSG_reset__</button>
+						</div>
+					</div>
+
+					<div class="server-mirror-settings" data-type="server-list" data-sync="mirrorServerAddresses">
+						<div class="server-mirror-heading">
+							<div class="server-node-copy">
+								<div class="server-node-heading">
+									<button class="server-mirror-title-toggle" id="serverMirrorToggle" type="button"
+										aria-expanded="false" aria-controls="serverMirrorContent"
+										aria-label="__MSG_expandMirrorServers__">
+										<span class="server-mirror-caret" aria-hidden="true">▶</span>
+										<span>__MSG_mirrorServerAddresses__</span>
+									</button>
+									<span id="serverNodeCount" class="server-node-count"></span>
+								</div>
+							</div>
+							<span id="serverMirrorState" class="server-node-state"></span>
+							<div class="server-mirror-actions">
+								<button class="server-node-action server-list-reset" type="button">__MSG_reset__</button>
+							</div>
+						</div>
+
+						<div id="serverMirrorContent" hidden>
+							<div id="serverNodeList"></div>
+
+							<div class="server-add-row">
+								<input class="server-address-input server-new-address" type="text"
+									placeholder="__MSG_mirrorServerAddressPlaceholder__"
+									aria-label="__MSG_mirrorServerAddressPlaceholder__" />
+								<button class="option-button server-add-button" type="button">__MSG_addServer__</button>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="section">
+					<h3>__MSG_cacheManagementTitle__</h3>
+
+					<div data-type="toggle" data-sync="enableCache">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="enableCache" type="checkbox" checked aria-label="__MSG_enableCache__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_enableCache__</span>
+						</div>
+						<div class="small-description">__MSG_enableCacheDescription__</div>
+					</div>
+
+					<div data-type="cache-stats" id="cacheStatsContainer" data-dependent-on="enableCache">
+						<div class="bc-table-wrap">
+							<table class="cache-stats-table">
+								<thead>
+									<tr>
+										<th>__MSG_cacheType__</th>
+										<th>__MSG_cacheSize__</th>
+										<th>__MSG_cacheEntries__</th>
+										<th>__MSG_dailyHits__</th>
+										<th>__MSG_dailyDataRetrieved__</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td>__MSG_segmentResponseCache__</td>
+										<td><span id="segmentCacheSize">--</span> KB</td>
+										<td><span id="segmentCacheEntries">--</span></td>
+										<td><span id="segmentCacheHits">--</span></td>
+										<td><span id="segmentCacheDataRetrieved">--</span> KB</td>
+									</tr>
+									<tr>
+										<td>__MSG_videoLabelsCache__</td>
+										<td><span id="videoLabelCacheSize">--</span> KB</td>
+										<td><span id="videoLabelCacheEntries">--</span></td>
+										<td><span id="videoLabelCacheHits">--</span></td>
+										<td><span id="videoLabelCacheDataRetrieved">--</span> KB</td>
+									</tr>
+									<tr class="bc-cache-total-row">
+										<td>__MSG_totalCacheSize__</td>
+										<td><span id="totalCacheSize">--</span> KB</td>
+										<td><span id="totalCacheEntries">--</span></td>
+										<td><span id="totalCacheHits">--</span></td>
+										<td><span id="totalCacheDataRetrieved">--</span> KB</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+
+						<div class="bc-cache-footer">
+							<button type="button" class="option-button bc-btn-danger inline" id="clearAllCache"
+								data-confirm-message="confirmClearAllCache">__MSG_clearAllCache__</button>
+							<div class="small-description">__MSG_cacheManagementDescription__</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="section">
+					<h3>__MSG_troubleshootingTitle__</h3>
+
+					<div data-type="toggle" data-sync="cleanerDebugLog">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="cleanerDebugLog" type="checkbox" aria-label="__MSG_bcDebugLogTitle__" />
+								<span class="slider round"></span>
+							</label>
+							<span class="switch-label">__MSG_bcDebugLogTitle__</span>
+						</div>
+						<div class="small-description">__MSG_bcDebugLogDesc__</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+</body>
+</html>

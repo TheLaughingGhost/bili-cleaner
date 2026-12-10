@@ -1,0 +1,112 @@
+name: Cut & Publish Extension Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Version bump (patch, minor, major, or explicit X.Y.Z)"
+        type: string
+        required: true
+        default: "patch"
+      publish_cws:
+        description: "Submit Chrome build to Chrome Web Store API v2"
+        type: boolean
+        default: true
+      cws_upload_only:
+        description: "Upload draft to Chrome Web Store without submitting for review"
+        type: boolean
+        default: false
+      cws_publish_type:
+        description: "Chrome Web Store publish mode"
+        type: choice
+        default: DEFAULT_PUBLISH
+        options:
+          - DEFAULT_PUBLISH
+          - STAGED_PUBLISH
+      cws_deploy_percentage:
+        description: "Optional rollout percentage (1-100)"
+        type: string
+        required: false
+        default: ""
+      dry_run:
+        description: "Preview computed version without committing or tagging"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prepare-release-bili-cleaner
+  cancel-in-progress: false
+
+jobs:
+  cut-tag:
+    name: Bump Version, Commit & Tag
+    # Release freeze active: disabled until lifted by maintainer
+    if: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      tag: ${{ steps.bump.outputs.tag }}
+      version: ${{ steps.bump.outputs.version }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Compute and apply version bump
+        id: bump
+        env:
+          BUMP_SPEC: ${{ inputs.bump }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          NEXT=$(node scripts/bump-version.mjs "$BUMP_SPEC" --print-next)
+          TAG="v${NEXT}"
+          echo "version=$NEXT" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "::error::Tag $TAG already exists."
+            exit 1
+          fi
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            node scripts/bump-version.mjs "$NEXT" --dry-run
+            echo "Dry run complete: next release would be $TAG." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          node scripts/bump-version.mjs "$NEXT"
+          node --experimental-strip-types --test scripts/test-cleaner.mjs
+          node --test scripts/test-publish-cws.mjs
+          node --test scripts/test-verify-package.mjs
+
+          git config user.name "TheLaughingGhost"
+          git config user.email "366412888+TheLaughingGhost@users.noreply.github.com"
+          git add manifest/manifest.json package.json
+          git commit -m "chore: release ${TAG}"
+          git tag -a "$TAG" -m "Bili-Cleaner ${TAG}"
+          git push origin main
+          git push origin "$TAG"
+
+  release:
+    name: Build, Verify & Publish Release
+    needs: cut-tag
+    if: inputs.dry_run != true
+    uses: ./.github/workflows/build-and-release.yml
+    with:
+      release_tag: ${{ needs.cut-tag.outputs.tag }}
+      publish_cws: ${{ inputs.publish_cws }}
+      cws_upload_only: ${{ inputs.cws_upload_only }}
+      cws_publish_type: ${{ inputs.cws_publish_type }}
+      cws_deploy_percentage: ${{ inputs.cws_deploy_percentage }}
+    secrets: inherit
