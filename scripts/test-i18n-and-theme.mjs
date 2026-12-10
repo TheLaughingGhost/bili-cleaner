@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { applyLanguagePreference, isExtensionPage } from "../src/utils/i18n.ts";
+import {
+    THEME_MODE_STORAGE_KEY,
+    normalizeThemeMode,
+    persistThemeModeHint,
+    readThemeModeHint,
+    resolveEffectiveTheme,
+} from "../src/utils/theme.ts";
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+test("isExtensionPage distinguishes extension pages from host websites", () => {
+    assert.equal(isExtensionPage({ protocol: "chrome-extension:" }), true);
+    assert.equal(isExtensionPage({ protocol: "moz-extension:" }), true);
+    assert.equal(isExtensionPage({ protocol: "safari-web-extension:" }), true);
+    assert.equal(isExtensionPage({ protocol: "extension:" }), true);
+
+    assert.equal(isExtensionPage({ protocol: "https:" }), false);
+    assert.equal(isExtensionPage({ protocol: "http:" }), false);
+    assert.equal(isExtensionPage({ protocol: "file:" }), false);
+    assert.equal(isExtensionPage(null), false);
+});
+
+test("applyLanguagePreference never mutates host website <html lang> (protects Bilibili font shaping)", async () => {
+    const prevWindow = globalThis.window;
+    const prevDocument = globalThis.document;
+    const prevChrome = globalThis.chrome;
+    const prevFetch = globalThis.fetch;
+
+    try {
+        const docEl = { lang: "zh-Hans" };
+        globalThis.document = { documentElement: docEl };
+        globalThis.window = { location: { protocol: "https:", href: "https://www.bilibili.com/video/BV1xx411c7mD" } };
+        globalThis.chrome = {
+            runtime: { getURL: (p) => `chrome-extension://test/${p}` },
+            i18n: {
+                getMessage: (k) => k,
+                getUILanguage: () => "en-US",
+            },
+        };
+        globalThis.fetch = async () => ({
+            ok: true,
+            json: async () => ({ fullName: { message: "Bili-Cleaner" } }),
+        });
+
+        await applyLanguagePreference("en");
+        assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for en preference");
+
+        await applyLanguagePreference("zh_TW");
+        assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for zh_TW preference");
+
+        await applyLanguagePreference("auto");
+        assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for auto preference");
+
+        // On extension pages, documentElement.lang SHOULD update cleanly
+        globalThis.window = { location: { protocol: "chrome-extension:", href: "chrome-extension://test/options/options.html" } };
+        await applyLanguagePreference("zh_TW");
+        assert.equal(docEl.lang, "zh-TW", "extension page lang should update to zh-TW");
+
+        await applyLanguagePreference("en");
+        assert.equal(docEl.lang, "en", "extension page lang should update to en");
+    } finally {
+        globalThis.window = prevWindow;
+        globalThis.document = prevDocument;
+        globalThis.chrome = prevChrome;
+        globalThis.fetch = prevFetch;
+    }
+});
+
+test("theme mode hint persistence and resolution work synchronously without dark flash", () => {
+    const map = new Map();
+    const fakeStorage = {
+        getItem: (k) => (map.has(k) ? map.get(k) : null),
+        setItem: (k, v) => map.set(k, String(v)),
+    };
+
+    assert.equal(readThemeModeHint(fakeStorage), null);
+    assert.equal(normalizeThemeMode("light", true), "light");
+    assert.equal(normalizeThemeMode("invalid", false), "light");
+    assert.equal(normalizeThemeMode(undefined, true), "system");
+
+    persistThemeModeHint("light", false, fakeStorage);
+    assert.equal(map.get(THEME_MODE_STORAGE_KEY), "light");
+    assert.equal(readThemeModeHint(fakeStorage), "light");
+    assert.equal(resolveEffectiveTheme("light", true, true), "light");
+
+    persistThemeModeHint("dark", true, fakeStorage);
+    assert.equal(readThemeModeHint(fakeStorage), "dark");
+    assert.equal(resolveEffectiveTheme("dark", false, false), "dark");
+
+    persistThemeModeHint("system", true, fakeStorage);
+    assert.equal(readThemeModeHint(fakeStorage), "system");
+    assert.equal(resolveEffectiveTheme("system", true, false), "light");
+    assert.equal(resolveEffectiveTheme("system", false, true), "dark");
+});
+
+test("all themed extension HTML pages load theme-init.js before their stylesheets", () => {
+    const htmlPages = [
+        "public/options/options.html",
+        "public/popup.html",
+        "public/help/index.html",
+        "public/contributions/index.html",
+    ];
+    for (const rel of htmlPages) {
+        const html = fs.readFileSync(path.join(REPO_ROOT, rel), "utf8");
+        const initIdx = html.indexOf("theme-init.js");
+        const cssIdx = html.search(/<link[^>]+rel=["']stylesheet["']/i);
+        assert.ok(initIdx > 0, `${rel} must include theme-init.js`);
+        assert.ok(cssIdx > 0, `${rel} must include a stylesheet`);
+        assert.ok(initIdx < cssIdx, `${rel} must execute theme-init.js before stylesheets paint`);
+    }
+});
+
+test("popup.css scopes body and form font rules to #sponsorBlockPopupBody", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/popup.css"), "utf8");
+    const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
+    assert.equal(/(^|\})\s*body\s*\{/m.test(stripped), false, "popup.css must not style bare body");
+    assert.equal(/(^|\})\s*input\s*,/m.test(stripped), false, "popup.css must not style bare input/button/select");
+});

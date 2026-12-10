@@ -3,7 +3,12 @@ import type { StorageChangesObject } from "./config/config";
 import { waitFor } from "./utils/";
 import { applyLanguagePreference } from "./utils/i18n";
 import { localizeHtmlPage } from "./utils/setup";
-import { applyThemeToDocument, resolveEffectiveTheme, subscribeSystemTheme } from "./utils/theme";
+import {
+    applyThemeToDocument,
+    persistThemeModeHint,
+    resolveEffectiveTheme,
+    subscribeSystemTheme,
+} from "./utils/theme";
 
 if (document.readyState === "complete") {
     init();
@@ -13,6 +18,9 @@ if (document.readyState === "complete") {
 
 async function init() {
     await waitFor(() => Config.config !== null);
+    persistThemeModeHint(Config.config.themeMode, Config.config.darkMode);
+    applyThemeToDocument(resolveEffectiveTheme(Config.config.themeMode, Config.config.darkMode));
+
     await applyLanguagePreference(Config.config.language);
     localizeHtmlPage();
 
@@ -26,6 +34,7 @@ async function init() {
             window.location.reload();
             return;
         }
+        persistThemeModeHint(Config.config.themeMode, Config.config.darkMode);
         applyThemeToDocument(resolveEffectiveTheme(Config.config.themeMode, Config.config.darkMode));
     };
     syncTheme();

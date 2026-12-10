@@ -74,6 +74,7 @@
     "test-without-building": "npx jest",
     "test:cleaner": "node --experimental-strip-types --test scripts/test-cleaner.mjs",
     "test:fragments": "node --experimental-strip-types --test scripts/test-builtin-fragments.mjs",
+    "test:ui-safety": "node --experimental-strip-types --test scripts/test-i18n-and-theme.mjs",
     "test:cws": "node --test scripts/test-publish-cws.mjs",
     "test:pkg": "node --test scripts/test-verify-package.mjs",
     "verify:chrome": "node scripts/verify-package.mjs dist --target=chrome",

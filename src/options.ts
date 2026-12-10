@@ -43,6 +43,8 @@ import { mountGhostBackdrop } from "./utils/ghostBackdrop";
 import {
     applyThemeToDocument,
     isValidThemeMode,
+    normalizeThemeMode,
+    persistThemeModeHint,
     resolveEffectiveTheme,
     subscribeSystemTheme,
     ThemeMode,
@@ -95,8 +97,9 @@ if (document.readyState === "complete") {
 }
 
 function syncOptionsThemeUI(): void {
-    const mode: ThemeMode = isValidThemeMode(Config.config.themeMode) ? Config.config.themeMode : "system";
+    const mode: ThemeMode = normalizeThemeMode(Config.config.themeMode, Config.config.darkMode);
     const effective = resolveEffectiveTheme(mode, Config.config.darkMode);
+    persistThemeModeHint(mode, Config.config.darkMode);
     const root = document.documentElement;
     root.classList.add("bc-no-transition");
     applyThemeToDocument(effective);
@@ -115,6 +118,11 @@ function syncOptionsThemeUI(): void {
 async function init() {
     await waitFor(() => Config.config !== null, 5000, 10);
 
+    // Apply and cache theme immediately before async locale fetch to avoid any theme flash
+    const initialMode = normalizeThemeMode(Config.config.themeMode, Config.config.darkMode);
+    persistThemeModeHint(initialMode, Config.config.darkMode);
+    applyThemeToDocument(resolveEffectiveTheme(initialMode, Config.config.darkMode));
+
     await applyLanguagePreference(Config.config.language);
     localizeHtmlPage();
 
@@ -132,20 +140,21 @@ async function init() {
         });
     }
 
-    // Apply Auto / Light / Dark theme immediately and bind the single sidebar switcher
+    // Sync sidebar switcher UI and bind theme selection
     syncOptionsThemeUI();
     document.querySelectorAll<HTMLButtonElement>("#bc-sidebar-theme .bc-theme-opt").forEach((btn) => {
         btn.addEventListener("click", () => {
             const next = btn.dataset.themeMode;
             if (!isValidThemeMode(next)) return;
             const effective = resolveEffectiveTheme(next, Config.config.darkMode);
+            persistThemeModeHint(next, effective === "dark");
             Config.config.themeMode = next;
             Config.config.darkMode = effective === "dark";
             syncOptionsThemeUI();
         });
     });
     subscribeSystemTheme(() => {
-        const mode: ThemeMode = isValidThemeMode(Config.config.themeMode) ? Config.config.themeMode : "system";
+        const mode: ThemeMode = normalizeThemeMode(Config.config.themeMode, Config.config.darkMode);
         if (mode === "system") {
             syncOptionsThemeUI();
         }
