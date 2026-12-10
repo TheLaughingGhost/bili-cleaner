@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Extension Version
-      placeholder: "0.18.2"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input

@@ -43,8 +43,6 @@ concurrency:
 jobs:
   cut-tag:
     name: Bump Version, Commit & Tag
-    # Release freeze active: disabled until lifted by maintainer
-    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -87,6 +85,7 @@ jobs:
 
           node scripts/bump-version.mjs "$NEXT"
           node --experimental-strip-types --test scripts/test-cleaner.mjs
+          node --experimental-strip-types --test scripts/test-builtin-fragments.mjs
           node --test scripts/test-publish-cws.mjs
           node --test scripts/test-verify-package.mjs
 

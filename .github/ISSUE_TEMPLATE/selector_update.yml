@@ -1,17 +1,18 @@
-name: Selector / Filter Pattern Update
-description: Report a broken Bilibili CSS selector or request a cleaner filter update
-labels: ["cleaner", "selector-update"]
+name: Page Element or Content Filter Update
+description: Report a Bilibili page layout change or request an update to page/content cleaners
+labels: ["cleaner", "enhancement"]
 body:
   - type: dropdown
     id: area
     attributes:
       label: Affected Area
       options:
-        - UI Cleaner (CSS rules)
-        - Comment Filter (Shadow DOM)
-        - Dynamic Feed Filter
-        - Video Card / Duration Filter
-        - Frame Stepper / Video Skipper
+        - UI Cleaner (Page Elements)
+        - UI Cleaner (Player & Popup)
+        - Content Cleaner (Comments)
+        - Content Cleaner (Dynamic Feed Posts)
+        - Content Cleaner (Recommended Videos)
+        - Video Cleaner (Segment Skipping / Frame Stepping)
     validations:
       required: true
   - type: input
@@ -22,7 +23,7 @@ body:
   - type: textarea
     id: details
     attributes:
-      label: Selector or Pattern Details
-      placeholder: "Describe the new DOM element or pattern that slipped through."
+      label: Details
+      placeholder: "Describe the Bilibili element or content item that was missed or hidden unexpectedly."
     validations:
       required: true

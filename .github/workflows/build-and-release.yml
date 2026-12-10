@@ -3,6 +3,7 @@ name: Build, Test & Auto-Release Extension
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
   schedule:
@@ -243,8 +244,7 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub Release on version tag
-        # Release freeze active: only build downloadable test ZIP artifacts until lifted
-        if: false
+        if: steps.meta.outputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EXT_VERSION: ${{ steps.meta.outputs.version }}
@@ -273,8 +273,10 @@ jobs:
     concurrency:
       group: cws-publish-bili-cleaner
       cancel-in-progress: false
-    # Release freeze active: disabled until lifted by maintainer
-    if: false
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish_cws == true) ||
+      (github.event_name == 'workflow_call' && inputs.publish_cws == true)
 
     steps:
       - name: Checkout repository
@@ -288,7 +290,7 @@ jobs:
           node-version: "22"
 
       - name: Download built Chrome package
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: bili-cleaner-builds
           path: builds
