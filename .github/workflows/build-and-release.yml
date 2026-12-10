@@ -182,10 +182,11 @@ jobs:
             fi
           fi
 
-      - name: Run unit tests (cleaner, built-in fragments, CWS publisher, package verifier)
+      - name: Run unit tests (cleaner, built-in fragments, i18n/theme safety, CWS publisher, package verifier)
         run: |
           node --experimental-strip-types --test scripts/test-cleaner.mjs
           node --experimental-strip-types --test scripts/test-builtin-fragments.mjs
+          node --experimental-strip-types --test scripts/test-i18n-and-theme.mjs
           node --test scripts/test-publish-cws.mjs
           node --test scripts/test-verify-package.mjs
 

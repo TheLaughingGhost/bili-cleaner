@@ -9,6 +9,12 @@ import { getHash } from "../utils/hash";
 import { shortCategoryName } from "../utils/categoryUtils";
 import { asyncRequestToServer } from "../requests/requests";
 import {
+    applyThemeToDocument,
+    persistThemeModeHint,
+    resolveEffectiveTheme,
+    subscribeSystemTheme,
+} from "../utils/theme";
+import {
     contributionCalendarDates,
     calendarRangeLabel,
     ContributionStats,
@@ -274,31 +280,22 @@ function App() {
     React.useEffect(() => {
         let active = true;
         const applyTheme = () => {
-            if (!active) return;
-            const prefersDark =
-                typeof window !== "undefined" &&
-                typeof window.matchMedia === "function" &&
-                window.matchMedia("(prefers-color-scheme: dark)").matches;
-            const mode = Config.config.themeMode;
-            const effective =
-                mode === "light" ? "light" : mode === "dark" ? "dark" : prefersDark ? "dark" : "light";
-            document.documentElement.dataset.theme = effective;
-            document.documentElement.style.colorScheme = effective;
+            if (!active || !Config.config) return;
+            persistThemeModeHint(Config.config.themeMode, Config.config.darkMode);
+            applyThemeToDocument(resolveEffectiveTheme(Config.config.themeMode, Config.config.darkMode));
         };
-        const mq = typeof window !== "undefined" && typeof window.matchMedia === "function"
-            ? window.matchMedia("(prefers-color-scheme: dark)")
-            : null;
+        let unsubscribeSystem: (() => void) | null = null;
         void Config.ready.then(() => {
             if (!active) return;
             applyTheme();
             Config.configSyncListeners.push(applyTheme);
-            mq?.addEventListener?.("change", applyTheme);
+            unsubscribeSystem = subscribeSystemTheme(() => applyTheme());
         });
         return () => {
             active = false;
             const index = Config.configSyncListeners.indexOf(applyTheme);
             if (index >= 0) Config.configSyncListeners.splice(index, 1);
-            mq?.removeEventListener?.("change", applyTheme);
+            unsubscribeSystem?.();
         };
     }, []);
 
@@ -468,7 +465,13 @@ function App() {
 }
 
 void Config.ready
-    .then(() => import("../utils/i18n").then((m) => m.applyLanguagePreference(Config.config?.language)))
+    .then(() => {
+        if (Config.config) {
+            persistThemeModeHint(Config.config.themeMode, Config.config.darkMode);
+            applyThemeToDocument(resolveEffectiveTheme(Config.config.themeMode, Config.config.darkMode));
+        }
+        return import("../utils/i18n").then((m) => m.applyLanguagePreference(Config.config?.language));
+    })
     .finally(() => {
         createRoot(document.getElementById("app")).render(<App />);
     });

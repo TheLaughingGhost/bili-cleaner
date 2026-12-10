@@ -157,7 +157,28 @@ function installI18nShim(): void {
     shimInstalled = true;
 }
 
-export async function applyLanguagePreference(pref: unknown): Promise<SupportedLocale | null> {
+const EXTENSION_PROTOCOLS = new Set<string>([
+    "chrome-extension:",
+    "moz-extension:",
+    "safari-web-extension:",
+    "extension:",
+]);
+
+export function isExtensionPage(loc?: { protocol?: string } | null): boolean {
+    const target =
+        loc !== undefined
+            ? loc
+            : typeof window !== "undefined" && window.location
+              ? window.location
+              : null;
+    const protocol = target?.protocol;
+    return typeof protocol === "string" && EXTENSION_PROTOCOLS.has(protocol);
+}
+
+export async function applyLanguagePreference(
+    pref: unknown,
+    options?: { updateDocumentLang?: boolean }
+): Promise<SupportedLocale | null> {
     installI18nShim();
     const normalized = normalizeLanguagePreference(pref);
 
@@ -168,7 +189,8 @@ export async function applyLanguagePreference(pref: unknown): Promise<SupportedL
         activeLocale = catalog ? normalized : null;
     }
 
-    if (typeof document !== "undefined" && document.documentElement) {
+    const shouldUpdateLang = options?.updateDocumentLang ?? isExtensionPage();
+    if (shouldUpdateLang && typeof document !== "undefined" && document.documentElement) {
         document.documentElement.lang = getEffectiveLanguageTag(activeLocale ?? "auto");
     }
 

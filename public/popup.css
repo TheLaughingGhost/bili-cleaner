@@ -11,6 +11,19 @@
 	--sb-color-scheme: dark;
 }
 
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme="dark"]) {
+		--sb-main-bg-color: #f5f5f7;
+		--sb-main-fg-color: #1d1d1f;
+		--sb-grey-bg-color: #ffffff;
+		--sb-grey-fg-color: #6e6e73;
+		--sb-surface-hover: rgba(15, 23, 42, 0.065);
+		--sb-border-color: rgba(15, 23, 42, 0.09);
+		--sb-red-bg-color: #0084c7;
+		--sb-color-scheme: light;
+	}
+}
+
 [data-theme="light"] {
 	--sb-main-bg-color: #f5f5f7;
 	--sb-main-fg-color: #1d1d1f;
@@ -22,14 +35,10 @@
 	--sb-color-scheme: light;
 }
 
-body {
-	-webkit-font-smoothing: antialiased;
-}
-
-input,
-button,
-textarea,
-select {
+#sponsorBlockPopupBody input,
+#sponsorBlockPopupBody button,
+#sponsorBlockPopupBody textarea,
+#sponsorBlockPopupBody select {
 	font: inherit;
 }
 
@@ -76,6 +85,7 @@ select {
  */
 #sponsorBlockPopupHTML {
 	color-scheme: var(--sb-color-scheme);
+	background-color: var(--sb-main-bg-color);
 	max-height: 600px;
 	overflow-y: auto;
 }
@@ -86,10 +96,10 @@ select {
 	max-width: 100%; /* NOTE: Ensures content doesn't exceed restricted popup widths in Firefox */
 	font-size: 14px;
 	font-family: var(--sb-main-font-family);
+	-webkit-font-smoothing: antialiased;
 	background-color: var(--sb-main-bg-color);
 	color: var(--sb-main-fg-color);
 	color-scheme: var(--sb-color-scheme);
-	transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 #sponsorblockPopup {

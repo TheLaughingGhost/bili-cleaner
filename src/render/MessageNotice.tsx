@@ -6,23 +6,28 @@ import { waitForPageReady } from "../content/pageReadiness";
 
 let messageText: string;
 let messageType: MessageNoticeType;
+let messageNoticeRoot: ReturnType<typeof createRoot> | null = null;
 
 export async function setMessageNotice(darkTheme: boolean = false) {
     // The same component is also used by extension options, which has no host hydration.
     if (/^https?:$/.test(window.location.protocol)) await waitForPageReady();
-    if (document.getElementById("message-notice")) return;
 
-    const container = document.createElement("div");
-    container.id = "message-notice";
-    container.style.display = "none";
+    let container = document.getElementById("message-notice");
+    if (!container) {
+        container = document.createElement("div");
+        container.id = "message-notice";
+        container.style.display = "none";
+        document.body.appendChild(container);
+        messageNoticeRoot = createRoot(container);
+    } else if (!messageNoticeRoot) {
+        return;
+    }
 
-    const root = createRoot(container);
-    root.render(
+    messageNoticeRoot.render(
         <ConfigProvider theme={{ algorithm: darkTheme ? theme.darkAlgorithm : theme.defaultAlgorithm }}>
             <MessageApp />
         </ConfigProvider>
     );
-    document.body.appendChild(container);
 }
 
 const MessageApp: React.FC = () => {

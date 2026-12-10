@@ -4,6 +4,12 @@ All notable changes to **Bili-Cleaner** are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Host Page Font Isolation**: Prevent `applyLanguagePreference` and `localizeHtmlPage` from overwriting `<html lang>` on host websites (such as Bilibili), and scope `popup.css` base font rules to `#sponsorBlockPopupBody` so Bilibili's native typography and CJK font shaping are never impacted.
+- **Zero-Flash Light Theme Startup**: Eliminate the dark-mode flash when opening Options, Popup, Welcome, or Contributions in Light mode by applying the saved theme synchronously in `<head>` (`theme-init.js`), mirroring theme mode into same-origin `localStorage`, adding CSS `prefers-color-scheme: light` fallbacks, and dynamically updating `MessageNotice` theme on switch.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

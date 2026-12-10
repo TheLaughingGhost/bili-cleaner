@@ -1,3 +1,5 @@
+import { isExtensionPage } from "./i18n";
+
 export function generateUserID(length = 36): string {
     const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     let result = "";
@@ -19,7 +21,7 @@ export function generateUserID(length = 36): string {
 
 export function localizeHtmlPage(): void {
     const uiLanguage = chrome?.i18n?.getUILanguage?.();
-    if (uiLanguage && document.documentElement) {
+    if (uiLanguage && isExtensionPage() && document.documentElement) {
         document.documentElement.lang = uiLanguage;
     }
 

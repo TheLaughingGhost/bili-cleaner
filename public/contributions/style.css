@@ -17,6 +17,25 @@
 	--level4: #30b8df;
 	--shadow: none;
 }
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme="dark"]) {
+		color-scheme: light;
+		--bg: #f6f7f9;
+		--surface: #ffffff;
+		--control: #f2f3f5;
+		--text: #262626;
+		--foreground: #18181b;
+		--muted: #64646f;
+		--line: #e4e5e9;
+		--accent: #0086b3;
+		--soft: #008fbe0d;
+		--level0: #eceef1;
+		--level1: #c9e8f2;
+		--level2: #83c9e0;
+		--level3: #269fc6;
+		--level4: #087da3;
+	}
+}
 :root[data-theme="light"] {
 	color-scheme: light;
 	--bg: #f6f7f9;
@@ -41,7 +60,7 @@ body {
 	margin: 0;
 	background: var(--bg);
 	color: var(--text);
-	font-family: "PingFang SC", HarmonyOS_Regular, "Helvetica Neue", "Microsoft YaHei", sans-serif;
+	font-family: "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 	font-size: 14px;
 	line-height: 1.5;
 }

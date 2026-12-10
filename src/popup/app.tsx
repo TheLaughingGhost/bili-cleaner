@@ -8,6 +8,8 @@ import { waitFor } from "../utils/index";
 import {
     applyThemeToDocument,
     EffectiveTheme,
+    persistThemeModeHint,
+    readThemeModeHint,
     resolveEffectiveTheme,
     subscribeSystemTheme,
 } from "../utils/theme";
@@ -25,7 +27,8 @@ function app() {
 
     const [messageApi, messageContextHolder] = message.useMessage();
     const [effectiveTheme, setEffectiveTheme] = React.useState<EffectiveTheme>(() => {
-        const resolved = resolveEffectiveTheme(Config.config?.themeMode ?? "system", Config.config?.darkMode);
+        const mode = Config.config?.themeMode ?? readThemeModeHint() ?? "system";
+        const resolved = resolveEffectiveTheme(mode, Config.config?.darkMode);
         applyThemeToDocument(resolved);
         return resolved;
     });
@@ -36,7 +39,11 @@ function app() {
                 window.location.reload();
                 return;
             }
-            const resolved = resolveEffectiveTheme(Config.config?.themeMode ?? "system", Config.config?.darkMode);
+            const mode = Config.config?.themeMode ?? readThemeModeHint() ?? "system";
+            if (Config.config) {
+                persistThemeModeHint(Config.config.themeMode, Config.config.darkMode);
+            }
+            const resolved = resolveEffectiveTheme(mode, Config.config?.darkMode);
             applyThemeToDocument(resolved);
             setEffectiveTheme(resolved);
         };
