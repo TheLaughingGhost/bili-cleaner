@@ -785,4 +785,258 @@
 	font: inherit;
 	cursor: pointer;
 }
+
+/* Charge-Only UP Blocklist / Allowlist Quick Editor */
+.sbChargingBox {
+	margin: 10px 14px 6px;
+	padding: 10px 11px;
+	border-radius: 10px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-grey-bg-color);
+	text-align: left;
+}
+.sbChargingBox.sbChargingBox-paused .sbChargingMode {
+	opacity: 0.72;
+}
+.sbChargingBox-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+.sbChargingBox-titleGroup {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.sbChargingToggleDot {
+	position: relative;
+	width: 26px;
+	height: 15px;
+	padding: 0;
+	border-radius: 999px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-main-bg-color);
+	flex-shrink: 0;
+}
+.sbChargingToggleDot::after {
+	content: "";
+	position: absolute;
+	top: 1.5px;
+	left: 2px;
+	width: 10px;
+	height: 10px;
+	border-radius: 50%;
+	background: var(--sb-grey-fg-color);
+	transition: transform 0.16s ease, background-color 0.16s ease;
+}
+.sbChargingToggleDot.on {
+	background: var(--sb-red-bg-color);
+	border-color: var(--sb-red-bg-color);
+}
+.sbChargingToggleDot.on::after {
+	transform: translateX(10px);
+	background: #ffffff;
+}
+.sbChargingPausedNote {
+	margin: 0 0 6px;
+	font-size: 11px;
+	color: var(--sb-grey-fg-color);
+}
+.sbChargingBox-title {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--sb-main-fg-color);
+	white-space: nowrap;
+}
+.sbChargingBox-manageBtn {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--sb-red-bg-color);
+	font-size: 11px;
+	font-weight: 500;
+}
+.sbChargingBox-manageBtn:hover {
+	text-decoration: underline;
+}
+.sbChargingMode {
+	display: inline-flex;
+	padding: 2px;
+	border-radius: 7px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-main-bg-color);
+	gap: 2px;
+	flex-shrink: 0;
+}
+.sbChargingMode-btn {
+	padding: 3px 8px;
+	border: 0;
+	border-radius: 5px;
+	background: transparent;
+	color: var(--sb-grey-fg-color);
+	font-size: 11px;
+	font-weight: 600;
+}
+.sbChargingMode-btn.active {
+	background: var(--sb-red-bg-color);
+	color: #ffffff;
+}
+.sbChargingCurrent {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 6px 8px;
+	margin-bottom: 6px;
+	border-radius: 8px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-main-bg-color);
+}
+.sbChargingCurrent-info {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+.sbChargingCurrent-name {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--sb-main-fg-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sbChargingCurrent-uid {
+	font-size: 10.5px;
+	color: var(--sb-grey-fg-color);
+}
+.sbChargingCurrent-btn {
+	padding: 4px 9px;
+	border-radius: 6px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-grey-bg-color);
+	color: var(--sb-main-fg-color);
+	font-size: 11.5px;
+	font-weight: 600;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+.sbChargingCurrent-btn:hover {
+	background: var(--sb-surface-hover);
+}
+.sbChargingCurrent-btn.active {
+	border-color: var(--sb-red-bg-color);
+	background: var(--sb-red-bg-color);
+	color: #ffffff;
+}
+.sbChargingListToggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+	padding: 4px 2px 2px;
+	border: 0;
+	background: transparent;
+	color: var(--sb-grey-fg-color);
+	font-size: 11.5px;
+	font-weight: 600;
+}
+.sbChargingListToggle:hover {
+	color: var(--sb-main-fg-color);
+}
+.sbChargingListToggle-caret {
+	display: inline-block;
+	transition: transform 0.16s ease;
+}
+.sbChargingListToggle-caret.open {
+	transform: rotate(180deg);
+}
+.sbChargingDrawer {
+	margin-top: 6px;
+}
+.sbChargingAddForm {
+	display: flex;
+	gap: 6px;
+	margin-bottom: 6px;
+}
+.sbChargingAddInput {
+	flex: 1;
+	min-width: 0;
+	padding: 5px 8px;
+	border-radius: 6px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-main-bg-color);
+	color: var(--sb-main-fg-color);
+	font-size: 12px;
+}
+.sbChargingAddInput:focus {
+	outline: none;
+	border-color: var(--sb-red-bg-color);
+}
+.sbChargingAddBtn {
+	padding: 5px 10px;
+	border: 0;
+	border-radius: 6px;
+	background: var(--sb-red-bg-color);
+	color: #ffffff;
+	font-size: 11.5px;
+	font-weight: 600;
+	flex-shrink: 0;
+}
+.sbChargingAddBtn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+.sbChargingEmpty {
+	padding: 6px 2px 2px;
+	font-size: 11.5px;
+	color: var(--sb-grey-fg-color);
+	text-align: center;
+}
+.sbChargingList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: 128px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+.sbChargingList-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 4px 7px;
+	border-radius: 6px;
+	background: var(--sb-main-bg-color);
+	border: 1px solid var(--sb-border-color);
+}
+.sbChargingList-label {
+	font-size: 12px;
+	color: var(--sb-main-fg-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sbChargingList-uid {
+	margin-left: 5px;
+	font-size: 10.5px;
+	color: var(--sb-grey-fg-color);
+}
+.sbChargingList-remove {
+	border: 0;
+	background: transparent;
+	color: var(--sb-grey-fg-color);
+	font-size: 14px;
+	line-height: 1;
+	padding: 0 3px;
+	flex-shrink: 0;
+}
+.sbChargingList-remove:hover {
+	color: #ef4444;
+}
 .sbContributionHint .sbContributionDismiss:hover { text-decoration: underline; }

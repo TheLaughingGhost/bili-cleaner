@@ -1273,6 +1273,42 @@ html[data-bc-dynamic-hide-trending="on"] div.bili-dyn-home--member > aside secti
     display: none;
 }
 
+/* Creator Space: replace "More" filter toggle with inline filter options and a vertical divider when >=2 options are visible */
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 12px;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) .video-type-filter-switcher {
+    display: none !important;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .breadcrumb {
+    display: contents;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .video-type-filter {
+    display: flex !important;
+    align-items: center;
+    margin-top: 0 !important;
+    order: 1;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .video-type-filter::before {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px 0 16px;
+    background-color: var(--line_regular, rgba(128, 128, 128, 0.35));
+    flex-shrink: 0;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .breadcrumb > .video-mode-switcher {
+    order: 2;
+    margin-left: auto;
+}
+.video .video-header__bottom:has(> .video-type-filter[data-bc-filtered="on"]) .video-type-filter-switcher {
+    display: none !important;
+}
+
 /* Content Cleaner non-destructive filter hiding (safe for Vue/React SPA updates and live restore) */
 [data-bc-filtered="on"] {
     display: none !important;

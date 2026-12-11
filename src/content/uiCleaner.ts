@@ -4,7 +4,9 @@ import {
     compileAllCleanerPatterns,
     evaluateVideoCard,
     extractDurationFromCandidates,
+    extractSpaceUidFromUrl,
     findMatchingPattern,
+    shouldHideChargingForUploader,
 } from "./cleanerCore";
 
 const FILTERED_ATTR = "data-bc-filtered";
@@ -18,7 +20,12 @@ const DIRECT_DURATION_SELECTOR = "span.duration, .bili-video-card__stats__durati
 const COVER_STAT_SELECTOR = ".bili-cover-card__stat";
 const TITLE_SELECTOR = ".bili-video-card__title, .bili-video-card__info--tit, p.title, a.title, .title";
 const TAG_SELECTOR = ".bili-cover-card__tag, .bili-video-card__info--icon-text, .charge-tag";
+const CHARGING_CARD_SELECTOR =
+    '.charge-tag, .sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="charge-tag"], .upower-tag, .charging-tag';
+const CHARGING_FILTER_ICON_SELECTOR =
+    '.sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="upower"], [class*="charge-tag"]';
 const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
+const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, #h-name";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
@@ -40,6 +47,7 @@ const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]>
     ["cleanerHideVideoPortButton", "data-bc-hide-video-port-button"],
     ["cleanerDynamicCompactWidth", "data-bc-dynamic-compact-width"],
     ["cleanerDynamicHideTrending", "data-bc-dynamic-hide-trending"],
+    ["cleanerSpaceExpandMoreFilter", "data-bc-space-expand-more"],
 ];
 
 const CLEANER_CONFIG_KEYS = new Set<string>([
@@ -62,6 +70,10 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
     "cleanerHideVideoPortButton",
     "cleanerDynamicCompactWidth",
     "cleanerDynamicHideTrending",
+    "cleanerSpaceExpandMoreFilter",
+    "cleanerHideChargingVideos",
+    "cleanerChargingListMode",
+    "cleanerChargingUpList",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -110,7 +122,9 @@ function resetMemoizedNodes(): void {
     processedCommentFingerprints = new WeakMap<Element, string>();
 }
 
-function setElementFiltered(el: Element, hidden: boolean, kind: "video" | "status" | "comment", shadowHost = false): void {
+type FilteredKind = "video" | "status" | "comment" | "selector";
+
+function setElementFiltered(el: Element, hidden: boolean, kind: FilteredKind, shadowHost = false): void {
     if (hidden) {
         if (el.getAttribute(FILTERED_ATTR) !== "on") {
             el.setAttribute(FILTERED_ATTR, "on");
@@ -130,7 +144,7 @@ function setElementFiltered(el: Element, hidden: boolean, kind: "video" | "statu
     }
 }
 
-function clearFilteredKind(kind: "video" | "status" | "comment"): void {
+function clearFilteredKind(kind: FilteredKind): void {
     if (kind === "comment") {
         const containers = document.getElementsByTagName("bili-comments");
         for (let i = 0; i < containers.length; i++) {
@@ -154,6 +168,7 @@ function clearAllFilteredElements(): void {
     clearFilteredKind("video");
     clearFilteredKind("status");
     clearFilteredKind("comment");
+    clearFilteredKind("selector");
 }
 
 function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
@@ -310,13 +325,14 @@ function extractCardTags(card: Element): string | null {
     return tags.length > 0 ? tags.join(" ") : null;
 }
 
-function getSpaceOwnerName(): string | null {
+export function getSpaceOwnerInfo(): { id: string | null; name: string | null; isSpacePage: boolean } {
     if (typeof window === "undefined" || window.location?.hostname !== "space.bilibili.com") {
-        return null;
+        return { id: null, name: null, isSpacePage: false };
     }
+    const id = extractSpaceUidFromUrl(window.location.pathname);
     const ownerEl = document.querySelector(SPACE_OWNER_SELECTOR);
-    const name = ownerEl?.textContent?.trim();
-    return name || null;
+    const name = ownerEl?.textContent?.trim() || null;
+    return { id, name, isSpacePage: true };
 }
 
 function extractCardUploader(card: Element, spaceOwnerName: string | null): string | null {
@@ -326,19 +342,93 @@ function extractCardUploader(card: Element, spaceOwnerName: string | null): stri
     return spaceOwnerName;
 }
 
+function extractCardUploaderId(card: Element, spaceOwnerId: string | null): string | null {
+    const linkEl = card.querySelector<HTMLAnchorElement>(UPLOADER_LINK_SELECTOR);
+    if (linkEl) {
+        const uid = extractSpaceUidFromUrl(linkEl.getAttribute("href"));
+        if (uid) return uid;
+    }
+    return spaceOwnerId;
+}
+
+function isCardCharging(card: Element): boolean {
+    return Boolean(card.querySelector(CHARGING_CARD_SELECTOR));
+}
+
+const selectorFallbackClickTimestamps = new WeakMap<Element, number>();
+const SELECTOR_CLICK_COOLDOWN_MS = 1000;
+
+function syncSpaceChargingSelector(): void {
+    const cfg = Config.config;
+    const spaceOwner = getSpaceOwnerInfo();
+    if (!cfg || !spaceOwner.isSpacePage) return;
+
+    const hideCharging = shouldHideChargingForUploader(spaceOwner, cfg);
+    const typeFilters = document.querySelectorAll(".video-header__bottom .video-type-filter, .radio-filter.video-type-filter");
+    for (let i = 0; i < typeFilters.length; i++) {
+        const typeFilter = typeFilters[i];
+        const items = typeFilter.querySelectorAll<HTMLElement>(".radio-filter__item");
+        let firstNonCharging: HTMLElement | null = null;
+        let activeChargingItem: HTMLElement | null = null;
+        let hidAnyChargingItem = false;
+
+        for (let j = 0; j < items.length; j++) {
+            const item = items[j];
+            const isChargingItem = Boolean(item.querySelector(CHARGING_FILTER_ICON_SELECTOR));
+            if (isChargingItem) {
+                setElementFiltered(item, hideCharging, "selector");
+                if (hideCharging) {
+                    hidAnyChargingItem = true;
+                    if (item.classList.contains("radio-filter__item--active")) {
+                        activeChargingItem = item;
+                    }
+                }
+            } else {
+                setElementFiltered(item, false, "selector");
+                if (!firstNonCharging) {
+                    firstNonCharging = item;
+                }
+            }
+        }
+
+        if (activeChargingItem && firstNonCharging) {
+            const now = Date.now();
+            const lastClick = selectorFallbackClickTimestamps.get(firstNonCharging) ?? 0;
+            if (now - lastClick >= SELECTOR_CLICK_COOLDOWN_MS) {
+                selectorFallbackClickTimestamps.set(firstNonCharging, now);
+                firstNonCharging.click();
+            }
+        }
+
+        if (hidAnyChargingItem) {
+            let visibleCount = 0;
+            for (let j = 0; j < items.length; j++) {
+                if (items[j].getAttribute(FILTERED_ATTR) !== "on") {
+                    visibleCount++;
+                }
+            }
+            // Match Bilibili's own rule: hide the extra filter row when <= 1 option remains
+            setElementFiltered(typeFilter, visibleCount <= 1, "selector");
+        } else {
+            setElementFiltered(typeFilter, false, "selector");
+        }
+    }
+}
+
 function removeVideos(): void {
     const cfg = Config.config;
     if (
         !cfg ||
         (cfg.cleanerFilterShortVideos === false &&
             cfg.cleanerFilterVideoTitles === false &&
-            cfg.cleanerFilterUploaders === false)
+            cfg.cleanerFilterUploaders === false &&
+            cfg.cleanerHideChargingVideos === false)
     ) {
         clearFilteredKind("video");
         return;
     }
 
-    const spaceOwnerName = getSpaceOwnerName();
+    const spaceOwner = getSpaceOwnerInfo();
     const cards = collectVideoCards();
 
     for (let i = 0; i < cards.length; i++) {
@@ -346,15 +436,21 @@ function removeVideos(): void {
         const durationStr = extractCardDuration(card);
         const title = extractCardTitle(card);
         const tagsText = extractCardTags(card);
-        const upName = extractCardUploader(card, spaceOwnerName);
+        const upId = extractCardUploaderId(card, spaceOwner.id);
+        const upName = extractCardUploader(card, spaceOwner.name);
+        const isCharging = isCardCharging(card);
 
-        if (!durationStr && !title && !tagsText && !upName) continue;
+        if (!durationStr && !title && !tagsText && !upName && !upId && !isCharging) continue;
 
-        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upName ?? ""}`;
+        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${isCharging ? "1" : "0"}`;
         if (processedVideoFingerprints.get(card) === fingerprint) continue;
         processedVideoFingerprints.set(card, fingerprint);
 
-        const decision = evaluateVideoCard({ durationStr, title, tagsText, upName }, compiledPatterns, cfg);
+        const decision = evaluateVideoCard(
+            { durationStr, title, tagsText, upId, upName, isCharging },
+            compiledPatterns,
+            cfg
+        );
         if (decision.shouldRemove) {
             debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title, tagsText });
             setElementFiltered(card, true, "video");
@@ -366,6 +462,7 @@ function removeVideos(): void {
 
 function runCleanerPass(): void {
     if (!Config.config || Config.config.enableUiCleaner === false) return;
+    syncSpaceChargingSelector();
     removeStatuses();
     removeVideos();
     removeComments();
@@ -391,7 +488,8 @@ function hasAnyDomFilterEnabled(): boolean {
             cfg.cleanerFilterStatuses ||
             cfg.cleanerFilterShortVideos ||
             cfg.cleanerFilterVideoTitles ||
-            cfg.cleanerFilterUploaders
+            cfg.cleanerFilterUploaders ||
+            cfg.cleanerHideChargingVideos !== false
     );
 }
 
@@ -533,8 +631,28 @@ export function applyUiCleanerState(): void {
     }
 }
 
+let routeListenerBound = false;
+
+function setupRouteListener(): void {
+    if (routeListenerBound || typeof window === "undefined") return;
+    routeListenerBound = true;
+
+    const onRouteChange = () => {
+        if (hasAnyDomFilterEnabled()) {
+            resetMemoizedNodes();
+            scheduleCleanerPass();
+        }
+    };
+
+    window.addEventListener("popstate", onRouteChange);
+    window.addEventListener("hashchange", onRouteChange);
+    const nav = (window as Window & { navigation?: EventTarget }).navigation;
+    nav?.addEventListener?.("navigate", onRouteChange);
+}
+
 export function setupUiCleaner(): void {
     setupFrameStepper();
+    setupRouteListener();
     void Config.ready.then(() => {
         applyUiCleanerState();
         Config.configSyncListeners.push((changes) => {

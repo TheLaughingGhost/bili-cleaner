@@ -1,3 +1,10 @@
+export type ChargingListMode = "blocklist" | "allowlist";
+
+export interface ChargingUpEntry {
+    id: string;
+    name: string;
+}
+
 export interface CleanerFilterConfig {
     enableUiCleaner: boolean;
     cleanerHideNavApp: boolean;
@@ -18,6 +25,10 @@ export interface CleanerFilterConfig {
     cleanerHideVideoPortButton: boolean;
     cleanerDynamicCompactWidth: boolean;
     cleanerDynamicHideTrending: boolean;
+    cleanerSpaceExpandMoreFilter: boolean;
+    cleanerHideChargingVideos: boolean;
+    cleanerChargingListMode: ChargingListMode;
+    cleanerChargingUpList: ChargingUpEntry[];
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -132,16 +143,153 @@ export function findMatchingPattern(text: string, patterns: readonly RegExp[]): 
     return null;
 }
 
+export function extractSpaceUidFromUrl(urlOrPath: string | null | undefined): string | null {
+    if (!urlOrPath) return null;
+    const raw = String(urlOrPath).trim();
+    if (!raw) return null;
+    const hostMatch = raw.match(/space\.bilibili\.com\/(?:[a-zA-Z-]+\/)?(\d+)(?:[/?#]|$)/);
+    if (hostMatch) return hostMatch[1];
+    const pathMatch = raw.match(/^\/(?:[a-zA-Z-]+\/)?(\d+)(?:[/?#]|$)/);
+    if (pathMatch) return pathMatch[1];
+    return null;
+}
+
+export function normalizeChargingListMode(value: unknown): ChargingListMode {
+    return value === "allowlist" ? "allowlist" : "blocklist";
+}
+
+const MAX_CHARGING_ID_LENGTH = 32;
+const MAX_CHARGING_NAME_LENGTH = 100;
+
+export function getChargingEntryKey(entry: ChargingUpEntry): string {
+    return entry.id ? `id:${entry.id}` : `name:${entry.name.toLowerCase()}`;
+}
+
+export function normalizeChargingUpList(raw: unknown): ChargingUpEntry[] {
+    if (!Array.isArray(raw)) return [];
+    const result: ChargingUpEntry[] = [];
+    const seenIds = new Set<string>();
+    const seenNames = new Set<string>();
+
+    for (let i = 0; i < raw.length; i++) {
+        const item = raw[i];
+        if (!item || typeof item !== "object") continue;
+        const id =
+            typeof (item as ChargingUpEntry).id === "string"
+                ? (item as ChargingUpEntry).id.trim().slice(0, MAX_CHARGING_ID_LENGTH)
+                : "";
+        const name =
+            typeof (item as ChargingUpEntry).name === "string"
+                ? (item as ChargingUpEntry).name.trim().slice(0, MAX_CHARGING_NAME_LENGTH)
+                : "";
+        if (!id && !name) continue;
+        if (id && seenIds.has(id)) continue;
+        const nameKey = name.toLowerCase();
+        if (!id && nameKey && seenNames.has(nameKey)) continue;
+        if (id) seenIds.add(id);
+        if (nameKey) seenNames.add(nameKey);
+        result.push({ id, name: name || `UID ${id}` });
+    }
+    return result;
+}
+
+function entriesMatchUploader(
+    entry: ChargingUpEntry,
+    uid: string,
+    nameLower: string
+): boolean {
+    const entryId = entry.id?.trim() || "";
+    const entryName = entry.name?.trim().toLowerCase() || "";
+    if (uid && entryId) {
+        return uid === entryId;
+    }
+    if (nameLower && entryName && nameLower === entryName) return true;
+    if (uid && !entryId && entryName === uid) return true;
+    if (nameLower && !entryName && entryId.toLowerCase() === nameLower) return true;
+    return false;
+}
+
+export function isUploaderInChargingList(
+    uploader: { id?: string | null; name?: string | null },
+    list: readonly ChargingUpEntry[]
+): boolean {
+    const uid = uploader.id?.trim() || "";
+    const nameLower = uploader.name?.trim().toLowerCase() || "";
+    if (!uid && !nameLower) return false;
+
+    for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        if (entry && entriesMatchUploader(entry, uid, nameLower)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+export function shouldHideChargingForUploader(
+    uploader: { id?: string | null; name?: string | null },
+    cfg: Partial<CleanerFilterConfig>
+): boolean {
+    if (cfg.enableUiCleaner === false || cfg.cleanerHideChargingVideos === false) {
+        return false;
+    }
+    const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);
+    const list = normalizeChargingUpList(cfg.cleanerChargingUpList);
+    const inList = isUploaderInChargingList(uploader, list);
+    return mode === "blocklist" ? inList : !inList;
+}
+
+export function toggleUploaderInChargingList(
+    current: readonly ChargingUpEntry[],
+    uploader: { id?: string | null; name?: string | null }
+): { list: ChargingUpEntry[]; added: boolean } {
+    const normalized = normalizeChargingUpList(current);
+    const uid = (uploader.id?.trim() || "").slice(0, MAX_CHARGING_ID_LENGTH);
+    const name = (uploader.name?.trim() || "").slice(0, MAX_CHARGING_NAME_LENGTH);
+    if (!uid && !name) return { list: normalized, added: false };
+
+    const nameLower = name.toLowerCase();
+    const exists = normalized.some((entry) => entriesMatchUploader(entry, uid, nameLower));
+    if (exists) {
+        const filtered = normalized.filter((entry) => !entriesMatchUploader(entry, uid, nameLower));
+        return { list: filtered, added: false };
+    }
+
+    return {
+        list: [...normalized, { id: uid, name: name || `UID ${uid}` }],
+        added: true,
+    };
+}
+
+export function parseManualChargingEntry(input: string): ChargingUpEntry | null {
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+    const urlUid = extractSpaceUidFromUrl(trimmed);
+    if (urlUid) {
+        return { id: urlUid, name: `UID ${urlUid}` };
+    }
+    const prefixedUid = trimmed.match(/^(?:uid\s*:?\s*|#)(\d{1,20})$/i);
+    if (prefixedUid) {
+        return { id: prefixedUid[1], name: `UID ${prefixedUid[1]}` };
+    }
+    if (/^\d{1,20}$/.test(trimmed)) {
+        return { id: trimmed, name: `UID ${trimmed}` };
+    }
+    return { id: "", name: trimmed.slice(0, MAX_CHARGING_NAME_LENGTH) };
+}
+
 export interface VideoCardSnapshot {
     durationStr?: string | null;
     title?: string | null;
     tagsText?: string | null;
+    upId?: string | null;
     upName?: string | null;
+    isCharging?: boolean;
 }
 
 export interface FilterDecision {
     shouldRemove: boolean;
-    reason?: "duration" | "title" | "uploader";
+    reason?: "duration" | "title" | "uploader" | "charging";
     detail?: string;
 }
 
@@ -150,6 +298,14 @@ export function evaluateVideoCard(
     compiled: CompiledCleanerPatterns,
     cfg: Partial<CleanerFilterConfig>
 ): FilterDecision {
+    if (card.isCharging && shouldHideChargingForUploader({ id: card.upId, name: card.upName }, cfg)) {
+        return {
+            shouldRemove: true,
+            reason: "charging",
+            detail: card.upId || card.upName || "charging",
+        };
+    }
+
     if (cfg.cleanerFilterShortVideos !== false) {
         const minSec = Number.isFinite(Number(cfg.cleanerMinVideoDuration))
             ? Math.max(0, Number(cfg.cleanerMinVideoDuration))

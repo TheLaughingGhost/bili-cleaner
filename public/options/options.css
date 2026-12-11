@@ -282,7 +282,7 @@ svg {
 #menubar {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 8px;
 	flex: 0 0 264px;
 	min-width: 248px;
 	max-width: 272px;
@@ -290,7 +290,7 @@ svg {
 	overflow-y: auto;
 	border-radius: 20px;
 	margin: 0;
-	padding: 16px 14px 14px;
+	padding: 14px 13px 12px;
 	z-index: 10;
 	background-color: var(--menu-background);
 	backdrop-filter: blur(26px) saturate(180%);
@@ -302,24 +302,24 @@ svg {
 
 #title {
 	text-align: center;
-	padding: 4px 8px 13px;
+	padding: 2px 8px 10px;
 	border-bottom: 1px solid var(--hairline);
 	display: flex;
 	flex-direction: column;
 	align-items: center;
-	gap: 4px;
+	gap: 3px;
 	text-decoration: none;
 }
 
 #title .profilepic {
-	height: 40px;
-	width: 40px;
-	border-radius: 11px;
+	height: 36px;
+	width: 36px;
+	border-radius: 10px;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 }
 
 #title .title-text {
-	font-size: 17px;
+	font-size: 16.5px;
 	font-weight: 700;
 	color: var(--white);
 	letter-spacing: -0.025em;
@@ -357,7 +357,7 @@ svg {
 #navigation {
 	display: flex;
 	flex-direction: column;
-	gap: 11px;
+	gap: 9px;
 }
 
 .bc-nav-group {
@@ -372,7 +372,7 @@ svg {
 	text-transform: uppercase;
 	letter-spacing: 0.065em;
 	color: var(--muted-ink);
-	padding: 0 10px 3px;
+	padding: 0 10px 2px;
 	text-align: left;
 	user-select: none;
 }
@@ -385,7 +385,7 @@ svg {
 	font-size: 13px;
 	font-weight: 500;
 	letter-spacing: -0.008em;
-	height: 33px;
+	height: 30px;
 	line-height: 1;
 	width: 100%;
 	padding: 0 10px;
@@ -430,7 +430,8 @@ svg {
 }
 
 .tab-heading.selected {
-	background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 100%);
+	background-color: var(--accent);
+	background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 100%);
 	color: #ffffff;
 	font-weight: 600;
 	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 8px -2px rgba(0, 132, 199, 0.45);
