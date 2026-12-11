@@ -1272,3 +1272,8 @@ html[data-bc-dynamic-compact-width="on"] div.bili-dyn-home--member > main {
 html[data-bc-dynamic-hide-trending="on"] div.bili-dyn-home--member > aside section:has(.bili-dyn-search-trendings) {
     display: none;
 }
+
+/* Content Cleaner non-destructive filter hiding (safe for Vue/React SPA updates and live restore) */
+[data-bc-filtered="on"] {
+    display: none !important;
+}

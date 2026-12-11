@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- **Content Cleaner on Space Upload & Modern Video Cards**: Extended video card discovery and metadata extraction in `uiCleaner` to support Bilibili Space upload cards (`div.upload-video-card`, `.bili-cover-card__stat` durations, `.bili-video-card__title`, `.bili-cover-card__tag` badges, and Space owner fallback `.upinfo-detail__top .nickname`), homepage `.feed-card`, and standalone `.bili-video-card` layouts, using non-destructive Vue-safe hiding (`[data-bc-filtered="on"]`) with live pagination re-evaluation and instant toggle restore.
 - **Host Page Font Isolation**: Prevent `applyLanguagePreference` and `localizeHtmlPage` from overwriting `<html lang>` on host websites (such as Bilibili), and scope `popup.css` base font rules to `#sponsorBlockPopupBody` so Bilibili's native typography and CJK font shaping are never impacted.
 - **Zero-Flash Light Theme Startup**: Eliminate the dark-mode flash when opening Options, Popup, Welcome, or Contributions in Light mode by applying the saved theme synchronously in `<head>` (`theme-init.js`), mirroring theme mode into same-origin `localStorage`, adding CSS `prefers-color-scheme: light` fallbacks, and dynamically updating `MessageNotice` theme on switch.
 
