@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
     compileAllCleanerPatterns,
     evaluateVideoCard,
+    extractDurationFromCandidates,
     findMatchingPattern,
     formatDurationLabel,
     parseDurationSeconds,
@@ -17,6 +18,34 @@ test("parseDurationSeconds handles MM:SS, HH:MM:SS, and rejects non-durations", 
     assert.equal(parseDurationSeconds("LIVE"), null);
     assert.equal(parseDurationSeconds(""), null);
     assert.equal(parseDurationSeconds(null), null);
+});
+
+test("extractDurationFromCandidates picks the duration stat from multi-stat cover cards", () => {
+    assert.equal(extractDurationFromCandidates(["1.6w", "26", "23:42"]), "23:42");
+    assert.equal(extractDurationFromCandidates(["120", "00:18"]), "00:18");
+    assert.equal(extractDurationFromCandidates(["1.2k", "LIVE", ""]), null);
+});
+
+test("evaluateVideoCard also matches card badge tagsText against common and video rules", () => {
+    const compiled = compileAllCleanerPatterns({
+        cleanerCustomCommonPatterns: ["ChargeExclusive"],
+        cleanerCustomVideoPatterns: ["CookingShow"],
+    });
+
+    const tagHit = evaluateVideoCard(
+        { durationStr: "23:42", title: "Normal Vlog", tagsText: "ChargeExclusive", upName: "ChefChannel" },
+        compiled,
+        { cleanerFilterShortVideos: true, cleanerMinVideoDuration: 30, cleanerFilterVideoTitles: true }
+    );
+    assert.equal(tagHit.shouldRemove, true);
+    assert.equal(tagHit.reason, "title");
+
+    const titleOff = evaluateVideoCard(
+        { durationStr: "23:42", title: "Normal Vlog", tagsText: "ChargeExclusive", upName: "ChefChannel" },
+        compiled,
+        { cleanerFilterShortVideos: true, cleanerMinVideoDuration: 30, cleanerFilterVideoTitles: false }
+    );
+    assert.equal(titleOff.shouldRemove, false);
 });
 
 test("compileAllCleanerPatterns compiles user custom rules safely with empty defaults", () => {

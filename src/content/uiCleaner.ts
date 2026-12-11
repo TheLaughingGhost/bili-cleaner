@@ -3,30 +3,23 @@ import {
     CompiledCleanerPatterns,
     compileAllCleanerPatterns,
     evaluateVideoCard,
+    extractDurationFromCandidates,
     findMatchingPattern,
 } from "./cleanerCore";
 
-interface VideoCardQuery {
-    video: string;
-    duration: string;
-    title: string;
-    up: string;
-}
+const FILTERED_ATTR = "data-bc-filtered";
+const FILTERED_KIND_ATTR = "data-bc-filtered-kind";
 
-const VIDEO_QUERY_GROUPS: readonly VideoCardQuery[] = [
-    {
-        video: "div.video-page-card-small",
-        duration: "span.duration",
-        title: "p.title",
-        up: "span.name",
-    },
-    {
-        video: "div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40",
-        duration: "span.duration",
-        title: ".bili-video-card__info--tit",
-        up: "span.bili-video-card__info--author",
-    },
-];
+const OUTER_VIDEO_CARD_SELECTOR =
+    "div.upload-video-card, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
+const STANDALONE_VIDEO_CARD_SELECTOR = "div.bili-video-card, div.video-card";
+
+const DIRECT_DURATION_SELECTOR = "span.duration, .bili-video-card__stats__duration, span.length, .duration";
+const COVER_STAT_SELECTOR = ".bili-cover-card__stat";
+const TITLE_SELECTOR = ".bili-video-card__title, .bili-video-card__info--tit, p.title, a.title, .title";
+const TAG_SELECTOR = ".bili-cover-card__tag, .bili-video-card__info--icon-text, .charge-tag";
+const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
+const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, #h-name";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -86,9 +79,9 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
 ]);
 
 let compiledPatterns: CompiledCleanerPatterns = compileAllCleanerPatterns({});
-let processedStatuses = new WeakSet<Element>();
-let processedVideos = new WeakSet<Element>();
-let processedComments = new WeakSet<Element>();
+let processedStatusFingerprints = new WeakMap<Element, string>();
+let processedVideoFingerprints = new WeakMap<Element, string>();
+let processedCommentFingerprints = new WeakMap<Element, string>();
 const observedShadowRoots = new WeakSet<ShadowRoot>();
 
 let rootObserver: MutationObserver | null = null;
@@ -112,9 +105,55 @@ function debugLog(message: string, details: Record<string, unknown>): void {
 }
 
 function resetMemoizedNodes(): void {
-    processedStatuses = new WeakSet<Element>();
-    processedVideos = new WeakSet<Element>();
-    processedComments = new WeakSet<Element>();
+    processedStatusFingerprints = new WeakMap<Element, string>();
+    processedVideoFingerprints = new WeakMap<Element, string>();
+    processedCommentFingerprints = new WeakMap<Element, string>();
+}
+
+function setElementFiltered(el: Element, hidden: boolean, kind: "video" | "status" | "comment", shadowHost = false): void {
+    if (hidden) {
+        if (el.getAttribute(FILTERED_ATTR) !== "on") {
+            el.setAttribute(FILTERED_ATTR, "on");
+            el.setAttribute(FILTERED_KIND_ATTR, kind);
+        }
+        if (shadowHost && el instanceof HTMLElement) {
+            el.hidden = true;
+            el.style.setProperty("display", "none", "important");
+        }
+    } else if (el.hasAttribute(FILTERED_ATTR)) {
+        el.removeAttribute(FILTERED_ATTR);
+        el.removeAttribute(FILTERED_KIND_ATTR);
+        if (shadowHost && el instanceof HTMLElement) {
+            el.hidden = false;
+            el.style.removeProperty("display");
+        }
+    }
+}
+
+function clearFilteredKind(kind: "video" | "status" | "comment"): void {
+    if (kind === "comment") {
+        const containers = document.getElementsByTagName("bili-comments");
+        for (let i = 0; i < containers.length; i++) {
+            const root = containers[i].shadowRoot;
+            if (!root) continue;
+            const marked = root.querySelectorAll(`[${FILTERED_ATTR}="on"]`);
+            for (let j = 0; j < marked.length; j++) {
+                setElementFiltered(marked[j], false, "comment", true);
+            }
+        }
+        return;
+    }
+
+    const marked = document.querySelectorAll(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="${kind}"]`);
+    for (let i = 0; i < marked.length; i++) {
+        setElementFiltered(marked[i], false, kind, false);
+    }
+}
+
+function clearAllFilteredElements(): void {
+    clearFilteredKind("video");
+    clearFilteredKind("status");
+    clearFilteredKind("comment");
 }
 
 function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
@@ -125,7 +164,10 @@ function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
 }
 
 function removeComments(): void {
-    if (Config.config?.cleanerFilterComments === false) return;
+    if (Config.config?.cleanerFilterComments === false) {
+        clearFilteredKind("comment");
+        return;
+    }
     const containers = document.getElementsByTagName("bili-comments");
     for (let i = 0; i < containers.length; i++) {
         const containerRoot = containers[i].shadowRoot;
@@ -135,8 +177,6 @@ function removeComments(): void {
         const threads = containerRoot.querySelectorAll("bili-comment-thread-renderer");
         for (let t = 0; t < threads.length; t++) {
             const thread = threads[t];
-            if (processedComments.has(thread)) continue;
-
             const threadRoot = thread.shadowRoot;
             if (!threadRoot) continue;
             observeShadowRoot(threadRoot);
@@ -144,49 +184,146 @@ function removeComments(): void {
             const renderers = threadRoot.querySelectorAll("bili-comment-renderer");
             if (renderers.length === 0) continue;
 
-            let removed = false;
-            let inspectedAnyContent = false;
-            for (let r = 0; r < renderers.length && !removed; r++) {
+            const texts: string[] = [];
+            for (let r = 0; r < renderers.length; r++) {
                 const renderRoot = renderers[r].shadowRoot;
                 if (!renderRoot) continue;
                 const richTexts = renderRoot.querySelectorAll("bili-rich-text");
-                for (let k = 0; k < richTexts.length && !removed; k++) {
+                for (let k = 0; k < richTexts.length; k++) {
                     const contentEl = richTexts[k].shadowRoot?.getElementById("contents");
                     const text = contentEl?.textContent?.trim() ?? "";
-                    if (!text) continue;
-                    inspectedAnyContent = true;
-                    const hit = findMatchingPattern(text, compiledPatterns.comment);
-                    if (hit) {
-                        debugLog("removed comment", { pattern: hit.source, text });
-                        thread.remove();
-                        removed = true;
-                    }
+                    if (text) texts.push(text);
                 }
             }
 
-            if (inspectedAnyContent && !removed) {
-                processedComments.add(thread);
+            if (texts.length === 0) continue;
+            const fingerprint = texts.join("\0");
+            if (processedCommentFingerprints.get(thread) === fingerprint) continue;
+            processedCommentFingerprints.set(thread, fingerprint);
+
+            let matched: RegExp | null = null;
+            for (let j = 0; j < texts.length; j++) {
+                const hit = findMatchingPattern(texts[j], compiledPatterns.comment);
+                if (hit) {
+                    matched = hit;
+                    break;
+                }
+            }
+
+            if (matched) {
+                debugLog("filtered comment", { pattern: matched.source, text: texts[0] });
+                setElementFiltered(thread, true, "comment", true);
+            } else {
+                setElementFiltered(thread, false, "comment", true);
             }
         }
     }
 }
 
 function removeStatuses(): void {
-    if (Config.config?.cleanerFilterStatuses === false) return;
+    if (Config.config?.cleanerFilterStatuses === false) {
+        clearFilteredKind("status");
+        return;
+    }
     const statuses = document.querySelectorAll("div.bili-dyn-list__item");
     for (let i = 0; i < statuses.length; i++) {
         const status = statuses[i];
-        if (processedStatuses.has(status)) continue;
-
         const text = status.textContent ?? "";
-        const hit = findMatchingPattern(text, compiledPatterns.status);
+        const trimmed = text.trim();
+        if (!trimmed) continue;
+
+        if (processedStatusFingerprints.get(status) === trimmed) continue;
+        processedStatusFingerprints.set(status, trimmed);
+
+        const hit = findMatchingPattern(trimmed, compiledPatterns.status);
         if (hit) {
-            debugLog("removed status", { pattern: hit.source });
-            status.remove();
-        } else if (text.trim().length > 0) {
-            processedStatuses.add(status);
+            debugLog("filtered status", { pattern: hit.source });
+            setElementFiltered(status, true, "status");
+        } else {
+            setElementFiltered(status, false, "status");
         }
     }
+}
+
+function collectVideoCards(): Element[] {
+    const seen = new Set<Element>();
+    const cards: Element[] = [];
+
+    const outerMatches = document.querySelectorAll(OUTER_VIDEO_CARD_SELECTOR);
+    for (let i = 0; i < outerMatches.length; i++) {
+        const el = outerMatches[i];
+        if (!seen.has(el)) {
+            seen.add(el);
+            cards.push(el);
+        }
+    }
+
+    const standaloneMatches = document.querySelectorAll(STANDALONE_VIDEO_CARD_SELECTOR);
+    for (let i = 0; i < standaloneMatches.length; i++) {
+        const el = standaloneMatches[i];
+        if (seen.has(el)) continue;
+        if (el.closest(OUTER_VIDEO_CARD_SELECTOR)) continue;
+        seen.add(el);
+        cards.push(el);
+    }
+
+    return cards;
+}
+
+function extractCardDuration(card: Element): string | null {
+    const directCandidates: Array<string | null | undefined> = [];
+    const directNodes = card.querySelectorAll(DIRECT_DURATION_SELECTOR);
+    for (let i = 0; i < directNodes.length; i++) {
+        directCandidates.push(directNodes[i].textContent);
+    }
+    const directMatch = extractDurationFromCandidates(directCandidates);
+    if (directMatch) return directMatch;
+
+    const statNodes = card.querySelectorAll(COVER_STAT_SELECTOR);
+    if (statNodes.length === 0) return null;
+    const statCandidates: Array<string | null | undefined> = [];
+    for (let i = 0; i < statNodes.length; i++) {
+        statCandidates.push(statNodes[i].textContent);
+    }
+    return extractDurationFromCandidates(statCandidates);
+}
+
+function extractCardTitle(card: Element): string | null {
+    const titleEl = card.querySelector(TITLE_SELECTOR);
+    if (!titleEl) return null;
+    const attrTitle = titleEl.getAttribute("title")?.trim();
+    if (attrTitle) return attrTitle;
+    const nestedTitle = titleEl.querySelector("a[title]")?.getAttribute("title")?.trim();
+    if (nestedTitle) return nestedTitle;
+    const text = titleEl.textContent?.trim();
+    return text || null;
+}
+
+function extractCardTags(card: Element): string | null {
+    const tagNodes = card.querySelectorAll(TAG_SELECTOR);
+    if (tagNodes.length === 0) return null;
+    const tags: string[] = [];
+    for (let i = 0; i < tagNodes.length; i++) {
+        const text = tagNodes[i].textContent?.trim();
+        if (text) tags.push(text);
+    }
+    return tags.length > 0 ? tags.join(" ") : null;
+}
+
+function getSpaceOwnerName(): string | null {
+    if (typeof window === "undefined" || window.location?.hostname !== "space.bilibili.com") {
+        return null;
+    }
+    const ownerEl = document.querySelector(SPACE_OWNER_SELECTOR);
+    const name = ownerEl?.textContent?.trim();
+    return name || null;
+}
+
+function extractCardUploader(card: Element, spaceOwnerName: string | null): string | null {
+    const upEl = card.querySelector(UPLOADER_SELECTOR);
+    const cardUp = upEl?.textContent?.trim();
+    if (cardUp) return cardUp;
+    return spaceOwnerName;
 }
 
 function removeVideos(): void {
@@ -197,29 +334,32 @@ function removeVideos(): void {
             cfg.cleanerFilterVideoTitles === false &&
             cfg.cleanerFilterUploaders === false)
     ) {
+        clearFilteredKind("video");
         return;
     }
 
-    for (let g = 0; g < VIDEO_QUERY_GROUPS.length; g++) {
-        const query = VIDEO_QUERY_GROUPS[g];
-        const cards = document.querySelectorAll(query.video);
-        for (let i = 0; i < cards.length; i++) {
-            const card = cards[i];
-            if (processedVideos.has(card)) continue;
+    const spaceOwnerName = getSpaceOwnerName();
+    const cards = collectVideoCards();
 
-            const durationStr = card.querySelector(query.duration)?.textContent;
-            const title = card.querySelector(query.title)?.textContent;
-            const upName = card.querySelector(query.up)?.textContent;
+    for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        const durationStr = extractCardDuration(card);
+        const title = extractCardTitle(card);
+        const tagsText = extractCardTags(card);
+        const upName = extractCardUploader(card, spaceOwnerName);
 
-            if (!durationStr && !title && !upName) continue;
+        if (!durationStr && !title && !tagsText && !upName) continue;
 
-            const decision = evaluateVideoCard({ durationStr, title, upName }, compiledPatterns, cfg);
-            if (decision.shouldRemove) {
-                debugLog(`removed video (${decision.reason})`, { detail: decision.detail, title });
-                card.remove();
-            } else {
-                processedVideos.add(card);
-            }
+        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upName ?? ""}`;
+        if (processedVideoFingerprints.get(card) === fingerprint) continue;
+        processedVideoFingerprints.set(card, fingerprint);
+
+        const decision = evaluateVideoCard({ durationStr, title, tagsText, upName }, compiledPatterns, cfg);
+        if (decision.shouldRemove) {
+            debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title, tagsText });
+            setElementFiltered(card, true, "video");
+        } else {
+            setElementFiltered(card, false, "video");
         }
     }
 }
@@ -341,6 +481,12 @@ function setupFrameStepper(): void {
     });
 }
 
+function isPlayerInternalMutation(record: MutationRecord): boolean {
+    const target = record.target;
+    const el = target instanceof Element ? target : target.parentElement;
+    return Boolean(el?.closest("#bilibili-player, .bpx-player-container"));
+}
+
 export function applyUiCleanerState(): void {
     syncCssAttributes();
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
@@ -349,8 +495,18 @@ export function applyUiCleanerState(): void {
     if (hasAnyDomFilterEnabled()) {
         runCleanerPass();
         if (!rootObserver && document.documentElement) {
-            rootObserver = new MutationObserver(() => scheduleCleanerPass());
-            rootObserver.observe(document.documentElement, { childList: true, subtree: true });
+            rootObserver = new MutationObserver((records) => {
+                if (records.some((r) => !isPlayerInternalMutation(r))) {
+                    scheduleCleanerPass();
+                }
+            });
+            rootObserver.observe(document.documentElement, {
+                childList: true,
+                subtree: true,
+                characterData: true,
+                attributes: true,
+                attributeFilter: ["title", "href"],
+            });
         }
         // Lightweight fallback solely for lazily hydrated deep Shadow DOM comment trees
         if (fallbackInterval === null) {
@@ -361,6 +517,7 @@ export function applyUiCleanerState(): void {
             }, 2500);
         }
     } else {
+        clearAllFilteredElements();
         if (rootObserver) {
             rootObserver.disconnect();
             rootObserver = null;

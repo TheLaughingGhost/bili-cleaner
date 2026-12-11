@@ -114,6 +114,16 @@ export function parseDurationSeconds(durationStr: string | null | undefined): nu
     return null;
 }
 
+export function extractDurationFromCandidates(candidates: readonly (string | null | undefined)[]): string | null {
+    for (let i = 0; i < candidates.length; i++) {
+        const candidate = candidates[i]?.trim();
+        if (candidate && parseDurationSeconds(candidate) !== null) {
+            return candidate;
+        }
+    }
+    return null;
+}
+
 export function findMatchingPattern(text: string, patterns: readonly RegExp[]): RegExp | null {
     if (!text) return null;
     for (let i = 0; i < patterns.length; i++) {
@@ -125,6 +135,7 @@ export function findMatchingPattern(text: string, patterns: readonly RegExp[]): 
 export interface VideoCardSnapshot {
     durationStr?: string | null;
     title?: string | null;
+    tagsText?: string | null;
     upName?: string | null;
 }
 
@@ -149,10 +160,18 @@ export function evaluateVideoCard(
         }
     }
 
-    if (cfg.cleanerFilterVideoTitles !== false && card.title) {
-        const hit = findMatchingPattern(card.title.trim(), compiled.video);
-        if (hit) {
-            return { shouldRemove: true, reason: "title", detail: hit.source };
+    if (cfg.cleanerFilterVideoTitles !== false) {
+        if (card.title) {
+            const hit = findMatchingPattern(card.title.trim(), compiled.video);
+            if (hit) {
+                return { shouldRemove: true, reason: "title", detail: hit.source };
+            }
+        }
+        if (card.tagsText) {
+            const hit = findMatchingPattern(card.tagsText.trim(), compiled.video);
+            if (hit) {
+                return { shouldRemove: true, reason: "title", detail: hit.source };
+            }
         }
     }
 
