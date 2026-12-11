@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Inline Creator Space Video Filters**: Replaces the `More Filters` toggle button on creator upload pages (`space.bilibili.com/<uid>/upload/video`) with inline filter pills to the right of sort tabs, separated by a vertical divider.
+- **Per-Creator Charge-Only Video & Selector Filter (Blocklist / Allowlist + Popup Quick Editor)**: Lets users hide charge-only ("powered-only") video cards and the Space charge-only filter pill per creator in either **Blocklist** or **Allowlist** mode, with live list editing in both **Options → Content Filters** and the extension toolbar **Quick Popover** (`ChargingFilterBox`).
+
+### Changed
+- **Page-Scoped UI Cleaner & Dedicated Skipping Tips Tab**: Split `UI Cleaner` settings by Bilibili page (**Main Page**, **Player Page** including player toolbar & popup controls, **Dynamic Page**, and **Creator Space**) and moved on-player **Skipping Tips** (`Skip Notice`) settings into the **Video Cleaner** sidebar group.
+
 ### Fixed
 - **Content Cleaner on Space Upload & Modern Video Cards**: Extended video card discovery and metadata extraction in `uiCleaner` to support Bilibili Space upload cards (`div.upload-video-card`, `.bili-cover-card__stat` durations, `.bili-video-card__title`, `.bili-cover-card__tag` badges, and Space owner fallback `.upinfo-detail__top .nickname`), homepage `.feed-card`, and standalone `.bili-video-card` layouts, using non-destructive Vue-safe hiding (`[data-bc-filtered="on"]`) with live pagination re-evaluation and instant toggle restore.
 - **Host Page Font Isolation**: Prevent `applyLanguagePreference` and `localizeHtmlPage` from overwriting `<html lang>` on host websites (such as Bilibili), and scope `popup.css` base font rules to `#sponsorBlockPopupBody` so Bilibili's native typography and CJK font shaping are never impacted.

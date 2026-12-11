@@ -2264,5 +2264,189 @@
     },
     "optionsPlaybackSectionTitle": {
         "message": "Playback Behavior"
+    },
+    "bcUiGroupSpaceTitle": {
+        "message": "Creator Space"
+    },
+    "bcUiGroupSpaceDesc": {
+        "message": "Streamline filter controls on creator upload pages."
+    },
+    "bcSpaceExpandMoreTitle": {
+        "message": "Inline Space Video Filters"
+    },
+    "bcSpaceExpandMoreDesc": {
+        "message": "Replaces the More Filters button on creator upload pages with inline filter pills separated by a vertical divider."
+    },
+    "bcChargingTitle": {
+        "message": "Filter Charge-Only Videos by Creator"
+    },
+    "bcChargingDesc": {
+        "message": "Hides charge-only (powered-only) videos and the Space filter option per creator using Blocklist or Allowlist mode."
+    },
+    "bcBadgePerCreator": {
+        "message": "Per UP"
+    },
+    "bcChargingShortTitle": {
+        "message": "Charge-Only Filter"
+    },
+    "bcChargingModeLabel": {
+        "message": "Charge-only list mode"
+    },
+    "bcChargingModeBlocklist": {
+        "message": "Blocklist"
+    },
+    "bcChargingModeAllowlist": {
+        "message": "Allowlist"
+    },
+    "bcChargingBlocklistCount": {
+        "message": "Blocklist ($COUNT$)",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingAllowlistCount": {
+        "message": "Allowlist ($COUNT$)",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingBlocklistHint": {
+        "message": "Hides charge-only videos and filter selector only for creators listed below."
+    },
+    "bcChargingAllowlistHint": {
+        "message": "Hides charge-only videos and filter selector for all creators except those listed below."
+    },
+    "bcChargingBlocklistEmpty": {
+        "message": "No UPs added yet. You can also toggle any UP from the extension popup."
+    },
+    "bcChargingAllowlistEmpty": {
+        "message": "All UPs' charge-only videos are hidden."
+    },
+    "bcChargingAddPlaceholder": {
+        "message": "UID, Space URL, or UP name"
+    },
+    "bcChargingErrEmpty": {
+        "message": "Enter a creator UID, Space URL, or name."
+    },
+    "bcChargingErrDuplicate": {
+        "message": "This creator is already in the list."
+    },
+    "bcChargingToastAdded": {
+        "message": "Added $NAME$",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingToastRemoved": {
+        "message": "Removed $NAME$",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingToastCleared": {
+        "message": "Cleared charge-only creator list"
+    },
+    "bcChargingToastMode": {
+        "message": "Charge-only mode: $MODE$",
+        "placeholders": {
+            "mode": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcPopupChargingAddBlock": {
+        "message": "Hide charge-only"
+    },
+    "bcPopupChargingRemoveBlock": {
+        "message": "Remove from blocklist"
+    },
+    "bcPopupChargingAddAllow": {
+        "message": "Allow charge-only"
+    },
+    "bcPopupChargingRemoveAllow": {
+        "message": "Remove from allowlist"
+    },
+    "bcAdd": {
+        "message": "Add"
+    },
+    "bcClearAll": {
+        "message": "Clear All"
+    },
+    "bcManageRules": {
+        "message": "Settings"
+    },
+    "remove": {
+        "message": "Remove"
+    },
+    "bcPopupChargingBlocklistEmpty": {
+        "message": "No UPs added yet."
+    },
+    "bcPopupChargingOff": {
+        "message": "Charge-only filter is paused."
+    },
+    "optionsItemUiMain": {
+        "message": "Main Page"
+    },
+    "optionsItemUiPlayer": {
+        "message": "Player Page"
+    },
+    "optionsItemUiDynamic": {
+        "message": "Dynamic Page"
+    },
+    "optionsItemUiSpace": {
+        "message": "Creator Space"
+    },
+    "optionsItemSkippingTips": {
+        "message": "Skipping Tips"
+    },
+    "optionsSubtitleSkippingTips": {
+        "message": "Control on-player skip notifications, display duration, and pre-skip countdown alerts."
+    },
+    "bcUiGroupHomeAdsTitle": {
+        "message": "Homepage Feed Ad & Promo Cards"
+    },
+    "bcUiGroupHomeAdsDesc": {
+        "message": "Individually hide sponsored, paid course, and promotional cards in homepage feeds."
+    },
+    "bcUiGroupPlayerElementsTitle": {
+        "message": "Watch Page Sidebar & Banners"
+    },
+    "bcUiGroupPlayerElementsDesc": {
+        "message": "Individually hide sidebar ad cards, promotional banners, and clutter blocks on video watch pages."
+    },
+    "bcPlayerControlsGroupDesc": {
+        "message": "Control extension buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup header."
+    },
+    "bcCleanPopupDesc": {
+        "message": "Hides top header controls inside the extension popup for a more compact layout."
+    },
+    "bcSubtitleUiMain": {
+        "message": "Clean up top navigation bar icons, search placeholders, and sponsored cards on the Bilibili homepage."
+    },
+    "bcSubtitleUiPlayer": {
+        "message": "Hide watch-page sidebar promotions and banners, and customize player toolbar buttons and popup controls."
+    },
+    "bcSubtitleUiDynamic": {
+        "message": "Streamline your dynamic feed width and hide the trending search sidebar."
+    },
+    "bcSubtitleUiSpace": {
+        "message": "Expand upload filter pills inline on creator pages for faster video browsing."
+    },
+    "bcSubtitleFilters": {
+        "message": "Automatically filter charge-only videos per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
+    },
+    "bcSubtitlePatterns": {
+        "message": "Add keywords or regular expressions for comments, dynamic posts, video titles, and uploaders, and test them live."
+    },
+    "bcSubtitleFrameStepping": {
+        "message": "Step backward or forward one video frame at a time with precision keyboard controls."
     }
 }

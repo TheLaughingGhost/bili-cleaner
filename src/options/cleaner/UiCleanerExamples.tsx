@@ -18,7 +18,8 @@ export type UiCleanerExampleKey =
     | "cleanerHideVideoNote"
     | "cleanerHideVideoPortButton"
     | "cleanerDynamicCompactWidth"
-    | "cleanerDynamicHideTrending";
+    | "cleanerDynamicHideTrending"
+    | "cleanerSpaceExpandMoreFilter";
 
 interface UiCleanerExampleProps {
     settingKey: UiCleanerExampleKey;
@@ -417,6 +418,37 @@ function renderDiagram(settingKey: UiCleanerExampleKey): JSX.Element {
                         <rect x="172" y="52" width="44" height="4" rx="2" className="bc-ex-bar" opacity="0.7" />
                         <rect x="172" y="61" width="32" height="4" rx="2" className="bc-ex-bar" opacity="0.55" />
                     </g>
+                </>
+            );
+
+        case "cleanerSpaceExpandMoreFilter":
+            return (
+                <>
+                    <rect x="6" y="6" width="228" height="74" rx="7" className="bc-ex-page" />
+                    {/* Sort pills on the left */}
+                    <rect x="14" y="15" width="32" height="12" rx="4" className="bc-ex-brand" />
+                    <rect x="50" y="15" width="30" height="12" rx="4" className="bc-ex-muted" />
+                    <rect x="84" y="15" width="30" height="12" rx="4" className="bc-ex-muted" />
+                    {/* Highlighted vertical divider + expanded inline filter options */}
+                    <line
+                        x1="122"
+                        y1="16"
+                        x2="122"
+                        y2="26"
+                        stroke="currentColor"
+                        strokeWidth="1.6"
+                        strokeLinecap="round"
+                        className="bc-ex-layout-accent"
+                    />
+                    <rect x="128" y="12" width="76" height="18" rx="5" className="bc-ex-layout-box" />
+                    <rect x="132" y="16" width="28" height="10" rx="3" className="bc-ex-muted" />
+                    <rect x="164" y="16" width="36" height="10" rx="3" className="bc-ex-muted" opacity="0.85" />
+                    {/* Grid/list switcher icon on far right */}
+                    <rect x="214" y="15" width="12" height="12" rx="3" className="bc-ex-skeleton" />
+                    {/* Video grid below */}
+                    <rect x="14" y="36" width="64" height="36" rx="4" className="bc-ex-skeleton" />
+                    <rect x="88" y="36" width="64" height="36" rx="4" className="bc-ex-skeleton" />
+                    <rect x="162" y="36" width="64" height="36" rx="4" className="bc-ex-skeleton" />
                 </>
             );
     }

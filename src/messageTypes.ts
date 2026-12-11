@@ -16,6 +16,7 @@ interface DefaultMessage {
     | "getVideoID"
     | "getChannelID"
     | "getChannelInfo"
+    | "getPageUploaderInfo"
     | "isChannelWhitelisted"
     | "submitTimes"
     | "refreshSegments"
@@ -114,6 +115,12 @@ export interface GetChannelInfoResponse {
     channelName: string;
 }
 
+export interface GetPageUploaderInfoResponse {
+    channelID: string;
+    channelName: string;
+    isSpacePage: boolean;
+}
+
 export interface SponsorStartResponse {
     creatingSegment: boolean;
 }
@@ -157,6 +164,7 @@ export type MessageResponse =
     | GetVideoIdResponse
     | GetChannelIDResponse
     | GetChannelInfoResponse
+    | GetPageUploaderInfoResponse
     | SponsorStartResponse
     | IsChannelWhitelistedResponse
     | Record<string, never> // empty object response {}

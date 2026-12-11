@@ -13,6 +13,7 @@ import {
     resolveEffectiveTheme,
     subscribeSystemTheme,
 } from "../utils/theme";
+import ChargingFilterBox, { ChargingFilterBoxHandle } from "./ChargingFilterBox";
 import ControlMenu from "./ControlMenu";
 import PopupFooter from "./PopupFooter";
 import { MessageHandler } from "./PopupMessageHandler";
@@ -24,6 +25,7 @@ function app() {
     const videoInfoRef = React.createRef<VideoInfo>();
     const controlMenuRef = React.createRef<ControlMenu>();
     const submitBoxRef = React.createRef<SubmitBox>();
+    const chargingFilterRef = React.createRef<ChargingFilterBoxHandle>();
 
     const [messageApi, messageContextHolder] = message.useMessage();
     const [effectiveTheme, setEffectiveTheme] = React.useState<EffectiveTheme>(() => {
@@ -105,6 +107,10 @@ function app() {
     // For loading video info from the page
     let loadRetryCount = 0;
     function onTabs(tabs, updating: boolean): void {
+        if (!tabs?.[0]?.id) {
+            displayNoVideo();
+            return;
+        }
         messageHandler.sendMessage(tabs[0].id, { message: "getVideoID" }, function (result) {
             if (result !== undefined && result.videoID) {
                 setCurrentVideoID(result.videoID);
@@ -223,6 +229,10 @@ function app() {
                 currentWindow: true,
             },
             (tabs) => {
+                if (!tabs?.[0]?.id) {
+                    callback?.(undefined);
+                    return;
+                }
                 messageHandler.sendMessage(tabs[0].id, data, callback);
             }
         );
@@ -256,11 +266,13 @@ function app() {
                 break;
             case "infoUpdated":
                 infoFound(msg);
+                chargingFilterRef.current?.refreshUploader();
                 break;
             case "videoChanged":
                 setCurrentVideoID(msg.videoID);
                 updateUnsubmittedSegments();
                 controlMenuRef.current.setState({ hasWhiteListed: msg.whitelisted });
+                chargingFilterRef.current?.refreshUploader();
 
                 // Clear segments list & start loading animation
                 // We'll get a ping once they're loaded
@@ -316,6 +328,12 @@ function app() {
                     openOptionsAt={openOptionsAt}
                     sendTabMessage={sendTabMessage}
                     sendTabMessageAsync={sendTabMessageAsync}
+                />
+
+                <ChargingFilterBox
+                    ref={chargingFilterRef}
+                    sendTabMessage={sendTabMessage}
+                    openOptionsAt={openOptionsAt}
                 />
 
                 {/* <!-- Submit box --> */}

@@ -206,3 +206,12 @@ export function persistLanguagePreference(pref: LanguagePreference): Promise<voi
         chrome.storage.sync.set({ language: pref }, () => resolve());
     });
 }
+
+export function translate(key: string, fallback: string, subs?: string | string[]): string {
+    try {
+        const msg = typeof chrome !== "undefined" ? chrome.i18n?.getMessage(key, subs) : "";
+        return msg || fallback;
+    } catch {
+        return fallback;
+    }
+}

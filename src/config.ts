@@ -72,6 +72,10 @@ interface SBConfig {
     cleanerHideVideoPortButton: boolean;
     cleanerDynamicCompactWidth: boolean;
     cleanerDynamicHideTrending: boolean;
+    cleanerSpaceExpandMoreFilter: boolean;
+    cleanerHideChargingVideos: boolean;
+    cleanerChargingListMode: "blocklist" | "allowlist";
+    cleanerChargingUpList: Array<{ id: string; name: string }>;
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -492,6 +496,10 @@ const syncDefaults = {
     cleanerHideVideoPortButton: true,
     cleanerDynamicCompactWidth: true,
     cleanerDynamicHideTrending: true,
+    cleanerSpaceExpandMoreFilter: true,
+    cleanerHideChargingVideos: true,
+    cleanerChargingListMode: "blocklist" as "blocklist" | "allowlist",
+    cleanerChargingUpList: [] as Array<{ id: string; name: string }>,
     cleanerFilterComments: true,
     cleanerFilterStatuses: true,
     cleanerFilterShortVideos: true,

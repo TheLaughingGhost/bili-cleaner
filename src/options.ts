@@ -51,12 +51,20 @@ import {
 } from "./utils/theme";
 
 let embed = false;
+let reloadingForLanguageChange = false;
 let cleanerPreferencesHandle: CleanerPreferencesHandle | null = null;
 
 const TAB_HASH_ALIASES: Record<string, string> = {
     "skip-rules": "behavior",
     "video-cleaner": "behavior",
-    cleaner: "ui-cleaner",
+    "skip-tips": "skip-notices",
+    "skip-notice": "skip-notices",
+    "skipping-tips": "skip-notices",
+    cleaner: "ui-main",
+    "ui-cleaner": "ui-main",
+    ui: "ui-main",
+    interface: "ui-player",
+    "player-overlay": "ui-player",
     "content-cleaner": "content-filters",
     "block-patterns": "blocking-rules",
     "channel-whitelist": "whitelist",
@@ -66,7 +74,15 @@ const TAB_HASH_ALIASES: Record<string, string> = {
 };
 
 function isCleanerTabId(value: string | null | undefined): value is CleanerTabId {
-    return value === "ui" || value === "filters" || value === "patterns" || value === "player";
+    return (
+        value === "ui-main" ||
+        value === "ui-player" ||
+        value === "ui-dynamic" ||
+        value === "ui-space" ||
+        value === "filters" ||
+        value === "patterns" ||
+        value === "player"
+    );
 }
 
 function resolveSidebarTabElement(rawHash: string): HTMLElement | null {
@@ -78,7 +94,7 @@ function resolveSidebarTabElement(rawHash: string): HTMLElement | null {
         const byFor = document.querySelector<HTMLElement>(`.tab-heading[data-for='${CSS.escape(mapped)}']`);
         if (byFor) return byFor;
     }
-    return document.querySelector<HTMLElement>(".tab-heading[data-tab-id='ui-cleaner']") ??
+    return document.querySelector<HTMLElement>(".tab-heading[data-tab-id='ui-main']") ??
         document.querySelector<HTMLElement>(".tab-heading");
 }
 
@@ -133,6 +149,7 @@ async function init() {
         languageSelect.addEventListener("change", async () => {
             const next = languageSelect.value;
             if (!isValidLanguagePreference(next)) return;
+            reloadingForLanguageChange = true;
             Config.config.language = next;
             await persistLanguagePreference(next);
             await applyLanguagePreference(next);
@@ -243,7 +260,7 @@ async function init() {
 
     // Mount Bili-Cleaner Preferences & activate initial grouped sidebar view
     const initialCleanerTabAttr = initialMenuItem?.getAttribute("data-cleaner-tab");
-    const initialCleanerTab: CleanerTabId = isCleanerTabId(initialCleanerTabAttr) ? initialCleanerTabAttr : "ui";
+    const initialCleanerTab: CleanerTabId = isCleanerTabId(initialCleanerTabAttr) ? initialCleanerTabAttr : "ui-main";
     cleanerPreferencesHandle = mountCleanerPreferences(
         document.getElementById("bili-cleaner-root"),
         initialCleanerTab,
@@ -259,6 +276,20 @@ async function init() {
     );
     const initialPanelId = initialMenuItem?.getAttribute("data-for") || "cleaner";
     document.getElementById(initialPanelId)?.classList.remove("hidden");
+
+    const tabElements = Array.from(document.querySelectorAll<HTMLElement>(".tab-heading"));
+    for (const tabEl of tabElements) {
+        tabEl.addEventListener("click", () => activateSidebarTab(tabEl, true));
+    }
+
+    if (!embed) {
+        window.addEventListener("hashchange", () => {
+            const matched = resolveSidebarTabElement(location.hash);
+            if (matched) {
+                activateSidebarTab(matched, false);
+            }
+        });
+    }
 
     // Set all of the option controls to the current config
     const optionsElements = optionsContainer.querySelectorAll("*");
@@ -444,20 +475,6 @@ async function init() {
         }
     }
 
-    const tabElements = Array.from(document.querySelectorAll<HTMLElement>(".tab-heading"));
-    for (const tabEl of tabElements) {
-        tabEl.addEventListener("click", () => activateSidebarTab(tabEl, true));
-    }
-
-    if (!embed) {
-        window.addEventListener("hashchange", () => {
-            const matched = resolveSidebarTabElement(location.hash);
-            if (matched) {
-                activateSidebarTab(matched, false);
-            }
-        });
-    }
-
     window.addEventListener("scroll", () => createStickyHeader());
 
     optionsContainer.classList.add("animated");
@@ -519,7 +536,9 @@ async function updateDependentOptions(container: Element, key: string): Promise<
  */
 function optionsConfigUpdateListener(changes: StorageChangesObject) {
     if ("language" in changes) {
-        window.location.reload();
+        if (!reloadingForLanguageChange) {
+            window.location.reload();
+        }
         return;
     }
 

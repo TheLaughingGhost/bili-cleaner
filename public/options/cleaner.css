@@ -182,9 +182,9 @@
 .bc-sidebar-controls {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 7px;
 	margin-top: auto;
-	padding-top: 12px;
+	padding-top: 10px;
 	border-top: 1px solid var(--hairline);
 }
 
@@ -994,6 +994,23 @@
 	color: var(--description);
 }
 
+.bc-ui-group .bc-card {
+	border-radius: 14px;
+	background: var(--surface-recessed);
+	border-color: var(--hairline);
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+	box-shadow: none;
+}
+
+.bc-card > .bc-player-icons-block {
+	margin: 0 20px 16px;
+}
+
+.bc-ui-group .bc-card > .bc-player-icons-block {
+	background: var(--surface-solid);
+}
+
 /* Interactive Miniature UI Cleaner Visual Preview Frame */
 .bc-ui-example {
 	width: 100%;
@@ -1186,6 +1203,104 @@
 	opacity: 0.42;
 }
 
+/* Charge-Only UP Blocklist / Allowlist control */
+.bc-charging-control {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.bc-charging-top {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 10px 14px;
+}
+
+.bc-charging-mode-group {
+	display: inline-flex;
+	padding: 3px;
+	border-radius: 10px;
+	background: var(--surface);
+	border: 1px solid var(--border-color);
+	gap: 3px;
+}
+
+.bc-charging-mode-hint {
+	font-size: 12px;
+	line-height: 1.45;
+	color: var(--description);
+	flex: 1;
+	min-width: 220px;
+}
+
+.bc-charging-form {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.bc-charging-form .bc-text-input {
+	flex: 1;
+	min-width: 0;
+}
+
+.bc-charging-empty {
+	font-size: 12px;
+	color: var(--description);
+	padding: 4px 2px;
+}
+
+.bc-charging-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 7px;
+}
+
+.bc-charging-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	padding: 4px 8px 4px 10px;
+	border-radius: 999px;
+	border: 1px solid var(--border-color);
+	background: var(--surface);
+	font-size: 12.5px;
+	color: var(--white);
+}
+
+.bc-charging-chip-link {
+	color: var(--white);
+	text-decoration: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.bc-charging-chip-link:hover {
+	color: var(--accent);
+}
+
+.bc-charging-chip-uid {
+	font-size: 11px;
+	color: var(--description);
+	font-variant-numeric: tabular-nums;
+}
+
+.bc-charging-chip-remove {
+	border: 0;
+	background: transparent;
+	color: var(--description);
+	font-size: 14px;
+	line-height: 1;
+	padding: 0 2px;
+	cursor: pointer;
+}
+
+.bc-charging-chip-remove:hover {
+	color: var(--server-node-unavailable);
+}
+
 /* Focus rings */
 .bc-subtab:focus-visible,
 .bc-chip-btn:focus-visible,
@@ -1193,14 +1308,18 @@
 .bc-reset-btn:focus-visible,
 .bc-ghost-btn:focus-visible,
 .bc-add-btn:focus-visible,
-.bc-filter-rules-link:focus-visible {
+.bc-filter-rules-link:focus-visible,
+.bc-charging-chip-link:focus-visible,
+.bc-charging-chip-remove:focus-visible {
 	outline: 2px solid var(--accent);
 	outline-offset: 2px;
 }
 
 @media (max-width: 720px) {
-	.bc-pattern-form {
+	.bc-pattern-form,
+	.bc-charging-form {
 		flex-direction: column;
+		align-items: stretch;
 	}
 
 	.bc-header-actions {
