@@ -1,4 +1,4 @@
-import * as shippedSponsorRegexFile from "../../ota/sponsorRegex.json";
+import shippedSponsorRegexFile from "../../ota/sponsorRegex.json";
 import Config from "../config";
 import { DynamicSponsorRegexRule, formatSponsorRuleDate } from "../utils/sponsorRegex";
 export { Rule, RulesConfig, isRulesConfig } from "./sponsorRegexConfig";

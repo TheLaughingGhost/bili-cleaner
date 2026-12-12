@@ -1,4 +1,4 @@
-declare module "*.css" {
-    const css: string;
-    export = css;
+declare module "*?raw" {
+    const content: string;
+    export default content;
 }

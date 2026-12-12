@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       cws_check_only:
-        description: "Fast Chrome Web Store API v2 status check only (skips Webpack build)"
+        description: "Fast Chrome Web Store API v2 status check only (skips Rsbuild build)"
         type: boolean
         default: false
       publish_cws:

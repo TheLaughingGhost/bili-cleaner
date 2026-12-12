@@ -1,4 +1,4 @@
-import * as documentScript from "../../dist/js/document.js";
+import documentScript from "../../node_modules/.cache/bili-cleaner/document.js?raw";
 import Config from "../config";
 import { getContentApp } from "../content/app";
 import { CONTENT_EVENTS } from "../content/app/events";

@@ -10,6 +10,8 @@
         "noEmitOnError": false,
         "typeRoots": [ "node_modules/@types" ],
         "resolveJsonModule": true,
+        "esModuleInterop": true,
+        "skipLibCheck": true,
         "jsx": "react",
         "lib": [
             "es2019",

@@ -3,7 +3,7 @@ import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge
 import type { RuleCard } from "../content/skipRules/types";
 import * as React from "react";
 import { getPlayerSurface } from "../player/PlayerSurface";
-import * as CompileConfig from "../../config.json";
+import CompileConfig from "../../config.json";
 import Config from "../config";
 import { ActionType, Category, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
 import Utils from "../utils";

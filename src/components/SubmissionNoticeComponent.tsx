@@ -1,6 +1,6 @@
 import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge";
 import * as React from "react";
-import * as CompileConfig from "../../config.json";
+import CompileConfig from "../../config.json";
 import Config from "../config";
 import GenericNotice from "../render/GenericNotice";
 import { Category } from "../types";
