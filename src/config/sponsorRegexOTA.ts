@@ -1,7 +1,8 @@
 import shippedSponsorRegexFile from "../../ota/sponsorRegex.json";
 import Config from "../config";
 import { DynamicSponsorRegexRule, formatSponsorRuleDate } from "../utils/sponsorRegex";
-export { Rule, RulesConfig, isRulesConfig } from "./sponsorRegexConfig";
+export type { Rule, RulesConfig } from "./sponsorRegexConfig";
+export { isRulesConfig } from "./sponsorRegexConfig";
 
 /**  OTA ; ,  id . */
 

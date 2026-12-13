@@ -48,6 +48,7 @@ import sharedStyles from "../public/shared.css?raw";
 import { GenericUtils } from "./utils/genericUtils";
 import { applyLanguagePreference } from "./utils/i18n";
 import { logDebug, logUiLifecycle } from "./utils/logger";
+import { injectScript } from "./utils/scriptInjector";
 import {
     detectPageType,
     getPageType,
@@ -66,6 +67,9 @@ syncContentStateStore("content.bootstrap");
 if (getPageType() === PageType.Unsupported || getPageType() === PageType.Live) {
     logDebug(`Skipping content initialization on unsupported page: ${window.location.href}`);
 } else {
+    if (chrome.runtime.getManifest().manifest_version === 2) {
+        injectScript(chrome.runtime.getURL("js/document.js"));
+    }
     void Config.ready
         .then(async () => {
             await applyLanguagePreference(Config.config?.language);

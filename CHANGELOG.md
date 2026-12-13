@@ -11,7 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Per-Creator Charge-Only Video & Selector Filter (Blocklist / Allowlist + Popup Quick Editor)**: Lets users hide charge-only ("powered-only") video cards and the Space charge-only filter pill per creator in either **Blocklist** or **Allowlist** mode, with live list editing in both **Options → Content Filters** and the extension toolbar **Quick Popover** (`ChargingFilterBox`).
 
 ### Changed
-- **Rsbuild Build Pipeline**: Migrated extension bundling from a 5-file manual Webpack configuration to **Rsbuild** (`rsbuild.config.mts`) using `@rsbuild/core`, `@rsbuild/plugin-react`, and `@rsbuild/plugin-type-check` with native `?raw` assets and `public/` copying.
+- **Rspack Build Pipeline**: Migrated extension bundling from a 5-file manual Webpack configuration to a concise single-file **Rspack** configuration (`rspack.config.mjs`) with built-in Rust `builtin:swc-loader`, `CopyRspackPlugin`, `?raw` CSS imports, `TsCheckerRspackPlugin`, and external MV2 `document.js` injection (`chrome.runtime.getURL`).
 - **Page-Scoped UI Cleaner & Dedicated Skipping Tips Tab**: Split `UI Cleaner` settings by Bilibili page (**Main Page**, **Player Page** including player toolbar & popup controls, **Dynamic Page**, and **Creator Space**) and moved on-player **Skipping Tips** (`Skip Notice`) settings into the **Video Cleaner** sidebar group.
 
 ### Fixed
