@@ -101,10 +101,23 @@ let fallbackInterval: number | null = null;
 let scheduledTimer: number | null = null;
 let frameStepperBound = false;
 
-type FrameCallbackVideo = HTMLVideoElement & {
+interface FrameCallbackVideo {
+    currentTime: number;
+    pause: () => void;
     requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number;
     cancelVideoFrameCallback?: (handle: number) => void;
-};
+}
+
+function isFrameCallbackVideo(node: unknown): node is FrameCallbackVideo {
+    return (
+        typeof node === "object" &&
+        node !== null &&
+        "pause" in node &&
+        typeof node.pause === "function" &&
+        "currentTime" in node &&
+        typeof node.currentTime === "number"
+    );
+}
 
 let activeSeekToken = 0;
 let activeFrameCallbackId: number | null = null;
@@ -539,8 +552,9 @@ function setupFrameStepper(): void {
         if (direction === 0) return;
 
         const wrap = document.querySelector("div.bpx-player-video-wrap");
-        const video = (wrap?.querySelector("video") ?? wrap?.children[0]) as FrameCallbackVideo | undefined;
-        if (!video || typeof video.pause !== "function") return;
+        const candidate: unknown = wrap?.querySelector("video") ?? wrap?.children[0];
+        if (!isFrameCallbackVideo(candidate)) return;
+        const video = candidate;
 
         e.preventDefault();
         cancelPendingFrameSeek();
@@ -646,8 +660,7 @@ function setupRouteListener(): void {
 
     window.addEventListener("popstate", onRouteChange);
     window.addEventListener("hashchange", onRouteChange);
-    const nav = (window as Window & { navigation?: EventTarget }).navigation;
-    nav?.addEventListener?.("navigate", onRouteChange);
+    window.navigation?.addEventListener?.("navigate", onRouteChange);
 }
 
 export function setupUiCleaner(): void {

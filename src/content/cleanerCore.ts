@@ -175,12 +175,12 @@ export function normalizeChargingUpList(raw: unknown): ChargingUpEntry[] {
         const item = raw[i];
         if (!item || typeof item !== "object") continue;
         const id =
-            typeof (item as ChargingUpEntry).id === "string"
-                ? (item as ChargingUpEntry).id.trim().slice(0, MAX_CHARGING_ID_LENGTH)
+            "id" in item && typeof item.id === "string"
+                ? item.id.trim().slice(0, MAX_CHARGING_ID_LENGTH)
                 : "";
         const name =
-            typeof (item as ChargingUpEntry).name === "string"
-                ? (item as ChargingUpEntry).name.trim().slice(0, MAX_CHARGING_NAME_LENGTH)
+            "name" in item && typeof item.name === "string"
+                ? item.name.trim().slice(0, MAX_CHARGING_NAME_LENGTH)
                 : "";
         if (!id && !name) continue;
         if (id && seenIds.has(id)) continue;

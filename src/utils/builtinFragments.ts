@@ -7,21 +7,6 @@ export interface BuiltinFragment {
     type?: number;
 }
 
-interface RawBilibiliViewPoint {
-    content?: unknown;
-    from?: unknown;
-    to?: unknown;
-    type?: unknown;
-}
-
-interface BilibiliPlayerV2Payload {
-    code?: unknown;
-    data?: {
-        cid?: unknown;
-        view_points?: unknown;
-    } | null;
-}
-
 const MAX_CACHE_ENTRIES = 50;
 const MIN_FRAGMENT_DURATION_SECONDS = 0.05;
 const MATCH_TOLERANCE_SECONDS = 0.5;
@@ -66,13 +51,13 @@ export function parseBuiltinFragments(rawViewPoints: unknown, videoDuration?: nu
     const parsed: BuiltinFragment[] = [];
 
     for (let i = 0; i < rawViewPoints.length; i++) {
-        const entry = rawViewPoints[i] as RawBilibiliViewPoint | null | undefined;
+        const entry: unknown = rawViewPoints[i];
         if (!entry || typeof entry !== "object") {
             continue;
         }
 
-        const rawFrom = Number(entry.from);
-        const rawTo = Number(entry.to);
+        const rawFrom = "from" in entry ? Number(entry.from) : NaN;
+        const rawTo = "to" in entry ? Number(entry.to) : NaN;
         if (!Number.isFinite(rawFrom) || !Number.isFinite(rawTo) || rawFrom < 0) {
             continue;
         }
@@ -84,9 +69,9 @@ export function parseBuiltinFragments(rawViewPoints: unknown, videoDuration?: nu
             continue;
         }
 
-        const rawTitle = typeof entry.content === "string" ? entry.content.trim() : "";
+        const rawTitle = "content" in entry && typeof entry.content === "string" ? entry.content.trim() : "";
         const title = rawTitle || `Chapter #${parsed.length + 1}`;
-        const type = typeof entry.type === "number" && Number.isFinite(entry.type) ? entry.type : undefined;
+        const type = "type" in entry && typeof entry.type === "number" && Number.isFinite(entry.type) ? entry.type : undefined;
 
         const existingIndex = parsed.findIndex(
             (item) =>
@@ -148,19 +133,27 @@ async function fetchViewPointsFromEndpoint(
         if (!response.ok) {
             return { ok: false, fragments: [] };
         }
-        const payload = (await response.json()) as BilibiliPlayerV2Payload | null;
-        if (!payload || payload.code !== 0 || !payload.data || typeof payload.data !== "object") {
+        const payload: unknown = await response.json();
+        if (
+            !payload ||
+            typeof payload !== "object" ||
+            !("code" in payload) ||
+            payload.code !== 0 ||
+            !("data" in payload) ||
+            !payload.data ||
+            typeof payload.data !== "object"
+        ) {
             return { ok: false, fragments: [] };
         }
 
-        const responseCid = payload.data.cid;
+        const responseCid = "cid" in payload.data ? payload.data.cid : undefined;
         if (responseCid !== undefined && responseCid !== null && String(responseCid) !== expectedCid) {
             return { ok: false, fragments: [] };
         }
 
         return {
             ok: true,
-            fragments: parseBuiltinFragments(payload.data.view_points),
+            fragments: parseBuiltinFragments("view_points" in payload.data ? payload.data.view_points : null),
         };
     } catch {
         return { ok: false, fragments: [] };

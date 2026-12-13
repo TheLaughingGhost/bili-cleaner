@@ -80,12 +80,20 @@ export function formatLocaleMessage(entry: LocaleMessageEntry, substitutions?: s
     return text;
 }
 
-function buildCachedCatalog(raw: LocaleCatalog): CachedCatalog {
+function isLocaleMessageEntry(value: unknown): value is LocaleMessageEntry {
+    return Boolean(value && typeof value === "object" && "message" in value && typeof value.message === "string");
+}
+
+function buildCachedCatalog(raw: unknown): CachedCatalog | null {
+    if (!raw || typeof raw !== "object") return null;
+    const exact: LocaleCatalog = {};
     const lower = new Map<string, LocaleMessageEntry>();
     for (const [key, entry] of Object.entries(raw)) {
+        if (!isLocaleMessageEntry(entry)) continue;
+        exact[key] = entry;
         lower.set(key.toLowerCase(), entry);
     }
-    return { exact: raw, lower };
+    return { exact, lower };
 }
 
 async function loadLocaleCatalog(locale: SupportedLocale): Promise<CachedCatalog | null> {
@@ -99,9 +107,9 @@ async function loadLocaleCatalog(locale: SupportedLocale): Promise<CachedCatalog
         const url = chrome.runtime.getURL(`_locales/${locale}/messages.json`);
         const response = await fetch(url);
         if (!response.ok) return null;
-        const parsed = (await response.json()) as LocaleCatalog;
-        if (!parsed || typeof parsed !== "object") return null;
+        const parsed: unknown = await response.json();
         const cached = buildCachedCatalog(parsed);
+        if (!cached) return null;
         catalogCache.set(locale, cached);
         return cached;
     } catch {

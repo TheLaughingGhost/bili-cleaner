@@ -11,7 +11,7 @@ import {
     parseManualChargingEntry,
     toggleUploaderInChargingList,
 } from "../content/cleanerCore";
-import type { GetPageUploaderInfoResponse, Message } from "../messageTypes";
+import type { Message } from "../messageTypes";
 import { translate as t } from "../utils/i18n";
 
 interface ChargingFilterBoxProps {
@@ -91,9 +91,8 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                     setPageUploader(null);
                     return;
                 }
-                const info = raw as Partial<GetPageUploaderInfoResponse>;
-                const id = typeof info.channelID === "string" ? info.channelID.trim() : "";
-                const name = typeof info.channelName === "string" ? info.channelName.trim() : "";
+                const id = "channelID" in raw && typeof raw.channelID === "string" ? raw.channelID.trim() : "";
+                const name = "channelName" in raw && typeof raw.channelName === "string" ? raw.channelName.trim() : "";
                 if (id || name) {
                     setPageUploader({ id, name: name || `UID ${id}` });
                 } else {
