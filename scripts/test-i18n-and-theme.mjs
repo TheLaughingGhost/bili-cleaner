@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { getBrowserExtensionsGuide } from "../src/utils/extensionSettings.ts";
 import { applyLanguagePreference, isExtensionPage } from "../src/utils/i18n.ts";
 import {
     THEME_MODE_STORAGE_KEY,
@@ -122,4 +123,55 @@ test("popup.css scopes body and form font rules to #sponsorBlockPopupBody", () =
     const stripped = css.replace(/\/\*[\s\S]*?\*\//g, "");
     assert.equal(/(^|\})\s*body\s*\{/m.test(stripped), false, "popup.css must not style bare body");
     assert.equal(/(^|\})\s*input\s*,/m.test(stripped), false, "popup.css must not style bare input/button/select");
+});
+
+test("content.css hides search bar placeholders in separate vendor-safe !important rule blocks", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    const blocks = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+        .map((m) => ({ selector: m[1].trim(), body: m[2].trim() }))
+        .filter((b) => b.selector.includes('data-bc-hide-search-placeholder="on"'));
+
+    assert.equal(blocks.length, 3, "must split ::placeholder, ::-webkit-input-placeholder, and ::-moz-placeholder into 3 separate blocks");
+    const hasStandard = blocks.some(
+        (b) => b.selector.includes("::placeholder") && !b.selector.includes("::-webkit-") && !b.selector.includes("::-moz-")
+    );
+    const hasWebkit = blocks.some(
+        (b) => b.selector.includes("::-webkit-input-placeholder") && !b.selector.includes("::placeholder") && !b.selector.includes("::-moz-")
+    );
+    const hasMoz = blocks.some(
+        (b) => b.selector.includes("::-moz-placeholder") && !b.selector.includes("::placeholder") && !b.selector.includes("::-webkit-")
+    );
+    assert.equal(hasStandard, true, "standard ::placeholder block required");
+    assert.equal(hasWebkit, true, "separate ::-webkit-input-placeholder block required");
+    assert.equal(hasMoz, true, "separate ::-moz-placeholder block required");
+
+    for (const block of blocks) {
+        assert.match(block.body, /color:\s*transparent\s*!important/);
+        assert.match(block.body, /opacity:\s*0\s*!important/);
+        assert.ok(block.selector.includes("input.nav-search-input"));
+        assert.ok(block.selector.includes("#nav-searchform input"));
+    }
+});
+
+test("getBrowserExtensionsGuide resolves Chrome, Edge, and Firefox extension management paths", () => {
+    const chromeGuide = getBrowserExtensionsGuide("Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36", "abcdef123456");
+    assert.deepEqual(chromeGuide, {
+        pagePath: "chrome://extensions",
+        canOpenDirectly: true,
+        directUrl: "chrome://extensions/?id=abcdef123456",
+    });
+
+    const edgeGuide = getBrowserExtensionsGuide("Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", "abcdef123456");
+    assert.deepEqual(edgeGuide, {
+        pagePath: "edge://extensions",
+        canOpenDirectly: true,
+        directUrl: "edge://extensions/?id=abcdef123456",
+    });
+
+    const firefoxGuide = getBrowserExtensionsGuide("Mozilla/5.0 Gecko/20100101 Firefox/132.0", "bili-cleaner@id");
+    assert.deepEqual(firefoxGuide, {
+        pagePath: "about:addons",
+        canOpenDirectly: false,
+        directUrl: null,
+    });
 });

@@ -230,7 +230,7 @@ export function shouldHideChargingForUploader(
     uploader: { id?: string | null; name?: string | null },
     cfg: Partial<CleanerFilterConfig>
 ): boolean {
-    if (cfg.enableUiCleaner === false || cfg.cleanerHideChargingVideos === false) {
+    if (cfg.cleanerHideChargingVideos === false) {
         return false;
     }
     const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);

@@ -13,6 +13,7 @@ import {
 } from "../../content/cleanerCore";
 import { ChargingListControl } from "./ChargingListControl";
 import { UiCleanerExample, UiCleanerExampleKey } from "./UiCleanerExamples";
+import { getBrowserExtensionsGuide, openBrowserExtensionsPage } from "../../utils/extensionSettings";
 import { translate as t } from "../../utils/i18n";
 
 export type UiPageTabId = "ui-main" | "ui-player" | "ui-dynamic" | "ui-space";
@@ -28,7 +29,6 @@ export interface CleanerPreferencesHandle {
 }
 
 type BooleanCleanerKey =
-    | "enableUiCleaner"
     | "cleanerHideNavApp"
     | "cleanerHideNavMatch"
     | "cleanerHideNavShow"
@@ -141,7 +141,6 @@ type CleanerResetKey =
 const PATTERN_GROUP_ORDER: readonly PatternGroupKey[] = ["common", "comment", "status", "video", "up"];
 
 const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
-    "enableUiCleaner",
     "cleanerHideNavApp",
     "cleanerHideNavMatch",
     "cleanerHideNavShow",
@@ -209,7 +208,6 @@ interface ToggleItemDef {
     description: string;
     badge?: string;
     keywords?: string;
-    independentOfMaster?: boolean;
     invertedConfig?: boolean;
     exampleKey?: UiCleanerExampleKey;
 }
@@ -532,7 +530,6 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
                 "Show or hide segment submission controls on the Bilibili video player."
             ),
             keywords: `player toolbar buttons icons info start stop upload submit clear skip controls ${subIconKeywords}`,
-            independentOfMaster: true,
             invertedConfig: true,
         },
         {
@@ -545,7 +542,6 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
                 "Displays the total video duration minus skipped segments in brackets next to the player timestamp."
             ),
             keywords: "player time duration skips brackets timestamp seek bar",
-            independentOfMaster: true,
         },
     ];
 
@@ -560,7 +556,6 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
                 "Hides top header controls inside the extension popup for a more compact layout."
             ),
             keywords: "popup compact clean header controls",
-            independentOfMaster: true,
         });
     }
 
@@ -655,7 +650,6 @@ function getPlayerToggles(): readonly ToggleItemDef[] {
             ),
             badge: t("bcBadgeHotkey", "Shortcut"),
             keywords: "frame step keyboard comma period fps video player",
-            independentOfMaster: true,
         },
     ];
 }
@@ -858,8 +852,6 @@ export function CleanerPreferences({
         return () => document.removeEventListener("keydown", onKeyDown);
     }, [searchQuery]);
 
-    const masterEnabled = readRawConfigBool("enableUiCleaner");
-
     const getBool = (key: BooleanCleanerKey, inverted = false): boolean => {
         const raw = readRawConfigBool(key);
         return inverted ? !raw : raw;
@@ -922,10 +914,7 @@ export function CleanerPreferences({
         showToast(t("bcToastReset", "Cleaner preferences restored to defaults"));
     };
 
-    const activeFeatureCount = FEATURE_COUNT_KEYS.filter((k) => {
-        if (k === "cleanerFrameStepper") return getBool(k);
-        return masterEnabled && getBool(k);
-    }).length;
+    const activeFeatureCount = FEATURE_COUNT_KEYS.filter((k) => getBool(k)).length;
 
     const activePageGroups = React.useMemo(
         () => (isUiPageTab(activeTab) ? uiGroups.filter((g) => g.page === activeTab) : []),
@@ -935,8 +924,8 @@ export function CleanerPreferences({
         () => activePageGroups.flatMap((g) => g.items),
         [activePageGroups]
     );
-    const activePageEnabledCount = activePageToggles.filter((item) => masterEnabled && getItemChecked(item)).length;
-    const filterActiveCount = filterToggles.filter((item) => masterEnabled && getItemChecked(item)).length;
+    const activePageEnabledCount = activePageToggles.filter((item) => getItemChecked(item)).length;
+    const filterActiveCount = filterToggles.filter((item) => getItemChecked(item)).length;
 
     const patternKey = PATTERN_KEY_MAP[activeGroup];
     const customList: string[] = Array.isArray(Config.config[patternKey]) ? Config.config[patternKey] : [];
@@ -1127,7 +1116,7 @@ export function CleanerPreferences({
     };
 
     const renderChargingControl = () => {
-        const disabled = !masterEnabled || !getBool("cleanerHideChargingVideos");
+        const disabled = !getBool("cleanerHideChargingVideos");
         return (
             <ChargingListControl
                 mode={chargingMode}
@@ -1140,7 +1129,7 @@ export function CleanerPreferences({
     };
 
     const renderDurationControl = () => {
-        const disabled = !masterEnabled || !getBool("cleanerFilterShortVideos");
+        const disabled = !getBool("cleanerFilterShortVideos");
         return (
             <div className={`bc-subpanel ${disabled ? "bc-disabled" : ""}`}>
                 <div className="bc-subpanel-top">
@@ -1243,7 +1232,8 @@ export function CleanerPreferences({
         );
     };
 
-    const engineTitle = t("bcEngineTitle", "Page & Content Cleaner");
+    const extensionsGuide = getBrowserExtensionsGuide();
+
     const viewTitles: Record<CleanerTabId, string> = {
         "ui-main": t("optionsItemUiMain", "Main Page"),
         "ui-player": t("optionsItemUiPlayer", "Player Page"),
@@ -1253,6 +1243,7 @@ export function CleanerPreferences({
         patterns: t("bcTabPatterns", "Blocking Rules"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
+
     const viewSubtitles: Record<CleanerTabId, string> = {
         "ui-main": t(
             "bcSubtitleUiMain",
@@ -1293,14 +1284,12 @@ export function CleanerPreferences({
                 </div>
 
                 <div className="bc-header-actions">
-                    <span className={`bc-stat-readout ${masterEnabled ? "bc-stat-live" : "bc-stat-paused"}`}>
-                        {masterEnabled
-                            ? t(
-                                  "bcActiveCount",
-                                  `${activeFeatureCount} / ${FEATURE_COUNT_KEYS.length} active`,
-                                  [String(activeFeatureCount), String(FEATURE_COUNT_KEYS.length)]
-                              )
-                            : t("bcEnginePausedPill", "Cleaner paused")}
+                    <span className="bc-stat-readout bc-stat-live">
+                        {t(
+                            "bcActiveCount",
+                            `${activeFeatureCount} / ${FEATURE_COUNT_KEYS.length} active`,
+                            [String(activeFeatureCount), String(FEATURE_COUNT_KEYS.length)]
+                        )}
                     </span>
                     {!confirmReset ? (
                         <button type="button" className="bc-reset-btn" onClick={armResetConfirm}>
@@ -1319,43 +1308,43 @@ export function CleanerPreferences({
                 </div>
             </header>
 
-            {/* Master switch + quick search toolbar */}
+            {/* Browser Extensions guide strip + quick search toolbar */}
             <div className="bc-top-grid">
-                {activeTab !== "player" && (
-                    <div
-                        className={`bc-master-bar ${masterEnabled ? "bc-master-on" : "bc-master-off"}`}
-                        data-cleaner-key="enableUiCleaner"
-                    >
-                        <div className="bc-card-copy">
-                            <div className="bc-card-title-row">
-                                <span className="bc-card-title">{engineTitle}</span>
-                                <span className={`bc-state-tag ${masterEnabled ? "bc-state-on" : "bc-state-off"}`}>
-                                    {masterEnabled ? t("bcTagActive", "Active") : t("bcTagPaused", "Paused")}
-                                </span>
-                            </div>
-                            <div className="bc-card-desc">
-                                {masterEnabled
-                                    ? t(
-                                          "bcEngineActiveDesc",
-                                          "Page cleanup and content filters are active on your open Bilibili tabs."
-                                      )
-                                    : t(
-                                          "bcEnginePausedDesc",
-                                          "Paused — page cleanup and content filters are temporarily turned off."
-                                      )}
-                            </div>
-                        </div>
-                        <label className="switch bc-switch">
-                            <input
-                                type="checkbox"
-                                aria-label={engineTitle}
-                                checked={masterEnabled}
-                                onChange={(e) => setBool("enableUiCleaner", e.target.checked, engineTitle)}
-                            />
-                            <span className="slider round" />
-                        </label>
+                <div className="bc-ext-guide-bar" data-bc-extensions-guide="true">
+                    <div className="bc-ext-guide-copy">
+                        <svg
+                            className="bc-ext-guide-icon"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.9"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                            <line x1="12" y1="2" x2="12" y2="12" />
+                        </svg>
+                        <span>
+                            {t(
+                                "bcToggleInBrowserGuide",
+                                `To pause or turn off Bili-Cleaner globally, toggle it in your browser's Extensions settings (${extensionsGuide.pagePath}).`,
+                                [extensionsGuide.pagePath]
+                            )}
+                        </span>
                     </div>
-                )}
+                    {extensionsGuide.canOpenDirectly ? (
+                        <button
+                            type="button"
+                            className="bc-ext-guide-btn"
+                            onClick={() => openBrowserExtensionsPage()}
+                        >
+                            {t("bcOpenBrowserExtensions", "Open Extensions")}
+                        </button>
+                    ) : (
+                        <code className="bc-ext-guide-code">{extensionsGuide.pagePath}</code>
+                    )}
+                </div>
 
                 <div className="bc-search-wrap">
                     <svg className="bc-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -1409,21 +1398,19 @@ export function CleanerPreferences({
                         <div className="bc-card-list">
                             {searchMatches.map((item) => {
                                 const checked = getItemChecked(item);
-                                const disabled = !item.independentOfMaster && !masterEnabled;
                                 return (
                                     <SwitchRow
                                         key={item.key}
                                         item={item}
                                         showSectionTag
                                         checked={checked}
-                                        disabled={disabled}
                                         onChange={(val) => setItemChecked(item, val)}
                                     >
                                         {item.exampleKey && (
                                             <div className="bc-search-example-wrap">
                                                 <UiCleanerExample
                                                     settingKey={item.exampleKey}
-                                                    active={!disabled && checked}
+                                                    active={checked}
                                                 />
                                             </div>
                                         )}
@@ -1458,7 +1445,7 @@ export function CleanerPreferences({
                                         <button
                                             type="button"
                                             className="bc-link-btn"
-                                            disabled={!masterEnabled || activePageEnabledCount === activePageToggles.length}
+                                            disabled={activePageEnabledCount === activePageToggles.length}
                                             onClick={() =>
                                                 setBulkToggles(activePageToggles, true, viewTitles[activeTab])
                                             }
@@ -1468,7 +1455,7 @@ export function CleanerPreferences({
                                         <button
                                             type="button"
                                             className="bc-link-btn"
-                                            disabled={!masterEnabled || activePageEnabledCount === 0}
+                                            disabled={activePageEnabledCount === 0}
                                             onClick={() =>
                                                 setBulkToggles(activePageToggles, false, viewTitles[activeTab])
                                             }
@@ -1481,9 +1468,7 @@ export function CleanerPreferences({
 
                             <div className="bc-ui-groups">
                                 {activePageGroups.map((group) => {
-                                    const groupActive = group.items.filter(
-                                        (item) => masterEnabled && getItemChecked(item)
-                                    ).length;
+                                    const groupActive = group.items.filter((item) => getItemChecked(item)).length;
                                     return (
                                         <div key={group.id} className="bc-ui-group" data-ui-group={group.id}>
                                             <div className="bc-ui-group-head">
@@ -1501,7 +1486,7 @@ export function CleanerPreferences({
                                                         <button
                                                             type="button"
                                                             className="bc-link-btn"
-                                                            disabled={!masterEnabled || groupActive === group.items.length}
+                                                            disabled={groupActive === group.items.length}
                                                             onClick={() => setBulkToggles(group.items, true, group.title)}
                                                         >
                                                             {t("bcEnableAll", "Enable All")}
@@ -1509,7 +1494,7 @@ export function CleanerPreferences({
                                                         <button
                                                             type="button"
                                                             className="bc-link-btn"
-                                                            disabled={!masterEnabled || groupActive === 0}
+                                                            disabled={groupActive === 0}
                                                             onClick={() => setBulkToggles(group.items, false, group.title)}
                                                         >
                                                             {t("bcDisableAll", "Disable All")}
@@ -1521,13 +1506,11 @@ export function CleanerPreferences({
                                             <div className="bc-ui-group-grid">
                                                 {group.items.map((item) => {
                                                     const checked = getItemChecked(item);
-                                                    const disabled = !masterEnabled;
-                                                    const effectiveOn = checked && !disabled;
                                                     return (
                                                         <div
                                                             key={item.key}
                                                             data-cleaner-key={item.key}
-                                                            className={`bc-ui-tile ${effectiveOn ? "bc-ui-tile-on" : ""} ${disabled ? "bc-disabled" : ""}`}
+                                                            className={`bc-ui-tile ${checked ? "bc-ui-tile-on" : ""}`}
                                                         >
                                                             <div className="bc-ui-tile-top">
                                                                 <div className="bc-ui-tile-copy">
@@ -1539,7 +1522,6 @@ export function CleanerPreferences({
                                                                         type="checkbox"
                                                                         aria-label={item.title}
                                                                         checked={checked}
-                                                                        disabled={disabled}
                                                                         onChange={(e) =>
                                                                             setItemChecked(item, e.target.checked)
                                                                         }
@@ -1550,7 +1532,7 @@ export function CleanerPreferences({
                                                             {item.exampleKey && (
                                                                 <UiCleanerExample
                                                                     settingKey={item.exampleKey}
-                                                                    active={effectiveOn}
+                                                                    active={checked}
                                                                 />
                                                             )}
                                                         </div>
@@ -1615,7 +1597,7 @@ export function CleanerPreferences({
                                     <button
                                         type="button"
                                         className="bc-link-btn"
-                                        disabled={!masterEnabled || filterActiveCount === filterToggles.length}
+                                        disabled={filterActiveCount === filterToggles.length}
                                         onClick={() => setBulkToggles(filterToggles, true, t("bcTabFilters", "Content Filters"))}
                                     >
                                         {t("bcEnableAll", "Enable All")}
@@ -1623,7 +1605,7 @@ export function CleanerPreferences({
                                     <button
                                         type="button"
                                         className="bc-link-btn"
-                                        disabled={!masterEnabled || filterActiveCount === 0}
+                                        disabled={filterActiveCount === 0}
                                         onClick={() => setBulkToggles(filterToggles, false, t("bcTabFilters", "Content Filters"))}
                                     >
                                         {t("bcDisableAll", "Disable All")}
@@ -1637,7 +1619,6 @@ export function CleanerPreferences({
                                         key={item.key}
                                         item={item}
                                         checked={getItemChecked(item)}
-                                        disabled={!masterEnabled}
                                         onChange={(val) => setItemChecked(item, val)}
                                     >
                                         {renderFilterRulesLink(item.key)}

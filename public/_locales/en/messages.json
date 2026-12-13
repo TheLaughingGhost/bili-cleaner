@@ -2448,5 +2448,20 @@
     },
     "bcSubtitleFrameStepping": {
         "message": "Step backward or forward one video frame at a time with precision keyboard controls."
+    },
+    "bcToggleInBrowserGuide": {
+        "message": "To pause or turn off Bili-Cleaner globally, toggle it in your browser's Extensions settings ($1)."
+    },
+    "bcOpenBrowserExtensions": {
+        "message": "Open Extensions"
+    },
+    "bcManageExtension": {
+        "message": "Manage Extension"
+    },
+    "bcManageExtensionTooltip": {
+        "message": "Toggle Bili-Cleaner on or off in your browser's Extensions settings ($1)."
+    },
+    "bcPopupToggleHint": {
+        "message": "Pause or disable globally in $1"
     }
 }

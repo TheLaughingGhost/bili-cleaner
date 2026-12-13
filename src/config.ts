@@ -440,6 +440,15 @@ function migrateOldSyncFormats(config: SBConfig, initialSyncKeys: ReadonlySet<st
             delete (config as unknown as Record<string, unknown>)[legacyKey];
         }
     }
+
+    // Global extension on/off switches were removed in favor of the browser's built-in Extensions page;
+    // reset any previously saved paused state so upgraded users are never stuck disabled.
+    if (config["disableSkipping"] === true) {
+        config["disableSkipping"] = false;
+    }
+    if (config["enableUiCleaner"] === false) {
+        config["enableUiCleaner"] = true;
+    }
 }
 
 const legacyDefaultSponsorRegexPatterns: string[] = [];

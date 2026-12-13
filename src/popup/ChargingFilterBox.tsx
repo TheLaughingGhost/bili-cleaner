@@ -27,9 +27,6 @@ const DRAWER_ID = "sb-charging-drawer";
 
 export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, ChargingFilterBoxProps>(
     function ChargingFilterBox({ sendTabMessage, openOptionsAt }, ref) {
-        const [masterEnabled, setMasterEnabled] = React.useState<boolean>(
-            () => Config.config?.enableUiCleaner !== false
-        );
         const [featureEnabled, setFeatureEnabled] = React.useState<boolean>(
             () => Config.config?.cleanerHideChargingVideos !== false
         );
@@ -52,13 +49,12 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
             []
         );
 
-        const active = masterEnabled && featureEnabled;
+        const active = featureEnabled;
 
         React.useEffect(() => {
             const syncFromConfig = (changes?: StorageChangesObject) => {
                 if (
                     changes &&
-                    !("enableUiCleaner" in changes) &&
                     !("cleanerHideChargingVideos" in changes) &&
                     !("cleanerChargingListMode" in changes) &&
                     !("cleanerChargingUpList" in changes)
@@ -66,7 +62,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                     return;
                 }
                 if (!Config.config) return;
-                setMasterEnabled(Config.config.enableUiCleaner !== false);
                 setFeatureEnabled(Config.config.cleanerHideChargingVideos !== false);
                 setMode(normalizeChargingListMode(Config.config.cleanerChargingListMode));
                 setList(normalizeChargingUpList(Config.config.cleanerChargingUpList));
@@ -106,10 +101,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
 
     const ensureActive = () => {
         if (!Config.config) return;
-        if (!masterEnabled) {
-            setMasterEnabled(true);
-            Config.config.enableUiCleaner = true;
-        }
         if (!featureEnabled) {
             setFeatureEnabled(true);
             Config.config.cleanerHideChargingVideos = true;

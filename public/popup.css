@@ -357,15 +357,14 @@
 }
 
 /*
- * "Skipping is enabled" toggle
+ * Browser Extensions settings guidance note
  */
-.toggleSwitchContainer {
-	display: flex;
-	align-items: center;
-	flex-direction: column;
-}
-.toggleSwitchContainer-switch {
-	margin-bottom: 6px;
+.sbControlsMenu-guide {
+	margin: -8px 16px 12px;
+	font-size: 11.5px;
+	line-height: 1.4;
+	text-align: center;
+	color: var(--sb-muted-color, #888);
 }
 
 /*
