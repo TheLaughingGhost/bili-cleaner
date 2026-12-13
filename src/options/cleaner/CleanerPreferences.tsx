@@ -130,7 +130,17 @@ function getPatternGroupMeta(): Record<PatternGroupKey, PatternGroupMeta> {
     };
 }
 
-const ALL_CLEANER_KEYS = [
+type CleanerResetKey =
+    | BooleanCleanerKey
+    | PatternConfigKey
+    | "cleanerChargingListMode"
+    | "cleanerChargingUpList"
+    | "cleanerMinVideoDuration"
+    | "cleanerFrameStepFps";
+
+const PATTERN_GROUP_ORDER: readonly PatternGroupKey[] = ["common", "comment", "status", "video", "up"];
+
+const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
     "enableUiCleaner",
     "cleanerHideNavApp",
     "cleanerHideNavMatch",
@@ -176,7 +186,20 @@ const ALL_CLEANER_KEYS = [
     "hideSkipButtonPlayerControls",
     "showTimeWithSkips",
     "cleanPopup",
-] as const;
+];
+
+function cloneConfigDefault<T>(value: T): T {
+    if (value !== null && typeof value === "object") {
+        return typeof structuredClone === "function"
+            ? structuredClone(value)
+            : JSON.parse(JSON.stringify(value));
+    }
+    return value;
+}
+
+function resetCleanerConfigKey<K extends CleanerResetKey>(key: K): void {
+    Config.config[key] = cloneConfigDefault(Config.syncDefaults[key]);
+}
 
 interface ToggleItemDef {
     key: BooleanCleanerKey;
@@ -637,7 +660,7 @@ function getPlayerToggles(): readonly ToggleItemDef[] {
     ];
 }
 
-const FPS_OPTIONS = [24, 30, 60, 120] as const;
+const FPS_OPTIONS: readonly number[] = [24, 30, 60, 120];
 
 const FEATURE_COUNT_KEYS: readonly BooleanCleanerKey[] = [
     "cleanerHideNavApp",
@@ -817,7 +840,7 @@ export function CleanerPreferences({
     // Press "/" anywhere outside an input to jump to quick search; Escape clears search
     React.useEffect(() => {
         const onKeyDown = (e: KeyboardEvent) => {
-            const target = e.target as HTMLElement | null;
+            const target = e.target instanceof HTMLElement ? e.target : null;
             const isEditable =
                 target &&
                 (target.tagName === "INPUT" ||
@@ -889,17 +912,8 @@ export function CleanerPreferences({
     };
 
     const handleResetDefaults = () => {
-        const target = Config.config as unknown as Record<string, unknown>;
         for (const key of ALL_CLEANER_KEYS) {
-            const def = Config.syncDefaults[key];
-            if (def !== null && typeof def === "object") {
-                target[key] =
-                    typeof structuredClone === "function"
-                        ? structuredClone(def)
-                        : JSON.parse(JSON.stringify(def));
-            } else {
-                target[key] = def;
-            }
+            resetCleanerConfigKey(key);
         }
         setPatternError("");
         setConfirmReset(false);
@@ -1642,7 +1656,7 @@ export function CleanerPreferences({
                             aria-label={viewTitles.patterns}
                         >
                             <div className="bc-subtabs" role="tablist" aria-label={t("bcPatternGroupsAria", "Rule groups")}>
-                                {(Object.keys(patternGroupMeta) as PatternGroupKey[]).map((group) => {
+                                {PATTERN_GROUP_ORDER.map((group) => {
                                     const count = Array.isArray(Config.config[PATTERN_KEY_MAP[group]])
                                         ? Config.config[PATTERN_KEY_MAP[group]].length
                                         : 0;

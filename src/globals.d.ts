@@ -46,5 +46,6 @@ declare global {
             setPlaybackRate?: (rate: number) => void;
             getPlaybackRate?: () => number;
         };
+        navigation?: EventTarget;
     }
 }
