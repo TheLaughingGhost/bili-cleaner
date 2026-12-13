@@ -2448,5 +2448,20 @@
     },
     "bcSubtitleFrameStepping": {
         "message": "透過鍵盤快捷鍵精準向前或向後逐幀檢視影片畫面。"
+    },
+    "bcToggleInBrowserGuide": {
+        "message": "若要全域暫停或停用 Bili-Cleaner，請前往瀏覽器的擴充功能設定頁面（$1）切換開關。"
+    },
+    "bcOpenBrowserExtensions": {
+        "message": "開啟擴充功能"
+    },
+    "bcManageExtension": {
+        "message": "管理擴充功能"
+    },
+    "bcManageExtensionTooltip": {
+        "message": "請在瀏覽器的擴充功能設定頁面（$1）啟用或停用 Bili-Cleaner。"
+    },
+    "bcPopupToggleHint": {
+        "message": "全域暫停或停用請前往 $1"
     }
 }

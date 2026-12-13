@@ -36,10 +36,12 @@
                 "src/content/uiCleaner.ts",
                 "src/options/cleaner/**/*.{ts,tsx}",
                 "src/popup/ChargingFilterBox.tsx",
+                "src/popup/ControlMenu.tsx",
                 "src/utils/i18n.ts",
                 "src/utils/theme.ts",
                 "src/utils/ghostBackdrop.ts",
                 "src/utils/builtinFragments.ts",
+                "src/utils/extensionSettings.ts",
                 "src/utils/scriptInjector.ts"
             ],
             "rules": {

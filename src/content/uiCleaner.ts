@@ -27,6 +27,8 @@ const CHARGING_FILTER_ICON_SELECTOR =
 const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
 const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, #h-name";
+const SEARCH_INPUT_SELECTOR = "#nav-searchform input, input.nav-search-input, input.nav-search-content, input.search-input-el";
+const SAVED_TITLE_ATTR = "data-bc-saved-title";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -473,8 +475,32 @@ function removeVideos(): void {
     }
 }
 
+function syncSearchPlaceholderTitles(): void {
+    const hidePlaceholder = Config.config?.cleanerHideSearchPlaceholder !== false;
+    const inputs = document.querySelectorAll(SEARCH_INPUT_SELECTOR);
+    for (let i = 0; i < inputs.length; i++) {
+        const input = inputs[i];
+        if (hidePlaceholder) {
+            if (input.hasAttribute("title")) {
+                const currentTitle = input.getAttribute("title") ?? "";
+                if (currentTitle) {
+                    input.setAttribute(SAVED_TITLE_ATTR, currentTitle);
+                }
+                input.removeAttribute("title");
+            }
+        } else if (input.hasAttribute(SAVED_TITLE_ATTR)) {
+            const saved = input.getAttribute(SAVED_TITLE_ATTR);
+            if (saved && !input.hasAttribute("title")) {
+                input.setAttribute("title", saved);
+            }
+            input.removeAttribute(SAVED_TITLE_ATTR);
+        }
+    }
+}
+
 function runCleanerPass(): void {
-    if (!Config.config || Config.config.enableUiCleaner === false) return;
+    if (!Config.config) return;
+    syncSearchPlaceholderTitles();
     syncSpaceChargingSelector();
     removeStatuses();
     removeVideos();
@@ -495,9 +521,10 @@ function scheduleCleanerPass(): void {
 
 function hasAnyDomFilterEnabled(): boolean {
     const cfg = Config.config;
-    if (!cfg || cfg.enableUiCleaner === false) return false;
+    if (!cfg) return false;
     return Boolean(
-        cfg.cleanerFilterComments ||
+        cfg.cleanerHideSearchPlaceholder !== false ||
+            cfg.cleanerFilterComments ||
             cfg.cleanerFilterStatuses ||
             cfg.cleanerFilterShortVideos ||
             cfg.cleanerFilterVideoTitles ||
@@ -510,10 +537,9 @@ function syncCssAttributes(): void {
     const root = document.documentElement;
     if (!root) return;
     const cfg = Config.config;
-    const masterEnabled = cfg?.enableUiCleaner !== false;
 
     for (const [configKey, attrName] of CSS_FLAG_MAP) {
-        const active = masterEnabled && cfg?.[configKey] !== false;
+        const active = cfg?.[configKey] !== false;
         if (active) {
             root.setAttribute(attrName, "on");
         } else {
@@ -601,6 +627,7 @@ function isPlayerInternalMutation(record: MutationRecord): boolean {
 
 export function applyUiCleanerState(): void {
     syncCssAttributes();
+    syncSearchPlaceholderTitles();
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
     resetMemoizedNodes();
 
