@@ -186,37 +186,37 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                         onClick={handleToggleActive}
                     />
                     <span className="sbChargingBox-title">{t("bcChargingShortTitle", "Charge-Only Filter")}</span>
-                    <button
-                        type="button"
-                        className="sbChargingBox-manageBtn"
-                        onClick={() => openOptionsAt("content-filters")}
-                    >
-                        {t("bcManageRules", "Settings")}
-                    </button>
                 </div>
-
-                <div
-                    className="sbChargingMode"
-                    role="group"
-                    aria-label={t("bcChargingModeLabel", "Charge-only list mode")}
+                <button
+                    type="button"
+                    className="sbChargingBox-manageBtn"
+                    onClick={() => openOptionsAt("content-filters")}
                 >
-                    <button
-                        type="button"
-                        aria-pressed={mode === "blocklist"}
-                        className={"sbChargingMode-btn" + (active && mode === "blocklist" ? " active" : "")}
-                        onClick={() => updateMode("blocklist")}
-                    >
-                        {t("bcChargingModeBlocklist", "Blocklist")}
-                    </button>
-                    <button
-                        type="button"
-                        aria-pressed={mode === "allowlist"}
-                        className={"sbChargingMode-btn" + (active && mode === "allowlist" ? " active" : "")}
-                        onClick={() => updateMode("allowlist")}
-                    >
-                        {t("bcChargingModeAllowlist", "Allowlist")}
-                    </button>
-                </div>
+                    {t("bcManageRules", "Settings")}
+                </button>
+            </div>
+
+            <div
+                className="sbChargingMode"
+                role="group"
+                aria-label={t("bcChargingModeLabel", "Charge-only list mode")}
+            >
+                <button
+                    type="button"
+                    aria-pressed={mode === "blocklist"}
+                    className={"sbChargingMode-btn" + (active && mode === "blocklist" ? " active" : "")}
+                    onClick={() => updateMode("blocklist")}
+                >
+                    {t("bcChargingModeBlocklist", "Blocklist")}
+                </button>
+                <button
+                    type="button"
+                    aria-pressed={mode === "allowlist"}
+                    className={"sbChargingMode-btn" + (active && mode === "allowlist" ? " active" : "")}
+                    onClick={() => updateMode("allowlist")}
+                >
+                    {t("bcChargingModeAllowlist", "Allowlist")}
+                </button>
             </div>
 
             {!active && (
