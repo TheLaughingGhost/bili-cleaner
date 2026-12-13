@@ -118,6 +118,71 @@ test("verifyPackage allows Traditional Chinese locale (zh_TW) and rejects Simpli
     }
 });
 
+test("verifyPackage enforces expectedChannel for prod vs dev packages", () => {
+    const prodDir = makeTempExt(
+        {
+            manifest_version: 3,
+            name: "__MSG_fullName__",
+            version: "1.0.0",
+            icons: { "128": "icons/icon128.png" },
+            action: { default_title: "Bili-Cleaner", default_popup: "popup.html", default_icon: { "128": "icons/icon128.png" } },
+            background: { service_worker: "./js/background.js" },
+            host_permissions: [
+                "https://*.bilibili.com/*",
+                "https://bili-cleaner.thelaughingghost.workers.dev/*",
+            ],
+        },
+        {
+            "icons/icon128.png": Buffer.from("png"),
+            "icons/IconSponsorBlocker.svg": '<svg xmlns="http://www.w3.org/2000/svg" aria-label="Bili-Cleaner icon"></svg>',
+            "popup.html": '<!doctype html><script src="js/popup.js"></script>',
+            "js/background.js": "console.log('ok');",
+        }
+    );
+    const devDir = makeTempExt(
+        {
+            manifest_version: 3,
+            name: "Bili-Cleaner (Dev)",
+            version: "1.0.0",
+            icons: { "128": "icons/icon128.png" },
+            action: { default_title: "Bili-Cleaner (Dev)", default_popup: "popup.html", default_icon: { "128": "icons/icon128.png" } },
+            background: { service_worker: "./js/background.js" },
+            host_permissions: [
+                "https://*.bilibili.com/*",
+                "https://bili-cleaner.thelaughingghost.workers.dev/*",
+            ],
+        },
+        {
+            "icons/icon128.png": Buffer.from("png"),
+            "icons/IconSponsorBlocker.svg": '<svg xmlns="http://www.w3.org/2000/svg" data-channel="dev"></svg>',
+            "popup.html": '<!doctype html><script src="js/popup.js"></script>',
+            "js/background.js": "console.log('ok');",
+        }
+    );
+    try {
+        const prodOk = verifyPackage(prodDir, { target: "chrome", expectedVersion: "1.0.0", expectedChannel: "prod" });
+        assert.equal(prodOk.ok, true, prodOk.errors.join("; "));
+        assert.equal(prodOk.channel, "prod");
+
+        const prodAsDev = verifyPackage(prodDir, { target: "chrome", expectedVersion: "1.0.0", expectedChannel: "dev" });
+        assert.equal(prodAsDev.ok, false);
+        assert.ok(prodAsDev.errors.some((e) => e.includes("Dev manifest name/title")));
+        assert.ok(prodAsDev.errors.some((e) => e.includes("dev icon")));
+
+        const devOk = verifyPackage(devDir, { target: "chrome", expectedVersion: "1.0.0", expectedChannel: "dev" });
+        assert.equal(devOk.ok, true, devOk.errors.join("; "));
+        assert.equal(devOk.channel, "dev");
+
+        const devAsProd = verifyPackage(devDir, { target: "chrome", expectedVersion: "1.0.0", expectedChannel: "prod" });
+        assert.equal(devAsProd.ok, false);
+        assert.ok(devAsProd.errors.some((e) => e.includes("Production package must not use Dev")));
+        assert.ok(devAsProd.errors.some((e) => e.includes("Production package must not bundle the dev icon")));
+    } finally {
+        fs.rmSync(prodDir, { recursive: true, force: true });
+        fs.rmSync(devDir, { recursive: true, force: true });
+    }
+});
+
 test("computeNextVersion handles patch, minor, major, and explicit semver", () => {
     assert.equal(computeNextVersion("1.0.0", "patch"), "1.0.1");
     assert.equal(computeNextVersion("1.0.0", "minor"), "1.1.0");

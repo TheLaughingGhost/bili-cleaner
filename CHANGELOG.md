@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Non-Production DEV Icon & Build Channel (`BUILD_CHANNEL=dev`)**: Automatically applies a distinct amber-gold **DEV** icon set (`assets/icons-dev/`) and `Bili-Cleaner (Dev)` manifest branding to local development builds (`--mode development`), `npm run build:test:*`, and non-release CI testing builds, while keeping production releases (`v*` tags / Chrome Web Store uploads) strictly on the cyan production icon with `verify-package.mjs --expected-channel` enforcement.
 - **Inline Creator Space Video Filters**: Replaces the `More Filters` toggle button on creator upload pages (`space.bilibili.com/<uid>/upload/video`) with inline filter pills to the right of sort tabs, separated by a vertical divider.
 - **Per-Creator Charge-Only Video & Selector Filter (Blocklist / Allowlist + Popup Quick Editor)**: Lets users hide charge-only ("powered-only") video cards and the Space charge-only filter pill per creator in either **Blocklist** or **Allowlist** mode, with live list editing in both **Options → Content Filters** and the extension toolbar **Quick Popover** (`ChargingFilterBox`).
 

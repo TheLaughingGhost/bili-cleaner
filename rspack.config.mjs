@@ -12,7 +12,29 @@ const EXTRA_MANIFEST = {
     safari: "safari-manifest-extra.json",
 };
 
-function emitManifestPlugin(browser, isProd) {
+const DEV_ICON_FILES = [
+    "IconSponsorBlocker.svg",
+    "LogoSponsorBlocker.svg",
+    "IconSponsorBlocker16px.png",
+    "IconSponsorBlocker32px.png",
+    "IconSponsorBlocker64px.png",
+    "IconSponsorBlocker128px.png",
+    "IconSponsorBlocker256px.png",
+    "IconSponsorBlocker512px.png",
+    "IconSponsorBlocker1024px.png",
+];
+
+function resolveBuildChannel(isProdMode) {
+    const raw = (process.env.BUILD_CHANNEL || "").trim().toLowerCase();
+    if (raw === "prod" || raw === "production") return "prod";
+    if (raw === "dev" || raw === "development" || raw === "test") return "dev";
+    if (raw) {
+        throw new Error(`Unsupported BUILD_CHANNEL "${raw}". Expected "prod" or "dev".`);
+    }
+    return isProdMode ? "prod" : "dev";
+}
+
+function emitManifestPlugin(browser, isProd, channel) {
     const extraFile = EXTRA_MANIFEST[browser];
     if (!extraFile) {
         throw new Error(`Unsupported BROWSER "${browser}". Expected chrome, edge, firefox, or safari.`);
@@ -33,6 +55,19 @@ function emitManifestPlugin(browser, isProd) {
                             ...JSON.parse(fs.readFileSync(basePath, "utf8")),
                             ...JSON.parse(fs.readFileSync(extraPath, "utf8")),
                         };
+                        if (channel === "dev") {
+                            manifest.name = "Bili-Cleaner (Dev)";
+                            manifest.short_name = "Bili-Cleaner Dev";
+                            if (manifest.action && typeof manifest.action === "object") {
+                                manifest.action = { ...manifest.action, default_title: "Bili-Cleaner (Dev)" };
+                            }
+                            if (manifest.browser_action && typeof manifest.browser_action === "object") {
+                                manifest.browser_action = {
+                                    ...manifest.browser_action,
+                                    default_title: "Bili-Cleaner (Dev)",
+                                };
+                            }
+                        }
                         const json = isProd ? JSON.stringify(manifest, null, 2) : JSON.stringify(manifest);
                         compilation.emitAsset("manifest.json", new rspack.sources.RawSource(json));
                     }
@@ -45,6 +80,21 @@ function emitManifestPlugin(browser, isProd) {
 export default defineConfig((_env, argv) => {
     const browser = (process.env.BROWSER || "chrome").trim().toLowerCase();
     const isProd = argv.mode !== "development";
+    const channel = resolveBuildChannel(isProd);
+
+    const copyPatterns =
+        channel === "dev"
+            ? [
+                  {
+                      from: "public",
+                      to: ".",
+                      globOptions: {
+                          ignore: DEV_ICON_FILES.map((file) => `**/icons/${file}`),
+                      },
+                  },
+                  { from: "assets/icons-dev", to: "icons" },
+              ]
+            : [{ from: "public", to: "." }];
 
     return {
         mode: isProd ? "production" : "development",
@@ -92,11 +142,11 @@ export default defineConfig((_env, argv) => {
             hints: false,
         },
         plugins: [
-            new rspack.CopyRspackPlugin({ patterns: [{ from: "public", to: "." }] }),
+            new rspack.CopyRspackPlugin({ patterns: copyPatterns }),
             new TsCheckerRspackPlugin({
                 typescript: { configFile: isProd ? "tsconfig-production.json" : "tsconfig.json" },
             }),
-            emitManifestPlugin(browser, isProd),
+            emitManifestPlugin(browser, isProd, channel),
         ],
     };
 });

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Bili-Cleaner Dev icon" data-channel="dev">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3a1906" />
+      <stop offset="55%" stop-color="#1e0d04" />
+      <stop offset="100%" stop-color="#100602" />
+    </linearGradient>
+    <radialGradient id="coreGlow" cx="50%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.34" />
+      <stop offset="65%" stop-color="#ea580c" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#f59e0b" stop-opacity="0.82" />
+      <stop offset="100%" stop-color="#ea580c" stop-opacity="0.95" />
+    </linearGradient>
+    <linearGradient id="tvStroke" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="50%" stop-color="#fb923c" />
+      <stop offset="100%" stop-color="#ea580c" />
+    </linearGradient>
+    <linearGradient id="screenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2c1305" />
+      <stop offset="100%" stop-color="#120702" />
+    </linearGradient>
+    <linearGradient id="chevLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#fef08a" />
+    </linearGradient>
+    <linearGradient id="chevRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <linearGradient id="sparkleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="60%" stop-color="#fef9c3" />
+      <stop offset="100%" stop-color="#fde047" />
+    </linearGradient>
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="devBadgeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+    <clipPath id="squircleClip">
+      <rect x="24" y="24" width="464" height="464" rx="112" />
+    </clipPath>
+  </defs>
+
+  <!-- Outer rounded squircle container -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" />
+  <g clip-path="url(#squircleClip)">
+    <ellipse cx="256" cy="252" rx="224" ry="200" fill="url(#coreGlow)" />
+    <ellipse cx="256" cy="48" rx="230" ry="92" fill="url(#sheenGrad)" />
+  </g>
+  <rect x="29" y="29" width="454" height="454" rx="108" fill="none" stroke="url(#rimGrad)" stroke-width="10" />
+
+  <!-- Twin slanted antennas -->
+  <line x1="194" y1="150" x2="146" y2="84" stroke="url(#tvStroke)" stroke-width="26" stroke-linecap="round" />
+  <line x1="314" y1="150" x2="362" y2="84" stroke="url(#tvStroke)" stroke-width="26" stroke-linecap="round" />
+  <circle cx="146" cy="84" r="9" fill="#fef9c3" />
+  <circle cx="362" cy="84" r="9" fill="#fef9c3" />
+
+  <!-- Rounded TV frame -->
+  <rect
+    x="92"
+    y="150"
+    width="324"
+    height="222"
+    rx="54"
+    fill="url(#screenGrad)"
+    stroke="url(#tvStroke)"
+    stroke-width="26"
+  />
+
+  <!-- Crisp separated Fast-Forward / Skip double chevron (>>) inside screen -->
+  <path
+    d="M154 212 C154 201 166 194 175 200 L242 249 C250 255 250 267 242 273 L175 322 C166 328 154 321 154 310 Z"
+    fill="url(#chevLeft)"
+  />
+  <path
+    d="M258 212 C258 201 270 194 279 200 L346 249 C354 255 354 267 346 273 L279 322 C270 328 258 321 258 310 Z"
+    fill="url(#chevRight)"
+  />
+
+  <!-- Clean sparkle star on top-right corner of TV bezel -->
+  <path
+    d="M402 94 Q407 142 454 148 Q407 154 402 202 Q397 154 350 148 Q397 142 402 94 Z"
+    fill="#1e0d04"
+    stroke="#1e0d04"
+    stroke-width="18"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M402 94 Q407 142 454 148 Q407 154 402 202 Q397 154 350 148 Q397 142 402 94 Z"
+    fill="url(#sparkleGrad)"
+  />
+  <circle cx="436" cy="102" r="9" fill="#fde047" />
+
+  <!-- High-contrast DEV pill badge -->
+  <rect x="124" y="344" width="264" height="114" rx="36" fill="#140802" />
+  <rect
+    x="132"
+    y="352"
+    width="248"
+    height="98"
+    rx="30"
+    fill="url(#devBadgeGrad)"
+    stroke="#fef9c3"
+    stroke-opacity="0.65"
+    stroke-width="4"
+  />
+  <!-- Geometric vector DEV lettering (font-independent) -->
+  <g fill="none" stroke="#1a0902" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
+    <!-- D -->
+    <path d="M174 375 H192 C209 375 217 385 217 401 C217 417 209 427 192 427 H174 Z" />
+    <!-- E -->
+    <path d="M273 375 H238 V427 H273 M238 401 H268" />
+    <!-- V -->
+    <path d="M294 375 L316 427 L338 375" />
+  </g>
+</svg>

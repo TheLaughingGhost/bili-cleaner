@@ -102,6 +102,7 @@ jobs:
     outputs:
       version: ${{ steps.meta.outputs.version }}
       release_tag: ${{ steps.meta.outputs.release_tag }}
+      build_channel: ${{ steps.meta.outputs.build_channel }}
 
     steps:
       - name: Checkout repository
@@ -156,6 +157,7 @@ jobs:
         id: meta
         env:
           INPUT_TAG: ${{ inputs.release_tag || '' }}
+          PUBLISH_CWS: ${{ inputs.publish_cws == true }}
         run: |
           VERSION=$(node -p "require('./manifest/manifest.json').version")
           PKG_VERSION=$(node -p "require('./package.json').version")
@@ -182,6 +184,14 @@ jobs:
             fi
           fi
 
+          if [[ -n "$TAG" || "$PUBLISH_CWS" == "true" ]]; then
+            BUILD_CHANNEL="prod"
+          else
+            BUILD_CHANNEL="dev"
+          fi
+          echo "build_channel=$BUILD_CHANNEL" >> "$GITHUB_OUTPUT"
+          echo "Build channel: $BUILD_CHANNEL"
+
       - name: Run unit tests (cleaner, built-in fragments, i18n/theme safety, CWS publisher, package verifier)
         run: |
           node --experimental-strip-types --test scripts/test-cleaner.mjs
@@ -204,34 +214,39 @@ jobs:
       - name: Build & verify Chrome, Firefox & Edge packages
         env:
           EXT_VERSION: ${{ steps.meta.outputs.version }}
+          BUILD_CHANNEL: ${{ steps.meta.outputs.build_channel }}
         run: |
           mkdir -p builds
+          SUFFIX=""
+          if [[ "$BUILD_CHANNEL" != "prod" ]]; then
+            SUFFIX="-dev"
+          fi
           {
             echo "### Extension Package Verification"
-            echo "| Target | Version | Manifest | Files | Size | Status |"
-            echo "| :--- | :--- | :--- | :--- | :--- | :--- |"
+            echo "| Target | Channel | Version | Manifest | Files | Size | Status |"
+            echo "| :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           npm run build:chrome
-          (cd dist && zip -rq "../builds/bili-cleaner-chrome-v${EXT_VERSION}.zip" .)
-          node scripts/verify-package.mjs "builds/bili-cleaner-chrome-v${EXT_VERSION}.zip" --target=chrome --expected-version="${EXT_VERSION}"
+          (cd dist && zip -rq "../builds/bili-cleaner-chrome-v${EXT_VERSION}${SUFFIX}.zip" .)
+          node scripts/verify-package.mjs "builds/bili-cleaner-chrome-v${EXT_VERSION}${SUFFIX}.zip" --target=chrome --expected-version="${EXT_VERSION}" --expected-channel="${BUILD_CHANNEL}"
 
           rm -rf dist
           npm run build:firefox
-          (cd dist && zip -rq "../builds/bili-cleaner-firefox-v${EXT_VERSION}.zip" .)
-          node scripts/verify-package.mjs "builds/bili-cleaner-firefox-v${EXT_VERSION}.zip" --target=firefox --expected-version="${EXT_VERSION}"
+          (cd dist && zip -rq "../builds/bili-cleaner-firefox-v${EXT_VERSION}${SUFFIX}.zip" .)
+          node scripts/verify-package.mjs "builds/bili-cleaner-firefox-v${EXT_VERSION}${SUFFIX}.zip" --target=firefox --expected-version="${EXT_VERSION}" --expected-channel="${BUILD_CHANNEL}"
 
           rm -rf dist
           npm run build:edge
-          (cd dist && zip -rq "../builds/bili-cleaner-edge-v${EXT_VERSION}.zip" .)
-          node scripts/verify-package.mjs "builds/bili-cleaner-edge-v${EXT_VERSION}.zip" --target=edge --expected-version="${EXT_VERSION}"
+          (cd dist && zip -rq "../builds/bili-cleaner-edge-v${EXT_VERSION}${SUFFIX}.zip" .)
+          node scripts/verify-package.mjs "builds/bili-cleaner-edge-v${EXT_VERSION}${SUFFIX}.zip" --target=edge --expected-version="${EXT_VERSION}" --expected-channel="${BUILD_CHANNEL}"
 
           (
             cd builds
             sha256sum \
-              "bili-cleaner-chrome-v${EXT_VERSION}.zip" \
-              "bili-cleaner-firefox-v${EXT_VERSION}.zip" \
-              "bili-cleaner-edge-v${EXT_VERSION}.zip" > SHA256SUMS.txt
+              "bili-cleaner-chrome-v${EXT_VERSION}${SUFFIX}.zip" \
+              "bili-cleaner-firefox-v${EXT_VERSION}${SUFFIX}.zip" \
+              "bili-cleaner-edge-v${EXT_VERSION}${SUFFIX}.zip" > SHA256SUMS.txt
           )
           ls -lh builds/
 
@@ -322,4 +337,6 @@ jobs:
           CWS_PUBLISH_TYPE: ${{ inputs.cws_publish_type || 'DEFAULT_PUBLISH' }}
           CWS_DEPLOY_PERCENTAGE: ${{ inputs.cws_deploy_percentage || '' }}
           CWS_EXPECTED_VERSION: ${{ needs.test-and-build.outputs.version }}
-        run: node scripts/publish-cws-v2.mjs "builds/bili-cleaner-chrome-v${CWS_EXPECTED_VERSION}.zip"
+        run: |
+          node scripts/verify-package.mjs "builds/bili-cleaner-chrome-v${CWS_EXPECTED_VERSION}.zip" --target=chrome --expected-version="${CWS_EXPECTED_VERSION}" --expected-channel=prod
+          node scripts/publish-cws-v2.mjs "builds/bili-cleaner-chrome-v${CWS_EXPECTED_VERSION}.zip"
