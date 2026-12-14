@@ -169,8 +169,11 @@ test("content.css and uiCleaner.ts clean search bar placeholders reversibly whil
     );
     assert.ok(searchSelMatch[1].includes(".search-input-wrap input.search-input-el"), "SEARCH_INPUT_SELECTOR must cover search.bilibili.com");
     assert.ok(cleanerTs.includes("SAVED_PLACEHOLDER_ATTR"), "uiCleaner.ts must reversibly clear and restore placeholder attributes");
+    assert.ok(cleanerTs.includes("PLACEHOLDER_HIDDEN_ATTR"), "uiCleaner.ts must mark cleaned search inputs for fallback CSS placeholder hiding");
     assert.ok(cleanerTs.includes("EXCLUDED_SPACE_SEARCH_SELECTOR"), "uiCleaner.ts must explicitly exclude creator Space inner search inputs");
     assert.ok(cleanerTs.includes('"placeholder"'), "MutationObserver must watch placeholder attribute updates");
+    assert.ok(css.includes(".center-search-container.white-bg-bar input.nav-search-input"), "content.css must cover white-bg-bar header search inputs");
+    assert.ok(css.includes('input[data-bc-placeholder-hidden="on"]'), "content.css must hide placeholders on marked search inputs");
 });
 
 test("content.css collapses filtered video card grid-item wrappers to avoid blank grid holes", () => {
@@ -189,6 +192,7 @@ test("content.css collapses filtered video card grid-item wrappers to avoid blan
 test("content.css and uiCleaner.ts hide search popover trending (single & double column) and collapse empty popovers cleanly", () => {
     const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
     const cleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
+    const contentTs = fs.readFileSync(path.join(REPO_ROOT, "src/content.ts"), "utf8");
 
     assert.ok(
         css.includes('html[data-bc-hide-search-trending="on"] .search-panel .trending'),
@@ -199,6 +203,10 @@ test("content.css and uiCleaner.ts hide search popover trending (single & double
         "content.css must hide single-column .trendings-single inside .search-panel"
     );
     assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search-container .nav-search-panel .trending'),
+        "content.css must hide .trending inside .center-search-container .nav-search-panel"
+    );
+    assert.ok(
         css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item))'),
         "content.css must collapse empty .search-panel when only trending (or hidden empty history) is present"
     );
@@ -207,12 +215,32 @@ test("content.css and uiCleaner.ts hide search popover trending (single & double
         "content.css must restore #nav-searchform border-radius via valid non-nested :has() when empty search panel is collapsed"
     );
     assert.ok(
+        css.includes("border-bottom: 1px solid var(--line_regular"),
+        "content.css must restore #nav-searchform.is-focus bottom border when empty search panel is collapsed"
+    );
+    assert.ok(
         cleanerTs.includes("syncSearchPopoverTrending"),
         "uiCleaner.ts must actively hide trending search popover sections and collapse empty panels"
     );
     assert.ok(
+        cleanerTs.includes("applyInlineHiddenState"),
+        "uiCleaner.ts must apply reversible inline display hiding to trending popovers"
+    );
+    assert.ok(
+        cleanerTs.includes("isSearchMutationRecord"),
+        "uiCleaner.ts must react synchronously to search input and popover DOM mutations"
+    );
+    assert.ok(
+        cleanerTs.includes("setupReadinessListeners"),
+        "uiCleaner.ts must re-sync on DOMContentLoaded/load after document_start"
+    );
+    assert.ok(
         cleanerTs.includes("setupSearchUiListeners"),
         "uiCleaner.ts must react immediately to search box focus/click/input interactions"
+    );
+    assert.ok(
+        contentTs.indexOf("setupUiCleaner();") < contentTs.indexOf("createContentApp();"),
+        "content.ts must initialize UI cleaner before video skipper bootstrap"
     );
 });
 

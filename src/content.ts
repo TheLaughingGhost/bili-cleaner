@@ -56,6 +56,8 @@ import {
     setupVideoModule,
 } from "./utils/video";
 
+setupUiCleaner();
+
 const app = createContentApp();
 let lifecycleRegistered = false;
 
@@ -291,5 +293,3 @@ function setCategoryColorCSSVariables() {
         style.textContent = css;
     }
 }
-
-setupUiCleaner();
