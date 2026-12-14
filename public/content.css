@@ -1324,11 +1324,20 @@ html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-t
     order: 2;
     margin-left: auto;
 }
-.video .video-header__bottom:has(> .video-type-filter[data-bc-filtered="on"]) .video-type-filter-switcher {
+.video-header__bottom:has(.video-type-filter[data-bc-filtered="on"]) .video-type-filter-switcher {
     display: none !important;
 }
 
 /* Content Cleaner non-destructive filter hiding (safe for Vue/React SPA updates and live restore) */
-[data-bc-filtered="on"] {
+[data-bc-filtered="on"],
+.radio-filter__item[data-bc-filtered="on"],
+.video-type-filter[data-bc-filtered="on"],
+.video-type-filter-switcher[data-bc-filtered="on"],
+div.items__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+div.video-list__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.items > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.video-list > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.video-list__content > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]) {
     display: none !important;
 }

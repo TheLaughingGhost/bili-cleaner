@@ -38,7 +38,6 @@ import {
     CleanerTabId,
     mountCleanerPreferences,
 } from "./options/cleaner/CleanerPreferences";
-import type { PatternGroupKey } from "./content/cleanerCore";
 import { mountGhostBackdrop } from "./utils/ghostBackdrop";
 import {
     applyThemeToDocument,
@@ -65,8 +64,13 @@ const TAB_HASH_ALIASES: Record<string, string> = {
     ui: "ui-main",
     interface: "ui-player",
     "player-overlay": "ui-player",
-    "content-cleaner": "content-filters",
-    "block-patterns": "blocking-rules",
+    "content-cleaner": "text-rules",
+    "content-filters": "attribute-rules",
+    filters: "attribute-rules",
+    attributes: "attribute-rules",
+    "blocking-rules": "text-rules",
+    "block-patterns": "text-rules",
+    patterns: "text-rules",
     "channel-whitelist": "whitelist",
     "frame-stepping": "player-tools",
     "server-data": "advanced",
@@ -79,8 +83,8 @@ function isCleanerTabId(value: string | null | undefined): value is CleanerTabId
         value === "ui-player" ||
         value === "ui-dynamic" ||
         value === "ui-space" ||
-        value === "filters" ||
-        value === "patterns" ||
+        value === "text-rules" ||
+        value === "attribute-rules" ||
         value === "player"
     );
 }
@@ -263,16 +267,7 @@ async function init() {
     const initialCleanerTab: CleanerTabId = isCleanerTabId(initialCleanerTabAttr) ? initialCleanerTabAttr : "ui-main";
     cleanerPreferencesHandle = mountCleanerPreferences(
         document.getElementById("bili-cleaner-root"),
-        initialCleanerTab,
-        (group: PatternGroupKey) => {
-            const rulesTab = document.querySelector<HTMLElement>(".tab-heading[data-tab-id='blocking-rules']");
-            if (rulesTab) {
-                activateSidebarTab(rulesTab, true);
-            } else {
-                cleanerPreferencesHandle?.setActiveTab("patterns");
-            }
-            cleanerPreferencesHandle?.setPatternGroup(group);
-        }
+        initialCleanerTab
     );
     const initialPanelId = initialMenuItem?.getAttribute("data-for") || "cleaner";
     document.getElementById(initialPanelId)?.classList.remove("hidden");

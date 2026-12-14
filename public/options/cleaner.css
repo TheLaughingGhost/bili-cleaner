@@ -718,40 +718,7 @@
 	font-variant-numeric: tabular-nums;
 }
 
-/* Blocking Rules View */
-.bc-subtabs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 7px;
-}
-
-.bc-subtab {
-	display: inline-flex;
-	align-items: center;
-	gap: 7px;
-	padding: 7px 13px;
-	border-radius: 999px;
-	background: var(--surface);
-	border: 1px solid var(--border-color);
-	color: var(--description);
-	font-size: 12.5px;
-	font-weight: 600;
-	cursor: pointer;
-	transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.bc-subtab:hover {
-	border-color: var(--border-strong);
-	color: var(--white);
-}
-
-.bc-subtab-active {
-	background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 100%);
-	border-color: transparent;
-	color: #ffffff;
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 8px -2px rgba(0, 132, 199, 0.4);
-}
-
+/* Inline Text Rules Editor inside Toggle Cards */
 .bc-count-chip {
 	font-size: 11px;
 	font-weight: 600;
@@ -762,65 +729,33 @@
 	color: var(--description);
 }
 
-.bc-subtab-active .bc-count-chip {
-	background: rgba(255, 255, 255, 0.22);
-	color: #ffffff;
-}
-
-.bc-info-strip {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	font-size: 12.5px;
-	color: var(--description);
-	padding: 0 2px;
-}
-
-.bc-tester-card {
+.bc-inline-rules {
 	display: flex;
 	flex-direction: column;
-	gap: 9px;
-	padding: 15px 18px;
-	border-radius: 14px;
-	background: var(--surface);
-	backdrop-filter: blur(20px);
-	-webkit-backdrop-filter: blur(20px);
-	border: 1px solid var(--border-color);
-	box-shadow: var(--specular-top), var(--card-shadow);
+	gap: 10px;
 }
 
-.bc-tester-label {
-	font-size: 11px;
+.bc-inline-rules-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.bc-inline-rules-meta {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 12px;
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
+	color: var(--description);
+}
+
+.bc-inline-empty {
+	font-size: 12px;
 	color: var(--muted-ink);
-}
-
-.bc-tester-verdict {
-	font-size: 12.5px;
-	padding: 8px 11px;
-	border-radius: 9px;
-}
-
-.bc-tester-verdict code {
-	font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-	color: inherit;
-	font-weight: 600;
-}
-
-.bc-verdict-hit {
-	background: rgba(255, 69, 58, 0.12);
-	border: 1px solid rgba(255, 69, 58, 0.28);
-	color: var(--server-node-unavailable);
-}
-
-.bc-verdict-pass {
-	background: rgba(48, 209, 88, 0.11);
-	border: 1px solid rgba(48, 209, 88, 0.28);
-	color: var(--server-node-available);
+	padding: 2px 2px 0;
 }
 
 .bc-pattern-form {
@@ -843,7 +778,7 @@
 .bc-pattern-list {
 	display: flex;
 	flex-direction: column;
-	gap: 8px;
+	gap: 6px;
 }
 
 .bc-pattern-item {
@@ -851,8 +786,8 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding: 11px 15px;
-	border-radius: 12px;
+	padding: 8px 12px;
+	border-radius: 10px;
 	background: var(--surface);
 	border: 1px solid var(--border-color);
 	box-shadow: var(--specular-top);

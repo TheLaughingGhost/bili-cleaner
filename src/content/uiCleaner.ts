@@ -13,8 +13,11 @@ const FILTERED_ATTR = "data-bc-filtered";
 const FILTERED_KIND_ATTR = "data-bc-filtered-kind";
 
 const OUTER_VIDEO_CARD_SELECTOR =
-    "div.upload-video-card, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
+    "div.upload-video-card, div.items__item, div.video-list__item, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
 const STANDALONE_VIDEO_CARD_SELECTOR = "div.bili-video-card, div.video-card";
+const CARD_GRID_CONTAINER_SELECTOR =
+    ".video-list, .video-list__content, .video-list-box, .items, .container, .bili-grid, .feed-list, .video-body, .section-wrap__content, .lists-content, main, section";
+const KNOWN_CARD_WRAPPER_SELECTOR = ".items__item, .video-list__item, .feed-card, .bili-feed-card";
 
 const DIRECT_DURATION_SELECTOR = "span.duration, .bili-video-card__stats__duration, span.length, .duration";
 const COVER_STAT_SELECTOR = ".bili-cover-card__stat";
@@ -24,9 +27,12 @@ const CHARGING_CARD_SELECTOR =
     '.charge-tag, .sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="charge-tag"], .upower-tag, .charging-tag';
 const CHARGING_FILTER_ICON_SELECTOR =
     '.sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="upower"], [class*="charge-tag"]';
+// ASCII-escaped Unicode matchers for Bilibili charge-only ("powered-only") labels (keeps source code 0-CJK).
+const CHARGING_CARD_TEXT_RE = /\u5145\u7535\u4e13\u5c5e|\u5145\u96fb\u5c08\u5c6c|\u5145\u7535\u62a2\u5148|\u5145\u96fb\u6436\u5148/i;
+const CHARGING_FILTER_TEXT_RE = /\u5145\u7535|\u5145\u96fb|upower|charging/i;
 const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
 const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
-const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, #h-name";
+const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
 const SEARCH_INPUT_SELECTOR = "#nav-searchform input, input.nav-search-input, input.nav-search-content, input.search-input-el";
 const SAVED_TITLE_ATTR = "data-bc-saved-title";
 
@@ -282,10 +288,10 @@ function collectVideoCards(): Element[] {
     const outerMatches = document.querySelectorAll(OUTER_VIDEO_CARD_SELECTOR);
     for (let i = 0; i < outerMatches.length; i++) {
         const el = outerMatches[i];
-        if (!seen.has(el)) {
-            seen.add(el);
-            cards.push(el);
-        }
+        if (seen.has(el)) continue;
+        if (el.parentElement?.closest(OUTER_VIDEO_CARD_SELECTOR)) continue;
+        seen.add(el);
+        cards.push(el);
     }
 
     const standaloneMatches = document.querySelectorAll(STANDALONE_VIDEO_CARD_SELECTOR);
@@ -367,7 +373,52 @@ function extractCardUploaderId(card: Element, spaceOwnerId: string | null): stri
 }
 
 function isCardCharging(card: Element): boolean {
-    return Boolean(card.querySelector(CHARGING_CARD_SELECTOR));
+    if (card.querySelector(CHARGING_CARD_SELECTOR)) return true;
+    const tags = card.querySelectorAll(TAG_SELECTOR);
+    for (let i = 0; i < tags.length; i++) {
+        const text = tags[i].textContent?.trim() ?? "";
+        if (text && CHARGING_CARD_TEXT_RE.test(text)) return true;
+    }
+    return false;
+}
+
+function isChargingFilterItem(item: Element): boolean {
+    if (item.querySelector(CHARGING_FILTER_ICON_SELECTOR)) return true;
+    const text = item.textContent?.trim() ?? "";
+    return Boolean(text && CHARGING_FILTER_TEXT_RE.test(text));
+}
+
+function isGridOrFlexContainer(el: Element): boolean {
+    if (typeof window === "undefined" || typeof window.getComputedStyle !== "function") {
+        return el.matches(CARD_GRID_CONTAINER_SELECTOR);
+    }
+    const display = window.getComputedStyle(el).display;
+    return display === "grid" || display === "inline-grid" || display === "flex" || display === "inline-flex";
+}
+
+function resolveCardHideTarget(card: Element): Element {
+    let target = card;
+    for (let depth = 0; depth < 3; depth++) {
+        const parent = target.parentElement;
+        if (!parent) break;
+        const tag = parent.tagName;
+        if (tag !== "DIV" && tag !== "LI") break;
+        if (parent.children.length !== 1) break;
+        if (parent.matches(CARD_GRID_CONTAINER_SELECTOR)) break;
+        const parentDisplay =
+            typeof window !== "undefined" && typeof window.getComputedStyle === "function"
+                ? window.getComputedStyle(parent).display
+                : "";
+        if (parentDisplay === "grid" || parentDisplay === "inline-grid") break;
+        const grandParent = parent.parentElement;
+        if (!grandParent) break;
+        if (parent.matches(KNOWN_CARD_WRAPPER_SELECTOR) || isGridOrFlexContainer(grandParent)) {
+            target = parent;
+            continue;
+        }
+        break;
+    }
+    return target;
 }
 
 const selectorFallbackClickTimestamps = new WeakMap<Element, number>();
@@ -379,7 +430,9 @@ function syncSpaceChargingSelector(): void {
     if (!cfg || !spaceOwner.isSpacePage) return;
 
     const hideCharging = shouldHideChargingForUploader(spaceOwner, cfg);
-    const typeFilters = document.querySelectorAll(".video-header__bottom .video-type-filter, .radio-filter.video-type-filter");
+    const typeFilters = document.querySelectorAll(
+        ".video-type-filter, .video-header__bottom .radio-filter:not(.video-order-filter), .space-upload .radio-filter:not(.video-order-filter)"
+    );
     for (let i = 0; i < typeFilters.length; i++) {
         const typeFilter = typeFilters[i];
         const items = typeFilter.querySelectorAll<HTMLElement>(".radio-filter__item");
@@ -389,8 +442,7 @@ function syncSpaceChargingSelector(): void {
 
         for (let j = 0; j < items.length; j++) {
             const item = items[j];
-            const isChargingItem = Boolean(item.querySelector(CHARGING_FILTER_ICON_SELECTOR));
-            if (isChargingItem) {
+            if (isChargingFilterItem(item)) {
                 setElementFiltered(item, hideCharging, "selector");
                 if (hideCharging) {
                     hidAnyChargingItem = true;
@@ -415,6 +467,9 @@ function syncSpaceChargingSelector(): void {
             }
         }
 
+        const headerBottom = typeFilter.closest(".video-header__bottom");
+        const switcher = headerBottom?.querySelector(".video-type-filter-switcher") ?? null;
+
         if (hidAnyChargingItem) {
             let visibleCount = 0;
             for (let j = 0; j < items.length; j++) {
@@ -422,10 +477,17 @@ function syncSpaceChargingSelector(): void {
                     visibleCount++;
                 }
             }
-            // Match Bilibili's own rule: hide the extra filter row when <= 1 option remains
-            setElementFiltered(typeFilter, visibleCount <= 1, "selector");
+            // Match Bilibili's own rule: hide the extra filter row and its toggle button when <= 1 option remains
+            const hideWholeFilterBar = visibleCount <= 1;
+            setElementFiltered(typeFilter, hideWholeFilterBar, "selector");
+            if (switcher) {
+                setElementFiltered(switcher, hideWholeFilterBar, "selector");
+            }
         } else {
             setElementFiltered(typeFilter, false, "selector");
+            if (switcher) {
+                setElementFiltered(switcher, false, "selector");
+            }
         }
     }
 }
@@ -461,6 +523,7 @@ function removeVideos(): void {
         if (processedVideoFingerprints.get(card) === fingerprint) continue;
         processedVideoFingerprints.set(card, fingerprint);
 
+        const hideTarget = resolveCardHideTarget(card);
         const decision = evaluateVideoCard(
             { durationStr, title, tagsText, upId, upName, isCharging },
             compiledPatterns,
@@ -468,9 +531,15 @@ function removeVideos(): void {
         );
         if (decision.shouldRemove) {
             debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title, tagsText });
-            setElementFiltered(card, true, "video");
+            setElementFiltered(hideTarget, true, "video");
+            if (hideTarget !== card) {
+                setElementFiltered(card, false, "video");
+            }
         } else {
-            setElementFiltered(card, false, "video");
+            setElementFiltered(hideTarget, false, "video");
+            if (hideTarget !== card) {
+                setElementFiltered(card, false, "video");
+            }
         }
     }
 }

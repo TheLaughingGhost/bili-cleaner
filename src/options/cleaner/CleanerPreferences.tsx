@@ -8,7 +8,6 @@ import {
     normalizeChargingListMode,
     normalizeChargingUpList,
     PatternGroupKey,
-    testSampleAgainstGroup,
     validateRegexPattern,
 } from "../../content/cleanerCore";
 import { ChargingListControl } from "./ChargingListControl";
@@ -17,7 +16,7 @@ import { getBrowserExtensionsGuide, openBrowserExtensionsPage } from "../../util
 import { translate as t } from "../../utils/i18n";
 
 export type UiPageTabId = "ui-main" | "ui-player" | "ui-dynamic" | "ui-space";
-export type CleanerTabId = UiPageTabId | "filters" | "patterns" | "player";
+export type CleanerTabId = UiPageTabId | "text-rules" | "attribute-rules" | "player";
 
 export function isUiPageTab(tab: CleanerTabId): tab is UiPageTabId {
     return tab === "ui-main" || tab === "ui-player" || tab === "ui-dynamic" || tab === "ui-space";
@@ -25,7 +24,6 @@ export function isUiPageTab(tab: CleanerTabId): tab is UiPageTabId {
 
 export interface CleanerPreferencesHandle {
     setActiveTab: (tab: CleanerTabId) => void;
-    setPatternGroup: (group: PatternGroupKey) => void;
 }
 
 type BooleanCleanerKey =
@@ -97,7 +95,6 @@ const FILTER_RULE_GROUP_MAP: Partial<Record<BooleanCleanerKey, PatternGroupKey>>
 interface PatternGroupMeta {
     title: string;
     hint: string;
-    samplePlaceholder: string;
 }
 
 function getPatternGroupMeta(): Record<PatternGroupKey, PatternGroupMeta> {
@@ -105,27 +102,22 @@ function getPatternGroupMeta(): Record<PatternGroupKey, PatternGroupMeta> {
         common: {
             title: t("bcGroupCommon", "Common"),
             hint: t("bcGroupCommonHint", "Applies to comments, dynamic posts, and video titles together."),
-            samplePlaceholder: t("bcGroupCommonPlaceholder", "Type sample text to test your Common rules..."),
         },
         comment: {
             title: t("bcGroupComment", "Comments"),
             hint: t("bcGroupCommentHint", "Hides matching comments and replies on videos and posts (also applies Common rules)."),
-            samplePlaceholder: t("bcGroupCommentPlaceholder", "Type a sample comment to test..."),
         },
         status: {
             title: t("bcGroupStatus", "Dynamic Posts"),
             hint: t("bcGroupStatusHint", "Hides matching posts in your dynamic feed (also applies Common rules)."),
-            samplePlaceholder: t("bcGroupStatusPlaceholder", "Type sample dynamic post text to test..."),
         },
         video: {
             title: t("bcGroupVideo", "Video Titles"),
             hint: t("bcGroupVideoHint", "Hides recommended videos with matching titles (also applies Common rules)."),
-            samplePlaceholder: t("bcGroupVideoPlaceholder", "Type a sample video title to test..."),
         },
         up: {
             title: t("bcGroupUp", "Uploaders"),
             hint: t("bcGroupUpHint", "Hides recommended videos from matching uploaders."),
-            samplePlaceholder: t("bcGroupUpPlaceholder", "Type a sample uploader name to test..."),
         },
     };
 }
@@ -137,8 +129,6 @@ type CleanerResetKey =
     | "cleanerChargingUpList"
     | "cleanerMinVideoDuration"
     | "cleanerFrameStepFps";
-
-const PATTERN_GROUP_ORDER: readonly PatternGroupKey[] = ["common", "comment", "status", "video", "up"];
 
 const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
     "cleanerHideNavApp",
@@ -562,12 +552,62 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
     return items;
 }
 
-function getFilterToggles(): readonly ToggleItemDef[] {
-    const sectionLabel = t("bcTabFilters", "Content Filters");
+function getTextFilterToggles(): readonly ToggleItemDef[] {
+    const sectionLabel = t("bcTabTextRules", "Text Rules");
+    return [
+        {
+            key: "cleanerFilterComments",
+            tab: "text-rules",
+            sectionLabel,
+            title: t("bcFilterCommentsTitle", "Filter Comments"),
+            description: t(
+                "bcFilterCommentsDesc",
+                "Hides comments and replies that match your Common or Comments blocking rules."
+            ),
+            keywords: "comment spam replies block text rules",
+        },
+        {
+            key: "cleanerFilterStatuses",
+            tab: "text-rules",
+            sectionLabel,
+            title: t("bcFilterStatusesTitle", "Filter Dynamic Feed Posts"),
+            description: t(
+                "bcFilterStatusesDesc",
+                "Hides dynamic feed posts that match your Common or Dynamic Posts blocking rules."
+            ),
+            keywords: "status dynamic post feed block text rules",
+        },
+        {
+            key: "cleanerFilterVideoTitles",
+            tab: "text-rules",
+            sectionLabel,
+            title: t("bcFilterVideoTitlesTitle", "Filter Videos by Title"),
+            description: t(
+                "bcFilterVideoTitlesDesc",
+                "Hides recommended videos whose titles match your Common or Video Titles blocking rules."
+            ),
+            keywords: "video title clickbait block text rules",
+        },
+        {
+            key: "cleanerFilterUploaders",
+            tab: "text-rules",
+            sectionLabel,
+            title: t("bcFilterUploadersTitle", "Filter Videos by Uploader"),
+            description: t(
+                "bcFilterUploadersDesc",
+                "Hides recommended videos from uploaders matching your Uploaders blocking rules."
+            ),
+            keywords: "uploader author channel name block text rules",
+        },
+    ];
+}
+
+function getAttributeFilterToggles(): readonly ToggleItemDef[] {
+    const sectionLabel = t("bcTabAttributeRules", "Attribute Rules");
     return [
         {
             key: "cleanerHideChargingVideos",
-            tab: "filters",
+            tab: "attribute-rules",
             sectionLabel,
             title: t("bcChargingTitle", "Filter Charge-Only Videos by Creator"),
             description: t(
@@ -575,33 +615,11 @@ function getFilterToggles(): readonly ToggleItemDef[] {
                 "Hides charge-only (powered-only) videos and the Space filter option per creator using Blocklist or Allowlist mode."
             ),
             badge: t("bcBadgePerCreator", "Per UP"),
-            keywords: "charge charging powered exclusive up blocklist allowlist space",
-        },
-        {
-            key: "cleanerFilterComments",
-            tab: "filters",
-            sectionLabel,
-            title: t("bcFilterCommentsTitle", "Filter Comments"),
-            description: t(
-                "bcFilterCommentsDesc",
-                "Hides comments and replies that match your Common or Comments blocking rules."
-            ),
-            keywords: "comment spam replies block rules",
-        },
-        {
-            key: "cleanerFilterStatuses",
-            tab: "filters",
-            sectionLabel,
-            title: t("bcFilterStatusesTitle", "Filter Dynamic Feed Posts"),
-            description: t(
-                "bcFilterStatusesDesc",
-                "Hides dynamic feed posts that match your Common or Dynamic Posts blocking rules."
-            ),
-            keywords: "status dynamic post feed block rules",
+            keywords: "charge charging powered exclusive up blocklist allowlist space attribute",
         },
         {
             key: "cleanerFilterShortVideos",
-            tab: "filters",
+            tab: "attribute-rules",
             sectionLabel,
             title: t("bcFilterShortVideosTitle", "Filter Short Videos by Duration"),
             description: t(
@@ -609,29 +627,7 @@ function getFilterToggles(): readonly ToggleItemDef[] {
                 "Hides recommended videos shorter than the minimum duration threshold below."
             ),
             badge: t("bcBadgeDuration", "Duration"),
-            keywords: "short video duration seconds length threshold",
-        },
-        {
-            key: "cleanerFilterVideoTitles",
-            tab: "filters",
-            sectionLabel,
-            title: t("bcFilterVideoTitlesTitle", "Filter Videos by Title"),
-            description: t(
-                "bcFilterVideoTitlesDesc",
-                "Hides recommended videos whose titles match your Common or Video Titles blocking rules."
-            ),
-            keywords: "video title clickbait block rules",
-        },
-        {
-            key: "cleanerFilterUploaders",
-            tab: "filters",
-            sectionLabel,
-            title: t("bcFilterUploadersTitle", "Filter Videos by Uploader"),
-            description: t(
-                "bcFilterUploadersDesc",
-                "Hides recommended videos from uploaders matching your Uploaders blocking rules."
-            ),
-            keywords: "uploader author channel name block rules",
+            keywords: "short video duration seconds length threshold attribute",
         },
     ];
 }
@@ -684,17 +680,6 @@ const FEATURE_COUNT_KEYS: readonly BooleanCleanerKey[] = [
     "cleanerFilterUploaders",
     "cleanerFrameStepper",
 ];
-
-function originLabel(origin: string | undefined): string {
-    switch (origin) {
-        case "custom":
-            return t("bcOriginCustom", "Custom rule");
-        case "common-custom":
-            return t("bcOriginCommon", "Common rule");
-        default:
-            return t("bcOriginRule", "Rule");
-    }
-}
 
 function readRawConfigBool(key: BooleanCleanerKey): boolean {
     const raw = Config.config[key];
@@ -750,24 +735,22 @@ function SwitchRow({
 
 export function CleanerPreferences({
     activeTab = "ui-main",
-    requestedGroup,
-    requestedGroupNonce = 0,
-    onNavigateToRules,
 }: {
     activeTab?: CleanerTabId;
-    requestedGroup?: PatternGroupKey;
-    requestedGroupNonce?: number;
-    onNavigateToRules?: (group: PatternGroupKey) => void;
 }): JSX.Element {
     const [, forceRender] = React.useReducer((x: number) => x + 1, 0);
-    const [activeGroup, setActiveGroup] = React.useState<PatternGroupKey>(requestedGroup ?? "common");
     const [searchQuery, setSearchQuery] = React.useState("");
-    const [newPattern, setNewPattern] = React.useState("");
-    const [patternError, setPatternError] = React.useState("");
-    const [sampleInput, setSampleInput] = React.useState("");
+    const [patternDrafts, setPatternDrafts] = React.useState<Record<PatternGroupKey, string>>({
+        common: "",
+        comment: "",
+        status: "",
+        video: "",
+        up: "",
+    });
+    const [patternErrors, setPatternErrors] = React.useState<Partial<Record<PatternGroupKey, string>>>({});
     const [confirmReset, setConfirmReset] = React.useState(false);
-    const [confirmClearGroup, setConfirmClearGroup] = React.useState(false);
-    const [copiedPattern, setCopiedPattern] = React.useState<string | null>(null);
+    const [confirmClearGroup, setConfirmClearGroup] = React.useState<PatternGroupKey | null>(null);
+    const [copiedPatternKey, setCopiedPatternKey] = React.useState<string | null>(null);
     const [toastText, setToastText] = React.useState<string | null>(null);
 
     const searchInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -777,27 +760,26 @@ export function CleanerPreferences({
     React.useEffect(() => {
         setSearchQuery("");
         setConfirmReset(false);
-        setConfirmClearGroup(false);
+        setConfirmClearGroup(null);
     }, [activeTab]);
-
-    React.useEffect(() => {
-        if (requestedGroup) {
-            setActiveGroup(requestedGroup);
-            setPatternError("");
-            setConfirmClearGroup(false);
-        }
-    }, [requestedGroup, requestedGroupNonce]);
 
     const patternGroupMeta = React.useMemo(() => getPatternGroupMeta(), []);
     const uiGroups = React.useMemo(() => getUiCleanerGroups(), []);
     const uiToggles = React.useMemo(() => uiGroups.flatMap((group) => group.items), [uiGroups]);
     const playerControlsToggles = React.useMemo(() => getPlayerControlsToggles(), []);
     const playerToolbarIcons = React.useMemo(() => getPlayerToolbarIcons(), []);
-    const filterToggles = React.useMemo(() => getFilterToggles(), []);
+    const textFilterToggles = React.useMemo(() => getTextFilterToggles(), []);
+    const attributeFilterToggles = React.useMemo(() => getAttributeFilterToggles(), []);
     const playerToggles = React.useMemo(() => getPlayerToggles(), []);
     const allSearchableToggles = React.useMemo(
-        () => [...uiToggles, ...playerControlsToggles, ...filterToggles, ...playerToggles],
-        [uiToggles, playerControlsToggles, filterToggles, playerToggles]
+        () => [
+            ...uiToggles,
+            ...playerControlsToggles,
+            ...textFilterToggles,
+            ...attributeFilterToggles,
+            ...playerToggles,
+        ],
+        [uiToggles, playerControlsToggles, textFilterToggles, attributeFilterToggles, playerToggles]
     );
     const durationPresets = React.useMemo(
         () => [
@@ -907,9 +889,9 @@ export function CleanerPreferences({
         for (const key of ALL_CLEANER_KEYS) {
             resetCleanerConfigKey(key);
         }
-        setPatternError("");
+        setPatternErrors({});
         setConfirmReset(false);
-        setConfirmClearGroup(false);
+        setConfirmClearGroup(null);
         forceRender();
         showToast(t("bcToastReset", "Cleaner preferences restored to defaults"));
     };
@@ -925,30 +907,43 @@ export function CleanerPreferences({
         [activePageGroups]
     );
     const activePageEnabledCount = activePageToggles.filter((item) => getItemChecked(item)).length;
-    const filterActiveCount = filterToggles.filter((item) => getItemChecked(item)).length;
+    const textFilterActiveCount = textFilterToggles.filter((item) => getItemChecked(item)).length;
+    const attributeFilterActiveCount = attributeFilterToggles.filter((item) => getItemChecked(item)).length;
+    const commonRulesActive =
+        getBool("cleanerFilterComments") || getBool("cleanerFilterStatuses") || getBool("cleanerFilterVideoTitles");
 
-    const patternKey = PATTERN_KEY_MAP[activeGroup];
-    const customList: string[] = Array.isArray(Config.config[patternKey]) ? Config.config[patternKey] : [];
+    const getGroupRules = (group: PatternGroupKey): string[] => {
+        const key = PATTERN_KEY_MAP[group];
+        return Array.isArray(Config.config[key]) ? Config.config[key] : [];
+    };
 
-    const handleAddPattern = (e: React.FormEvent) => {
+    const handleAddPattern = (group: PatternGroupKey, e: React.FormEvent) => {
         e.preventDefault();
-        const lines = newPattern
+        const rawDraft = patternDrafts[group] || "";
+        const lines = rawDraft
             .split(/\r?\n/)
             .map((line) => line.trim())
             .filter(Boolean);
 
         if (lines.length === 0) {
-            setPatternError(t("bcErrEmptyPattern", "Please enter a keyword or blocking rule."));
+            setPatternErrors((prev) => ({
+                ...prev,
+                [group]: t("bcErrEmptyPattern", "Please enter a keyword or blocking rule."),
+            }));
             return;
         }
 
-        const nextList = [...customList];
+        const existing = getGroupRules(group);
+        const nextList = [...existing];
         let added = 0;
         for (const line of lines) {
             const check = validateRegexPattern(line);
             if (!check.ok) {
                 const detail = "error" in check ? check.error : "syntax error";
-                setPatternError(t("bcErrInvalidPattern", `Invalid rule "${line}": ${detail}`, [line, detail]));
+                setPatternErrors((prev) => ({
+                    ...prev,
+                    [group]: t("bcErrInvalidPattern", `Invalid rule "${line}": ${detail}`, [line, detail]),
+                }));
                 return;
             }
             if (!nextList.includes(line)) {
@@ -958,13 +953,16 @@ export function CleanerPreferences({
         }
 
         if (added === 0) {
-            setPatternError(t("bcErrDuplicatePattern", "This rule already exists in this group."));
+            setPatternErrors((prev) => ({
+                ...prev,
+                [group]: t("bcErrDuplicatePattern", "This rule already exists in this group."),
+            }));
             return;
         }
 
-        Config.config[patternKey] = nextList;
-        setNewPattern("");
-        setPatternError("");
+        Config.config[PATTERN_KEY_MAP[group]] = nextList;
+        setPatternDrafts((prev) => ({ ...prev, [group]: "" }));
+        setPatternErrors((prev) => ({ ...prev, [group]: "" }));
         forceRender();
         showToast(
             added === 1
@@ -973,39 +971,36 @@ export function CleanerPreferences({
         );
     };
 
-    const handleRemovePattern = (pattern: string) => {
-        Config.config[patternKey] = customList.filter((item) => item !== pattern);
+    const handleRemovePattern = (group: PatternGroupKey, pattern: string) => {
+        const existing = getGroupRules(group);
+        Config.config[PATTERN_KEY_MAP[group]] = existing.filter((item) => item !== pattern);
         forceRender();
         showToast(t("bcToastRemovedPattern", "Removed blocking rule"));
     };
 
-    const handleClearGroup = () => {
-        Config.config[patternKey] = [];
-        setConfirmClearGroup(false);
+    const handleClearGroup = (group: PatternGroupKey) => {
+        Config.config[PATTERN_KEY_MAP[group]] = [];
+        setConfirmClearGroup(null);
         forceRender();
         showToast(
             t(
                 "bcToastClearedGroup",
-                `Cleared ${patternGroupMeta[activeGroup].title} blocking rules`,
-                [patternGroupMeta[activeGroup].title]
+                `Cleared ${patternGroupMeta[group].title} blocking rules`,
+                [patternGroupMeta[group].title]
             )
         );
     };
 
-    const handleCopyPattern = async (pat: string) => {
+    const handleCopyPattern = async (group: PatternGroupKey, pat: string) => {
+        const token = `${group}:${pat}`;
         try {
             await navigator.clipboard.writeText(pat);
-            setCopiedPattern(pat);
-            window.setTimeout(() => setCopiedPattern((curr) => (curr === pat ? null : curr)), 1400);
+            setCopiedPatternKey(token);
+            window.setTimeout(() => setCopiedPatternKey((curr) => (curr === token ? null : curr)), 1400);
         } catch {
             // Clipboard unavailable in restricted context
         }
     };
-
-    const sampleResult = React.useMemo(() => {
-        if (!sampleInput.trim()) return null;
-        return testSampleAgainstGroup(sampleInput, activeGroup, Config.config);
-    }, [sampleInput, activeGroup, customList.length]);
 
     const normalizedSearch = searchQuery.trim().toLowerCase();
     const searchMatches = React.useMemo(() => {
@@ -1023,31 +1018,118 @@ export function CleanerPreferences({
     const msPerFrame = (1000 / currentFps).toFixed(1);
     const currentDurationLabel = currentDuration === 0 ? t("bcDurationOff", "Off") : formatDurationLabel(currentDuration);
 
-    const renderFilterRulesLink = (itemKey: BooleanCleanerKey) => {
-        const ruleGroup = FILTER_RULE_GROUP_MAP[itemKey];
-        if (!ruleGroup || !onNavigateToRules) return null;
-        const groupKey = PATTERN_KEY_MAP[ruleGroup];
-        const count = Array.isArray(Config.config[groupKey]) ? Config.config[groupKey].length : 0;
+    const renderInlineRuleEditor = (group: PatternGroupKey, disabled = false) => {
+        const list = getGroupRules(group);
+        const draft = patternDrafts[group] || "";
+        const errorText = patternErrors[group] || "";
+        const groupTitle = patternGroupMeta[group].title;
+
         return (
-            <div className="bc-filter-footer">
-                <button
-                    type="button"
-                    className="bc-filter-rules-link"
-                    data-manage-rules-group={ruleGroup}
-                    onClick={() => onNavigateToRules(ruleGroup)}
-                >
-                    <span>{t("bcManageRulesLink", "Manage Rules")}</span>
-                    <span className="bc-count-chip">{count}</span>
-                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                        <path
-                            d="M6 3.5L10.5 8L6 12.5"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                    </svg>
-                </button>
+            <div className={`bc-subpanel bc-inline-rules ${disabled ? "bc-disabled" : ""}`} data-rule-group={group}>
+                <div className="bc-inline-rules-head">
+                    <div className="bc-inline-rules-meta">
+                        <span>
+                            {t(
+                                "bcCustomPatternsHeading",
+                                `${groupTitle} Blocking Rules (${list.length})`,
+                                [groupTitle, String(list.length)]
+                            )}
+                        </span>
+                    </div>
+                    {list.length > 0 &&
+                        (confirmClearGroup !== group ? (
+                            <button
+                                type="button"
+                                className="bc-link-btn bc-link-danger"
+                                disabled={disabled}
+                                onClick={() => setConfirmClearGroup(group)}
+                            >
+                                {t("bcClearGroup", "Clear Group")}
+                            </button>
+                        ) : (
+                            <div className="bc-confirm-group">
+                                <button
+                                    type="button"
+                                    className="bc-danger-btn"
+                                    onClick={() => handleClearGroup(group)}
+                                >
+                                    {t("bcConfirmClear", "Confirm Clear")}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bc-ghost-btn"
+                                    onClick={() => setConfirmClearGroup(null)}
+                                >
+                                    {t("cancel", "Cancel")}
+                                </button>
+                            </div>
+                        ))}
+                </div>
+
+                <form className="bc-pattern-form" onSubmit={(e) => handleAddPattern(group, e)}>
+                    <input
+                        type="text"
+                        className="bc-text-input"
+                        disabled={disabled}
+                        placeholder={t(
+                            "bcAddPatternPlaceholder",
+                            "Enter a keyword or rule to block (e.g. Promo|clickbait)"
+                        )}
+                        value={draft}
+                        onChange={(e) => {
+                            const val = e.target.value;
+                            setPatternDrafts((prev) => ({ ...prev, [group]: val }));
+                            if (errorText) {
+                                setPatternErrors((prev) => ({ ...prev, [group]: "" }));
+                            }
+                        }}
+                    />
+                    <button type="submit" className="bc-add-btn" disabled={disabled}>
+                        {t("bcAddPattern", "Add Rule")}
+                    </button>
+                </form>
+                {errorText && <div className="bc-error">{errorText}</div>}
+
+                {list.length === 0 ? (
+                    <div className="bc-inline-empty">
+                        {t(
+                            "bcNoCustomPatterns",
+                            `No blocking rules in ${groupTitle} yet. Add a keyword or rule above.`,
+                            [groupTitle]
+                        )}
+                    </div>
+                ) : (
+                    <div className="bc-pattern-list">
+                        {list.map((pat) => {
+                            const copyToken = `${group}:${pat}`;
+                            return (
+                                <div key={pat} className="bc-pattern-item">
+                                    <code>{pat}</code>
+                                    <div className="bc-pattern-actions">
+                                        <button
+                                            type="button"
+                                            className="bc-mini-btn"
+                                            disabled={disabled}
+                                            onClick={() => void handleCopyPattern(group, pat)}
+                                        >
+                                            {copiedPatternKey === copyToken
+                                                ? t("bcCopied", "Copied")
+                                                : t("bcCopy", "Copy")}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="bc-remove-btn"
+                                            disabled={disabled}
+                                            onClick={() => handleRemovePattern(group, pat)}
+                                        >
+                                            {t("whitelistRemove", "Remove")}
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                )}
             </div>
         );
     };
@@ -1239,8 +1321,8 @@ export function CleanerPreferences({
         "ui-player": t("optionsItemUiPlayer", "Player Page"),
         "ui-dynamic": t("optionsItemUiDynamic", "Dynamic Page"),
         "ui-space": t("optionsItemUiSpace", "Creator Space"),
-        filters: t("bcTabFilters", "Content Filters"),
-        patterns: t("bcTabPatterns", "Blocking Rules"),
+        "text-rules": t("bcTabTextRules", "Text Rules"),
+        "attribute-rules": t("bcTabAttributeRules", "Attribute Rules"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
 
@@ -1261,13 +1343,13 @@ export function CleanerPreferences({
             "bcSubtitleUiSpace",
             "Expand upload filter pills inline on creator pages for faster video browsing."
         ),
-        filters: t(
-            "bcSubtitleFilters",
-            "Automatically filter charge-only videos per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
+        "text-rules": t(
+            "bcSubtitleTextRules",
+            "Filter comments, dynamic posts, video titles, and uploaders with keywords or regular expressions."
         ),
-        patterns: t(
-            "bcSubtitlePatterns",
-            "Add keywords or regular expressions for comments, dynamic posts, video titles, and uploaders, and test them live."
+        "attribute-rules": t(
+            "bcSubtitleAttributeRules",
+            "Filter videos by attributes such as charge-only status and minimum duration."
         ),
         player: t(
             "bcSubtitleFrameStepping",
@@ -1398,6 +1480,7 @@ export function CleanerPreferences({
                         <div className="bc-card-list">
                             {searchMatches.map((item) => {
                                 const checked = getItemChecked(item);
+                                const ruleGroup = FILTER_RULE_GROUP_MAP[item.key];
                                 return (
                                     <SwitchRow
                                         key={item.key}
@@ -1415,7 +1498,7 @@ export function CleanerPreferences({
                                             </div>
                                         )}
                                         {item.key === "hideVideoPlayerControls" && renderPlayerToolbarIconsSubgrid()}
-                                        {renderFilterRulesLink(item.key)}
+                                        {ruleGroup && renderInlineRuleEditor(ruleGroup, !checked)}
                                         {item.key === "cleanerHideChargingVideos" && renderChargingControl()}
                                         {item.key === "cleanerFilterShortVideos" && renderDurationControl()}
                                         {item.key === "cleanerFrameStepper" && renderFpsControl()}
@@ -1580,33 +1663,37 @@ export function CleanerPreferences({
                         </section>
                     )}
 
-                    {activeTab === "filters" && (
+                    {activeTab === "text-rules" && (
                         <section
-                            id="bc-panel-filters"
+                            id="bc-panel-text-rules"
                             className="bc-panel"
-                            aria-label={viewTitles.filters}
+                            aria-label={viewTitles["text-rules"]}
                         >
                             <div className="bc-section-bar">
                                 <span className="bc-section-summary">
                                     {t(
-                                        "bcFiltersSummary",
-                                        "Automatically hide unwanted comments, dynamic posts, and video recommendations as you browse."
+                                        "bcTextRulesSummary",
+                                        "Toggle each text filter and manage its keywords or regular expressions directly in one place."
                                     )}
                                 </span>
                                 <div className="bc-bulk-actions">
                                     <button
                                         type="button"
                                         className="bc-link-btn"
-                                        disabled={filterActiveCount === filterToggles.length}
-                                        onClick={() => setBulkToggles(filterToggles, true, t("bcTabFilters", "Content Filters"))}
+                                        disabled={textFilterActiveCount === textFilterToggles.length}
+                                        onClick={() =>
+                                            setBulkToggles(textFilterToggles, true, viewTitles["text-rules"])
+                                        }
                                     >
                                         {t("bcEnableAll", "Enable All")}
                                     </button>
                                     <button
                                         type="button"
                                         className="bc-link-btn"
-                                        disabled={filterActiveCount === 0}
-                                        onClick={() => setBulkToggles(filterToggles, false, t("bcTabFilters", "Content Filters"))}
+                                        disabled={textFilterActiveCount === 0}
+                                        onClick={() =>
+                                            setBulkToggles(textFilterToggles, false, viewTitles["text-rules"])
+                                        }
                                     >
                                         {t("bcDisableAll", "Disable All")}
                                     </button>
@@ -1614,180 +1701,99 @@ export function CleanerPreferences({
                             </div>
 
                             <div className="bc-card-list">
-                                {filterToggles.map((item) => (
+                                <div
+                                    className={`bc-card ${commonRulesActive ? "bc-card-on" : ""}`}
+                                    data-rule-group-card="common"
+                                >
+                                    <div className="bc-card-row">
+                                        <div className="bc-card-copy">
+                                            <div className="bc-card-title-row">
+                                                <span className="bc-card-title">
+                                                    {t("bcCommonRulesTitle", "Common Rules")}
+                                                </span>
+                                                <span className="bc-badge">{t("bcBadgeShared", "Shared")}</span>
+                                            </div>
+                                            <div className="bc-card-desc">{patternGroupMeta.common.hint}</div>
+                                        </div>
+                                    </div>
+                                    {renderInlineRuleEditor("common", !commonRulesActive)}
+                                </div>
+
+                                {textFilterToggles.map((item) => {
+                                    const checked = getItemChecked(item);
+                                    const ruleGroup = FILTER_RULE_GROUP_MAP[item.key];
+                                    return (
+                                        <SwitchRow
+                                            key={item.key}
+                                            item={item}
+                                            checked={checked}
+                                            onChange={(val) => setItemChecked(item, val)}
+                                        >
+                                            {ruleGroup && renderInlineRuleEditor(ruleGroup, !checked)}
+                                        </SwitchRow>
+                                    );
+                                })}
+                            </div>
+                        </section>
+                    )}
+
+                    {activeTab === "attribute-rules" && (
+                        <section
+                            id="bc-panel-attribute-rules"
+                            className="bc-panel"
+                            aria-label={viewTitles["attribute-rules"]}
+                        >
+                            <div className="bc-section-bar">
+                                <span className="bc-section-summary">
+                                    {t(
+                                        "bcAttributeRulesSummary",
+                                        "Filter videos using non-text attributes like creator charge-only status and video duration."
+                                    )}
+                                </span>
+                                <div className="bc-bulk-actions">
+                                    <button
+                                        type="button"
+                                        className="bc-link-btn"
+                                        disabled={attributeFilterActiveCount === attributeFilterToggles.length}
+                                        onClick={() =>
+                                            setBulkToggles(
+                                                attributeFilterToggles,
+                                                true,
+                                                viewTitles["attribute-rules"]
+                                            )
+                                        }
+                                    >
+                                        {t("bcEnableAll", "Enable All")}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="bc-link-btn"
+                                        disabled={attributeFilterActiveCount === 0}
+                                        onClick={() =>
+                                            setBulkToggles(
+                                                attributeFilterToggles,
+                                                false,
+                                                viewTitles["attribute-rules"]
+                                            )
+                                        }
+                                    >
+                                        {t("bcDisableAll", "Disable All")}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className="bc-card-list">
+                                {attributeFilterToggles.map((item) => (
                                     <SwitchRow
                                         key={item.key}
                                         item={item}
                                         checked={getItemChecked(item)}
                                         onChange={(val) => setItemChecked(item, val)}
                                     >
-                                        {renderFilterRulesLink(item.key)}
                                         {item.key === "cleanerHideChargingVideos" && renderChargingControl()}
                                         {item.key === "cleanerFilterShortVideos" && renderDurationControl()}
                                     </SwitchRow>
                                 ))}
-                            </div>
-                        </section>
-                    )}
-
-                    {activeTab === "patterns" && (
-                        <section
-                            id="bc-panel-patterns"
-                            className="bc-panel"
-                            aria-label={viewTitles.patterns}
-                        >
-                            <div className="bc-subtabs" role="tablist" aria-label={t("bcPatternGroupsAria", "Rule groups")}>
-                                {PATTERN_GROUP_ORDER.map((group) => {
-                                    const count = Array.isArray(Config.config[PATTERN_KEY_MAP[group]])
-                                        ? Config.config[PATTERN_KEY_MAP[group]].length
-                                        : 0;
-                                    return (
-                                        <button
-                                            key={group}
-                                            type="button"
-                                            role="tab"
-                                            data-rule-group={group}
-                                            aria-selected={activeGroup === group}
-                                            className={`bc-subtab ${activeGroup === group ? "bc-subtab-active" : ""}`}
-                                            onClick={() => {
-                                                setActiveGroup(group);
-                                                setPatternError("");
-                                                setConfirmClearGroup(false);
-                                            }}
-                                        >
-                                            <span>{patternGroupMeta[group].title}</span>
-                                            <span className="bc-count-chip">{count}</span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-
-                            <div className="bc-info-strip">
-                                <span>{patternGroupMeta[activeGroup].hint}</span>
-                            </div>
-
-                            {/* Live Rule Tester */}
-                            <div className="bc-tester-card">
-                                <div className="bc-tester-label">{t("bcLiveTester", "Test Your Rules")}</div>
-                                <input
-                                    type="text"
-                                    className="bc-text-input"
-                                    placeholder={patternGroupMeta[activeGroup].samplePlaceholder}
-                                    value={sampleInput}
-                                    onChange={(e) => setSampleInput(e.target.value)}
-                                />
-                                {sampleResult && (
-                                    <div
-                                        className={`bc-tester-verdict ${
-                                            sampleResult.matched ? "bc-verdict-hit" : "bc-verdict-pass"
-                                        }`}
-                                    >
-                                        {sampleResult.matched ? (
-                                            <>
-                                                <strong>{t("bcVerdictBlocked", "Hidden")}</strong>{" "}
-                                                ({originLabel(sampleResult.origin)}):{" "}
-                                                <code>{sampleResult.pattern}</code>
-                                            </>
-                                        ) : (
-                                            <>
-                                                <strong>{t("bcVerdictAllowed", "Shown")}</strong> —{" "}
-                                                {t(
-                                                    "bcVerdictAllowedDesc",
-                                                    `no active rule in ${patternGroupMeta[activeGroup].title} matched this text.`,
-                                                    [patternGroupMeta[activeGroup].title]
-                                                )}
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                            </div>
-
-                            {/* Add blocking rule form */}
-                            <form className="bc-pattern-form" onSubmit={handleAddPattern}>
-                                <input
-                                    type="text"
-                                    className="bc-text-input"
-                                    placeholder={t(
-                                        "bcAddPatternPlaceholder",
-                                        "Enter a keyword or rule to block (e.g. Promo|clickbait)"
-                                    )}
-                                    value={newPattern}
-                                    onChange={(e) => {
-                                        setNewPattern(e.target.value);
-                                        if (patternError) setPatternError("");
-                                    }}
-                                />
-                                <button type="submit" className="bc-add-btn">
-                                    {t("bcAddPattern", "Add Rule")}
-                                </button>
-                            </form>
-                            {patternError && <div className="bc-error">{patternError}</div>}
-
-                            <div className="bc-section-bar">
-                                <span className="bc-section-summary">
-                                    {t(
-                                        "bcCustomPatternsHeading",
-                                        `${patternGroupMeta[activeGroup].title} Blocking Rules (${customList.length})`,
-                                        [patternGroupMeta[activeGroup].title, String(customList.length)]
-                                    )}
-                                </span>
-                                {customList.length > 0 &&
-                                    (!confirmClearGroup ? (
-                                        <button
-                                            type="button"
-                                            className="bc-link-btn bc-link-danger"
-                                            onClick={() => setConfirmClearGroup(true)}
-                                        >
-                                            {t("bcClearGroup", "Clear Group")}
-                                        </button>
-                                    ) : (
-                                        <div className="bc-confirm-group">
-                                            <button type="button" className="bc-danger-btn" onClick={handleClearGroup}>
-                                                {t("bcConfirmClear", "Confirm Clear")}
-                                            </button>
-                                            <button
-                                                type="button"
-                                                className="bc-ghost-btn"
-                                                onClick={() => setConfirmClearGroup(false)}
-                                            >
-                                                {t("cancel", "Cancel")}
-                                            </button>
-                                        </div>
-                                    ))}
-                            </div>
-
-                            <div className="bc-pattern-list">
-                                {customList.length === 0 ? (
-                                    <div className="bc-empty">
-                                        {t(
-                                            "bcNoCustomPatterns",
-                                            `No blocking rules in ${patternGroupMeta[activeGroup].title} yet. Add a keyword or rule above and test it live.`,
-                                            [patternGroupMeta[activeGroup].title]
-                                        )}
-                                    </div>
-                                ) : (
-                                    customList.map((pat) => (
-                                        <div key={pat} className="bc-pattern-item">
-                                            <code>{pat}</code>
-                                            <div className="bc-pattern-actions">
-                                                <button
-                                                    type="button"
-                                                    className="bc-mini-btn"
-                                                    onClick={() => void handleCopyPattern(pat)}
-                                                >
-                                                    {copiedPattern === pat ? t("bcCopied", "Copied") : t("bcCopy", "Copy")}
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    className="bc-remove-btn"
-                                                    onClick={() => handleRemovePattern(pat)}
-                                                >
-                                                    {t("whitelistRemove", "Remove")}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))
-                                )}
                             </div>
                         </section>
                     )}
@@ -1802,7 +1808,7 @@ export function CleanerPreferences({
                                 <span className="bc-section-summary">
                                     {t(
                                         "bcPlayerSummary",
-                                        "Frame stepping works independently even when Page & Content Cleaner is paused."
+                                        "Press Comma (,) or Period (.) on any Bilibili video to step one frame at a time."
                                     )}
                                 </span>
                             </div>
@@ -1838,24 +1844,14 @@ export function CleanerPreferences({
 
 export function mountCleanerPreferences(
     container: HTMLElement | null,
-    initialTab: CleanerTabId = "ui-main",
-    onNavigateToRules?: (group: PatternGroupKey) => void
+    initialTab: CleanerTabId = "ui-main"
 ): CleanerPreferencesHandle | null {
     if (!container) return null;
     const root = createRoot(container);
     let currentTab: CleanerTabId = initialTab;
-    let requestedGroup: PatternGroupKey | undefined;
-    let requestedGroupNonce = 0;
 
     const render = () => {
-        root.render(
-            <CleanerPreferences
-                activeTab={currentTab}
-                requestedGroup={requestedGroup}
-                requestedGroupNonce={requestedGroupNonce}
-                onNavigateToRules={onNavigateToRules}
-            />
-        );
+        root.render(<CleanerPreferences activeTab={currentTab} />);
     };
 
     render();
@@ -1863,11 +1859,6 @@ export function mountCleanerPreferences(
     return {
         setActiveTab(tab: CleanerTabId) {
             currentTab = tab;
-            render();
-        },
-        setPatternGroup(group: PatternGroupKey) {
-            requestedGroup = group;
-            requestedGroupNonce += 1;
             render();
         },
     };

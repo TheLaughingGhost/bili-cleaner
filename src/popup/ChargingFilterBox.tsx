@@ -190,7 +190,7 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                 <button
                     type="button"
                     className="sbChargingBox-manageBtn"
-                    onClick={() => openOptionsAt("content-filters")}
+                    onClick={() => openOptionsAt("attribute-rules")}
                 >
                     {t("bcManageRules", "Settings")}
                 </button>
