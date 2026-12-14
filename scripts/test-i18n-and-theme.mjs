@@ -148,9 +148,25 @@ test("content.css hides search bar placeholders in separate vendor-safe !importa
     for (const block of blocks) {
         assert.match(block.body, /color:\s*transparent\s*!important/);
         assert.match(block.body, /opacity:\s*0\s*!important/);
-        assert.ok(block.selector.includes("input.nav-search-input"));
         assert.ok(block.selector.includes("#nav-searchform input"));
+        assert.ok(block.selector.includes(".bili-header input.nav-search-input"));
+        assert.ok(block.selector.includes(".center-search-container input.nav-search-input"));
+        // Must never target unscoped input.nav-search-input (which would hide creator Space's inner search tip placeholder)
+        assert.equal(
+            /data-bc-hide-search-placeholder="on"\]\s+input\.nav-search-input/.test(block.selector),
+            false,
+            "must not target unscoped input.nav-search-input outside the top main header search bar"
+        );
     }
+
+    const cleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
+    const searchSelMatch = cleanerTs.match(/const SEARCH_INPUT_SELECTOR\s*=\s*([\s\S]*?);/);
+    assert.ok(searchSelMatch, "SEARCH_INPUT_SELECTOR must exist in uiCleaner.ts");
+    assert.equal(
+        /(?:^|,\s*)input\.nav-search-input/.test(searchSelMatch[1]),
+        false,
+        "SEARCH_INPUT_SELECTOR must scope input.nav-search-input to top header containers"
+    );
 });
 
 test("getBrowserExtensionsGuide resolves Chrome, Edge, and Firefox extension management paths", () => {
