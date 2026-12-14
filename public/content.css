@@ -1217,26 +1217,27 @@ html[data-bc-hide-nav-game="on"] div.v-popover-wrap:has([href="//game.bilibili.c
 html[data-bc-hide-nav-location="on"] div.v-popover-wrap:has(.loc-entry) {
     display: none;
 }
+/* Scope placeholder hiding strictly to the top main navigation search box so creator Space inner search tips stay intact */
 html[data-bc-hide-search-placeholder="on"] #nav-searchform input::placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-input::placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-content::placeholder,
-html[data-bc-hide-search-placeholder="on"] input.search-input-el::placeholder {
+html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-search-input::placeholder {
     color: transparent !important;
     -webkit-text-fill-color: transparent !important;
     opacity: 0 !important;
 }
 html[data-bc-hide-search-placeholder="on"] #nav-searchform input::-webkit-input-placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-input::-webkit-input-placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-content::-webkit-input-placeholder,
-html[data-bc-hide-search-placeholder="on"] input.search-input-el::-webkit-input-placeholder {
+html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-search-input::-webkit-input-placeholder {
     color: transparent !important;
     -webkit-text-fill-color: transparent !important;
     opacity: 0 !important;
 }
 html[data-bc-hide-search-placeholder="on"] #nav-searchform input::-moz-placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-input::-moz-placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-content::-moz-placeholder,
-html[data-bc-hide-search-placeholder="on"] input.search-input-el::-moz-placeholder {
+html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-search-input::-moz-placeholder {
     color: transparent !important;
     opacity: 0 !important;
 }

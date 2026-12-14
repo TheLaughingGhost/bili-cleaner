@@ -33,7 +33,8 @@ const CHARGING_FILTER_TEXT_RE = /\u5145\u7535|\u5145\u96fb|upower|charging/i;
 const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
 const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
-const SEARCH_INPUT_SELECTOR = "#nav-searchform input, input.nav-search-input, input.nav-search-content, input.search-input-el";
+const SEARCH_INPUT_SELECTOR =
+    "#nav-searchform input, .bili-header input.nav-search-input, .center-search-container input.nav-search-input, .nav-search-content > input.nav-search-input";
 const SAVED_TITLE_ATTR = "data-bc-saved-title";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
