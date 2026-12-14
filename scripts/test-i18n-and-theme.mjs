@@ -265,3 +265,27 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
     assert.ok(optionsCss.includes(".bc-nav-switch"), "options.css must style .bc-nav-switch");
     assert.ok(optionsCss.includes(".bc-nav-group.is-disabled .tab-heading"), "options.css must style disabled group menu items");
 });
+
+test("decodeBarColors preserves default colors on null slots and SkipNoticeComponent guards missing category barTypes", async () => {
+    const { decodeBarColors, encodeBarColors } = await import("../src/config/categoryColors.ts");
+    const defaults = {
+        sponsor: { color: "#00d400", opacity: "0.7" },
+        "preview-sponsor": { color: "#007800", opacity: "0.7" },
+        exclusive_access: { color: "#008a5c", opacity: "0.7" },
+    };
+
+    const decoded = decodeBarColors({ sponsor: [null, "#123456"], custom_removed: [null, null] }, defaults);
+    assert.deepEqual(decoded.sponsor, { color: "#00d400", opacity: "0.7" }, "null slot must never delete a default category color");
+    assert.deepEqual(decoded["preview-sponsor"], { color: "#123456", opacity: "0.7" });
+    assert.equal("custom_removed" in decoded, false);
+
+    const encoded = encodeBarColors({ ...decoded, broken: undefined });
+    assert.deepEqual(encoded.sponsor, ["#00d400", "#123456"]);
+
+    const skipNoticeTsx = fs.readFileSync(path.join(REPO_ROOT, "src/components/SkipNoticeComponent.tsx"), "utf8");
+    assert.equal(
+        /barTypes\[this\.segments\[0\]\.category\]\.color/.test(skipNoticeTsx),
+        false,
+        "SkipNoticeComponent must guard barTypes[category]?.color with a safe fallback"
+    );
+});

@@ -1,4 +1,4 @@
-import { PreviewBarOption } from "../types";
+import type { PreviewBarOption } from "../types";
 
 /** , ;  { color, opacity }. */
 export type StoredBarColors = Record<string, [string | null, string | null]>;
@@ -11,8 +11,13 @@ function asRecord(value: unknown): Record<string, unknown> {
 export function decodeBarColors(value: unknown, defaults: RuntimeColors): RuntimeColors {
     const colors = Object.fromEntries(Object.entries(defaults).map(([key, entry]) => [key, { ...entry }]));
     const setColor = (key: string, color: unknown) => {
-        if (color === null) delete colors[key];
-        else if (typeof color === "string") colors[key] = { color, opacity: defaults[key]?.opacity ?? "0.7" };
+        if (color === null) {
+            if (!Object.prototype.hasOwnProperty.call(defaults, key)) {
+                delete colors[key];
+            }
+        } else if (typeof color === "string") {
+            colors[key] = { color, opacity: defaults[key]?.opacity ?? "0.7" };
+        }
     };
 
     for (const [key, entry] of Object.entries(asRecord(value))) {
@@ -28,11 +33,12 @@ export function decodeBarColors(value: unknown, defaults: RuntimeColors): Runtim
 
 export function encodeBarColors(value: RuntimeColors): StoredBarColors {
     const colors: StoredBarColors = {};
-    for (const [key, { color }] of Object.entries(value)) {
+    for (const [key, entry] of Object.entries(value ?? {})) {
+        if (!entry || typeof entry.color !== "string") continue;
         const preview = key.startsWith("preview-");
         const category = preview ? key.slice("preview-".length) : key;
         colors[category] ??= [null, null];
-        colors[category][preview ? 1 : 0] = color;
+        colors[category][preview ? 1 : 0] = entry.color;
     }
     return colors;
 }

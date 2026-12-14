@@ -179,20 +179,24 @@ class CategorySkipOptionsComponent extends React.Component<CategorySkipOptionsPr
 
     setColorState(event: React.FormEvent<HTMLInputElement>, preview: boolean): void {
         clearTimeout(this.setBarColorTimeout);
+        const nextColor = event.currentTarget.value;
+        const targetKey = preview ? "preview-" + this.props.category : this.props.category;
 
         if (preview) {
             this.setState({
-                previewColor: event.currentTarget.value,
+                previewColor: nextColor,
             });
-
-            Config.config.barTypes["preview-" + this.props.category].color = event.currentTarget.value;
         } else {
             this.setState({
-                color: event.currentTarget.value,
+                color: nextColor,
             });
-
-            Config.config.barTypes[this.props.category].color = event.currentTarget.value;
         }
+
+        const existing = Config.config.barTypes[targetKey];
+        Config.config.barTypes[targetKey] = {
+            color: nextColor,
+            opacity: existing?.opacity ?? "0.7",
+        };
 
         // Make listener get called
         this.setBarColorTimeout = setTimeout(() => {
