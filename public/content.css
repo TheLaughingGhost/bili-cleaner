@@ -1223,10 +1223,12 @@ html[data-bc-hide-search-placeholder="on"] #nav_searchform input::placeholder,
 html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::placeholder,
 html[data-bc-hide-search-placeholder="on"] .bili-header__bar .nav-search-content input.nav-search-input::placeholder,
 html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container.white-bg-bar input.nav-search-input::placeholder,
 html[data-bc-hide-search-placeholder="on"] .center-search__bar input.nav-search-input::placeholder,
-html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content input.nav-search-input::placeholder,
 html[data-bc-hide-search-placeholder="on"] .search-input-wrap input.search-input-el::placeholder,
-html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::placeholder {
+html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::placeholder,
+input[data-bc-placeholder-hidden="on"]::placeholder {
     color: transparent !important;
     -webkit-text-fill-color: transparent !important;
     opacity: 0 !important;
@@ -1236,10 +1238,12 @@ html[data-bc-hide-search-placeholder="on"] #nav_searchform input::-webkit-input-
 html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::-webkit-input-placeholder,
 html[data-bc-hide-search-placeholder="on"] .bili-header__bar .nav-search-content input.nav-search-input::-webkit-input-placeholder,
 html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container.white-bg-bar input.nav-search-input::-webkit-input-placeholder,
 html[data-bc-hide-search-placeholder="on"] .center-search__bar input.nav-search-input::-webkit-input-placeholder,
-html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content input.nav-search-input::-webkit-input-placeholder,
 html[data-bc-hide-search-placeholder="on"] .search-input-wrap input.search-input-el::-webkit-input-placeholder,
-html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::-webkit-input-placeholder {
+html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::-webkit-input-placeholder,
+input[data-bc-placeholder-hidden="on"]::-webkit-input-placeholder {
     color: transparent !important;
     -webkit-text-fill-color: transparent !important;
     opacity: 0 !important;
@@ -1249,10 +1253,12 @@ html[data-bc-hide-search-placeholder="on"] #nav_searchform input::-moz-placehold
 html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::-moz-placeholder,
 html[data-bc-hide-search-placeholder="on"] .bili-header__bar .nav-search-content input.nav-search-input::-moz-placeholder,
 html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container.white-bg-bar input.nav-search-input::-moz-placeholder,
 html[data-bc-hide-search-placeholder="on"] .center-search__bar input.nav-search-input::-moz-placeholder,
-html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content input.nav-search-input::-moz-placeholder,
 html[data-bc-hide-search-placeholder="on"] .search-input-wrap input.search-input-el::-moz-placeholder,
-html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::-moz-placeholder {
+html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::-moz-placeholder,
+input[data-bc-placeholder-hidden="on"]::-moz-placeholder {
     color: transparent !important;
     opacity: 0 !important;
 }
@@ -1269,20 +1275,27 @@ html[data-bc-hide-search-trending="on"] .search-panel .hot-search,
 html[data-bc-hide-search-trending="on"] .search-panel [class*="trending"],
 html[data-bc-hide-search-trending="on"] .search-panel [class*="hot-search"],
 html[data-bc-hide-search-trending="on"] .search-panel [class*="hotSearch"],
+html[data-bc-hide-search-trending="on"] .center-search-container .search-panel .trending,
+html[data-bc-hide-search-trending="on"] .center-search-container .nav-search-panel .trending,
 html[data-bc-hide-search-trending="on"] .nav-search-panel .trending,
 html[data-bc-hide-search-trending="on"] .nav-search-panel [class*="trending"],
 html[data-bc-hide-search-trending="on"] .search-panel-popover .trending,
-html[data-bc-hide-search-trending="on"] .search-panel-popover [class*="trending"] {
+html[data-bc-hide-search-trending="on"] .search-panel-popover [class*="trending"],
+html[data-bc-hide-search-trending="on"] .search-pannel .trending,
+html[data-bc-hide-search-trending="on"] .search-pannel [class*="trending"] {
     display: none !important;
 }
 html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item)),
 html[data-bc-hide-search-trending="on"] .nav-search-panel:not(:has(.history-item, .suggest-item)),
-html[data-bc-hide-search-trending="on"] .search-panel-popover:not(:has(.history-item, .suggest-item)) {
+html[data-bc-hide-search-trending="on"] .search-panel-popover:not(:has(.history-item, .suggest-item)),
+html[data-bc-hide-search-trending="on"] .search-pannel:not(:has(.history-item, .suggest-item)) {
     display: none !important;
 }
 html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item)) #nav-searchform,
-html[data-bc-hide-search-trending="on"] .center-search__bar[data-bc-empty-panel="on"] #nav-searchform {
+html[data-bc-hide-search-trending="on"] .center-search__bar[data-bc-empty-panel="on"] #nav-searchform,
+html[data-bc-hide-search-trending="on"] .center-search-container.white-bg-bar .center-search__bar[data-bc-empty-panel="on"] #nav-searchform.is-focus {
     border-radius: 8px !important;
+    border-bottom: 1px solid var(--line_regular, #e3e5e7) !important;
 }
 
 /* Feed Ad & Promo Cards */

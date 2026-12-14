@@ -35,17 +35,22 @@ const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
 const SEARCH_INPUT_SELECTOR =
     "#nav-searchform input, #nav_searchform input, .bili-header input.nav-search-input, .bili-header__bar input.nav-search-input, .center-search-container input.nav-search-input, .center-search__bar input.nav-search-input, .nav-search-content input.nav-search-input, .search-input-wrap input.search-input-el, .search-header input.search-input-el";
-const EXCLUDED_SPACE_SEARCH_SELECTOR = ".space-navbar, .nav-bar-search, .space-search, .nav-bar__main";
-const SEARCH_PANEL_SELECTOR = ".search-panel, .nav-search-panel, .search-panel-popover";
+const EXCLUDED_SPACE_SEARCH_SELECTOR = ".space-navbar, .nav-bar-search, .space-search";
+const SEARCH_PANEL_SELECTOR = ".search-panel, .nav-search-panel, .search-panel-popover, .search-pannel";
 const SEARCH_TRENDING_SELECTOR =
     '.trending, .trendings-single, .trendings-double, .trendings-col, .trending-wrap, .trending-header, .trending-item, .hot-search, [class*="trending"], [class*="hot-search"], [class*="hotSearch"]';
 const SEARCH_TRENDING_HEADING_SELECTOR = ".header, .title, h1, h2, h3, h4, span, div";
 // ASCII-escaped Unicode matcher for Bilibili hot-search section headers (keeps source code 0-CJK).
 const SEARCH_TRENDING_TEXT_RE = /\u70ed\u641c|\u71b1\u641c|trending/i;
-const SEARCH_HOST_WRAPPER_SELECTOR = ".center-search__bar, .center-search-container, .search-input-wrap, .search-header";
+const SEARCH_HOST_WRAPPER_SELECTOR =
+    ".center-search__bar, .center-search-container, .search-input-wrap, .search-header, .search-bar-ctnr";
+const SEARCH_MUTATION_CONTEXT_SELECTOR =
+    "#nav-searchform, #nav_searchform, .bili-header, .center-search-container, .center-search__bar, .nav-search-content, .nav-search-input, .search-panel, .nav-search-panel, .search-panel-popover, .search-pannel, .trending, .trendings-single, .trendings-double, .search-input-wrap, .search-header";
 const SAVED_TITLE_ATTR = "data-bc-saved-title";
 const SAVED_PLACEHOLDER_ATTR = "data-bc-saved-placeholder";
+const PLACEHOLDER_HIDDEN_ATTR = "data-bc-placeholder-hidden";
 const EMPTY_PANEL_ATTR = "data-bc-empty-panel";
+const SAVED_INLINE_DISPLAY_ATTR = "data-bc-saved-display";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -160,22 +165,99 @@ function resetMemoizedNodes(): void {
 
 type FilteredKind = "video" | "status" | "comment" | "selector" | "ui-trending";
 
-function setElementFiltered(el: Element, hidden: boolean, kind: FilteredKind, shadowHost = false): void {
+const HEADER_SHADOW_HOST_SELECTOR = "header, #biliMainHeader, #bili-header-container, #app, bili-header";
+
+function collectSearchRoots(): Array<Document | ShadowRoot> {
+    const roots: Array<Document | ShadowRoot> = [document];
+    const seen = new Set<Document | ShadowRoot>(roots);
+
+    const inspectElement = (el: Element | null, depth: number): void => {
+        if (!el || depth > 2) return;
+        const sr = el.shadowRoot;
+        if (sr && !seen.has(sr)) {
+            seen.add(sr);
+            roots.push(sr);
+            observeShadowRoot(sr, true);
+            const nested = sr.querySelectorAll(HEADER_SHADOW_HOST_SELECTOR);
+            for (let i = 0; i < nested.length; i++) {
+                inspectElement(nested[i], depth + 1);
+            }
+        }
+    };
+
+    const candidates = document.querySelectorAll(HEADER_SHADOW_HOST_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+        inspectElement(candidates[i], 0);
+    }
+    if (document.body) {
+        const bodyChildren = document.body.children;
+        for (let i = 0; i < bodyChildren.length; i++) {
+            inspectElement(bodyChildren[i], 0);
+        }
+    }
+    return roots;
+}
+
+function queryAllInSearchRoots(selector: string): Element[] {
+    const roots = collectSearchRoots();
+    const results: Element[] = [];
+    const seen = new Set<Element>();
+    for (let r = 0; r < roots.length; r++) {
+        const matches = roots[r].querySelectorAll(selector);
+        for (let i = 0; i < matches.length; i++) {
+            const el = matches[i];
+            if (!seen.has(el)) {
+                seen.add(el);
+                results.push(el);
+            }
+        }
+    }
+    return results;
+}
+
+function applyInlineHiddenState(el: Element, hidden: boolean): void {
+    if (!(el instanceof HTMLElement)) return;
+    if (hidden) {
+        if (!el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
+            const prevDisplay = el.style.getPropertyValue("display");
+            const prevPriority = el.style.getPropertyPriority("display");
+            el.setAttribute(SAVED_INLINE_DISPLAY_ATTR, prevDisplay ? `${prevDisplay}|${prevPriority}` : "");
+        }
+        el.hidden = true;
+        el.style.setProperty("display", "none", "important");
+    } else {
+        el.hidden = false;
+        if (el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
+            const saved = el.getAttribute(SAVED_INLINE_DISPLAY_ATTR) ?? "";
+            el.removeAttribute(SAVED_INLINE_DISPLAY_ATTR);
+            if (saved) {
+                const sep = saved.indexOf("|");
+                const val = sep >= 0 ? saved.slice(0, sep) : saved;
+                const prio = sep >= 0 ? saved.slice(sep + 1) : "";
+                el.style.setProperty("display", val, prio);
+            } else {
+                el.style.removeProperty("display");
+            }
+        } else {
+            el.style.removeProperty("display");
+        }
+    }
+}
+
+function setElementFiltered(el: Element, hidden: boolean, kind: FilteredKind, inlineHide = false): void {
     if (hidden) {
         if (el.getAttribute(FILTERED_ATTR) !== "on") {
             el.setAttribute(FILTERED_ATTR, "on");
             el.setAttribute(FILTERED_KIND_ATTR, kind);
         }
-        if (shadowHost && el instanceof HTMLElement) {
-            el.hidden = true;
-            el.style.setProperty("display", "none", "important");
+        if (inlineHide) {
+            applyInlineHiddenState(el, true);
         }
-    } else if (el.hasAttribute(FILTERED_ATTR)) {
+    } else if (el.hasAttribute(FILTERED_ATTR) || (inlineHide && el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR))) {
         el.removeAttribute(FILTERED_ATTR);
         el.removeAttribute(FILTERED_KIND_ATTR);
-        if (shadowHost && el instanceof HTMLElement) {
-            el.hidden = false;
-            el.style.removeProperty("display");
+        if (inlineHide) {
+            applyInlineHiddenState(el, false);
         }
     }
 }
@@ -194,16 +276,21 @@ function clearFilteredKind(kind: FilteredKind): void {
         return;
     }
 
-    const marked = document.querySelectorAll(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="${kind}"]`);
-    for (let i = 0; i < marked.length; i++) {
-        setElementFiltered(marked[i], false, kind, false);
-    }
-
     if (kind === "ui-trending") {
-        const emptyHosts = document.querySelectorAll(`[${EMPTY_PANEL_ATTR}="on"]`);
+        const marked = queryAllInSearchRoots(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`);
+        for (let i = 0; i < marked.length; i++) {
+            setElementFiltered(marked[i], false, "ui-trending", true);
+        }
+        const emptyHosts = queryAllInSearchRoots(`[${EMPTY_PANEL_ATTR}="on"]`);
         for (let i = 0; i < emptyHosts.length; i++) {
             emptyHosts[i].removeAttribute(EMPTY_PANEL_ATTR);
         }
+        return;
+    }
+
+    const marked = document.querySelectorAll(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="${kind}"]`);
+    for (let i = 0; i < marked.length; i++) {
+        setElementFiltered(marked[i], false, kind, false);
     }
 }
 
@@ -215,11 +302,26 @@ function clearAllFilteredElements(): void {
     clearFilteredKind("ui-trending");
 }
 
-function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
+function observeShadowRoot(shadowRoot: ShadowRoot | null, immediateSearch = false): void {
     if (!shadowRoot || observedShadowRoots.has(shadowRoot)) return;
     observedShadowRoots.add(shadowRoot);
-    const observer = new MutationObserver(() => scheduleCleanerPass());
-    observer.observe(shadowRoot, { childList: true, subtree: true });
+    const observer = new MutationObserver(() => {
+        if (immediateSearch) {
+            syncSearchUi();
+        }
+        scheduleCleanerPass();
+    });
+    observer.observe(
+        shadowRoot,
+        immediateSearch
+            ? {
+                  childList: true,
+                  subtree: true,
+                  attributes: true,
+                  attributeFilter: ["title", "placeholder", "class", "style"],
+              }
+            : { childList: true, subtree: true }
+    );
 }
 
 function removeComments(): void {
@@ -586,15 +688,20 @@ function isElementVisuallyShown(el: Element): boolean {
     return true;
 }
 
+let syncingSearchUi = false;
+
 function syncSearchPlaceholderInputs(): void {
     const hidePlaceholder =
         Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchPlaceholder !== false;
-    const inputs = document.querySelectorAll(SEARCH_INPUT_SELECTOR);
+    const inputs = queryAllInSearchRoots(SEARCH_INPUT_SELECTOR);
     for (let i = 0; i < inputs.length; i++) {
         const input = inputs[i];
         if (isExcludedSpaceInnerSearch(input)) continue;
 
         if (hidePlaceholder) {
+            if (input.getAttribute(PLACEHOLDER_HIDDEN_ATTR) !== "on") {
+                input.setAttribute(PLACEHOLDER_HIDDEN_ATTR, "on");
+            }
             const attrPlaceholder = input.getAttribute("placeholder") ?? "";
             const propPlaceholder = input instanceof HTMLInputElement ? input.placeholder : "";
             const currentPlaceholder = attrPlaceholder || propPlaceholder;
@@ -614,6 +721,9 @@ function syncSearchPlaceholderInputs(): void {
                 input.removeAttribute("title");
             }
         } else {
+            if (input.hasAttribute(PLACEHOLDER_HIDDEN_ATTR)) {
+                input.removeAttribute(PLACEHOLDER_HIDDEN_ATTR);
+            }
             if (input.hasAttribute(SAVED_PLACEHOLDER_ATTR)) {
                 const savedPlaceholder = input.getAttribute(SAVED_PLACEHOLDER_ATTR) ?? "";
                 const currentPlaceholder = input.getAttribute("placeholder") ?? "";
@@ -639,15 +749,10 @@ function syncSearchPlaceholderInputs(): void {
 
 function isTrendingSectionElement(section: Element): boolean {
     if (section.matches(SEARCH_TRENDING_SELECTOR)) return true;
-    if (section.querySelector(SEARCH_TRENDING_SELECTOR)) {
-        // Avoid matching a wrapper that also contains search history or live suggestions
-        if (!section.querySelector(".history, .history-item, .suggestions, .suggest-item")) {
-            return true;
-        }
-    }
-    if (section.querySelector(".history, .history-item, .suggestions, .suggest-item")) {
-        return false;
-    }
+    const hasKeptContent = Boolean(section.querySelector(".history, .history-item, .suggestions, .suggest-item"));
+    if (hasKeptContent) return false;
+    if (section.querySelector(SEARCH_TRENDING_SELECTOR)) return true;
+
     const headings = section.querySelectorAll(SEARCH_TRENDING_HEADING_SELECTOR);
     const limit = Math.min(headings.length, 6);
     for (let i = 0; i < limit; i++) {
@@ -691,7 +796,7 @@ function syncSearchPopoverTrending(): void {
         return;
     }
 
-    const panels = document.querySelectorAll(SEARCH_PANEL_SELECTOR);
+    const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR);
     for (let i = 0; i < panels.length; i++) {
         const panel = panels[i];
         if (isExcludedSpaceInnerSearch(panel)) continue;
@@ -700,19 +805,19 @@ function syncSearchPopoverTrending(): void {
         for (let j = 0; j < directChildren.length; j++) {
             const section = directChildren[j];
             if (isTrendingSectionElement(section)) {
-                setElementFiltered(section, true, "ui-trending");
+                setElementFiltered(section, true, "ui-trending", true);
             } else if (section.getAttribute(FILTERED_KIND_ATTR) === "ui-trending") {
-                setElementFiltered(section, false, "ui-trending");
+                setElementFiltered(section, false, "ui-trending", true);
             }
         }
 
         const nestedTrending = panel.querySelectorAll(SEARCH_TRENDING_SELECTOR);
         for (let j = 0; j < nestedTrending.length; j++) {
-            setElementFiltered(nestedTrending[j], true, "ui-trending");
+            setElementFiltered(nestedTrending[j], true, "ui-trending", true);
         }
 
         const hasContent = hasVisibleSearchPanelContent(panel);
-        setElementFiltered(panel, !hasContent, "ui-trending");
+        setElementFiltered(panel, !hasContent, "ui-trending", true);
 
         const host = panel.closest(SEARCH_HOST_WRAPPER_SELECTOR);
         if (host) {
@@ -728,18 +833,34 @@ function syncSearchPopoverTrending(): void {
 }
 
 function syncSearchUi(): void {
-    syncSearchPlaceholderInputs();
-    syncSearchPopoverTrending();
+    if (syncingSearchUi || !Config.config) return;
+    syncingSearchUi = true;
+    try {
+        syncSearchPlaceholderInputs();
+        syncSearchPopoverTrending();
+    } finally {
+        syncingSearchUi = false;
+    }
+}
+
+function safeRunSubCleaner(label: string, fn: () => void): void {
+    try {
+        fn();
+    } catch (error) {
+        debugLog(`cleaner step failed (${label})`, {
+            error: error instanceof Error ? error.message : String(error),
+        });
+    }
 }
 
 function runCleanerPass(): void {
     if (!Config.config) return;
     syncCssAttributes();
     syncSearchUi();
-    syncSpaceChargingSelector();
-    removeStatuses();
-    removeVideos();
-    removeComments();
+    safeRunSubCleaner("spaceChargingSelector", syncSpaceChargingSelector);
+    safeRunSubCleaner("statuses", removeStatuses);
+    safeRunSubCleaner("videos", removeVideos);
+    safeRunSubCleaner("comments", removeComments);
 }
 
 function scheduleCleanerPass(): void {
@@ -868,6 +989,59 @@ function isPlayerInternalMutation(record: MutationRecord): boolean {
     return Boolean(el?.closest("#bilibili-player, .bpx-player-container"));
 }
 
+function isSearchMutationRecord(record: MutationRecord): boolean {
+    if (record.type === "attributes" && (record.attributeName === "placeholder" || record.attributeName === "title")) {
+        return true;
+    }
+    const targetEl = record.target instanceof Element ? record.target : record.target.parentElement;
+    if (targetEl?.closest(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
+        return true;
+    }
+    if (record.type === "childList") {
+        for (let i = 0; i < record.addedNodes.length; i++) {
+            const node = record.addedNodes[i];
+            if (!(node instanceof Element)) continue;
+            if (node.matches(SEARCH_MUTATION_CONTEXT_SELECTOR) || node.querySelector(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function ensureRootObserver(): void {
+    if (rootObserver || !document.documentElement) return;
+    rootObserver = new MutationObserver((records) => {
+        if (syncingSearchUi) return;
+        let touchedSearch = false;
+        let needsGeneralPass = false;
+        for (let i = 0; i < records.length; i++) {
+            const record = records[i];
+            if (!touchedSearch && isSearchMutationRecord(record)) {
+                touchedSearch = true;
+            }
+            if (!needsGeneralPass && !isPlayerInternalMutation(record)) {
+                needsGeneralPass = true;
+            }
+            if (touchedSearch && needsGeneralPass) break;
+        }
+        if (touchedSearch) {
+            syncCssAttributes();
+            syncSearchUi();
+        }
+        if (needsGeneralPass) {
+            scheduleCleanerPass();
+        }
+    });
+    rootObserver.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["title", "placeholder", "href", "class", "style"],
+    });
+}
+
 export function applyUiCleanerState(): void {
     syncCssAttributes();
     syncSearchUi();
@@ -875,26 +1049,16 @@ export function applyUiCleanerState(): void {
     resetMemoizedNodes();
 
     if (hasAnyDomFilterEnabled()) {
+        ensureRootObserver();
         runCleanerPass();
-        if (!rootObserver && document.documentElement) {
-            rootObserver = new MutationObserver((records) => {
-                if (records.some((r) => !isPlayerInternalMutation(r))) {
-                    scheduleCleanerPass();
-                }
-            });
-            rootObserver.observe(document.documentElement, {
-                childList: true,
-                subtree: true,
-                characterData: true,
-                attributes: true,
-                attributeFilter: ["title", "placeholder", "href", "class", "style"],
-            });
-        }
-        // Lightweight fallback solely for lazily hydrated deep Shadow DOM comment trees
         if (fallbackInterval === null) {
             fallbackInterval = window.setInterval(() => {
-                if (document.visibilityState === "visible" && Config.config?.enableContentCleaner !== false) {
-                    removeComments();
+                if (document.visibilityState !== "visible") return;
+                ensureRootObserver();
+                syncCssAttributes();
+                syncSearchUi();
+                if (Config.config?.enableContentCleaner !== false) {
+                    safeRunSubCleaner("comments", removeComments);
                 }
             }, 2500);
         }
@@ -912,11 +1076,23 @@ export function applyUiCleanerState(): void {
             window.clearTimeout(scheduledTimer);
             scheduledTimer = null;
         }
+        clearSearchFollowUpTimers();
     }
 }
 
 let routeListenerBound = false;
 let searchUiListenersBound = false;
+let readinessListenersBound = false;
+const searchFollowUpTimers: number[] = [];
+
+function clearSearchFollowUpTimers(): void {
+    while (searchFollowUpTimers.length > 0) {
+        const id = searchFollowUpTimers.pop();
+        if (id !== undefined) {
+            window.clearTimeout(id);
+        }
+    }
+}
 
 function setupSearchUiListeners(): void {
     if (searchUiListenersBound || typeof document === "undefined") return;
@@ -926,13 +1102,21 @@ function setupSearchUiListeners(): void {
         if (!Config.config || Config.config.enableUiCleaner === false) return;
         const target = event.target instanceof Element ? event.target : null;
         if (!target || isExcludedSpaceInnerSearch(target)) return;
-        if (!target.closest("#nav-searchform, #nav_searchform, .bili-header, .center-search__bar, .search-input-wrap, .search-header")) {
+        if (!target.closest(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
             return;
         }
+        syncCssAttributes();
         syncSearchUi();
         Promise.resolve().then(() => syncSearchUi());
-        if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
-            window.requestAnimationFrame(() => syncSearchUi());
+        if (typeof window !== "undefined") {
+            if (typeof window.requestAnimationFrame === "function") {
+                window.requestAnimationFrame(() => syncSearchUi());
+            }
+            clearSearchFollowUpTimers();
+            searchFollowUpTimers.push(
+                window.setTimeout(() => syncSearchUi(), 80),
+                window.setTimeout(() => syncSearchUi(), 280)
+            );
         }
     };
 
@@ -942,6 +1126,23 @@ function setupSearchUiListeners(): void {
     document.addEventListener("input", handleSearchInteraction, true);
 }
 
+function setupReadinessListeners(): void {
+    if (readinessListenersBound || typeof document === "undefined") return;
+    readinessListenersBound = true;
+
+    const onDocumentReady = () => {
+        if (!Config.config) return;
+        applyUiCleanerState();
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", onDocumentReady, { once: true });
+    }
+    if (typeof window !== "undefined") {
+        window.addEventListener("load", onDocumentReady, { once: true });
+    }
+}
+
 function setupRouteListener(): void {
     if (routeListenerBound || typeof window === "undefined") return;
     routeListenerBound = true;
@@ -949,6 +1150,8 @@ function setupRouteListener(): void {
     const onRouteChange = () => {
         if (hasAnyDomFilterEnabled()) {
             resetMemoizedNodes();
+            syncCssAttributes();
+            syncSearchUi();
             scheduleCleanerPass();
         }
     };
@@ -962,6 +1165,7 @@ export function setupUiCleaner(): void {
     setupFrameStepper();
     setupRouteListener();
     setupSearchUiListeners();
+    setupReadinessListeners();
     void Config.ready.then(() => {
         applyUiCleanerState();
         Config.configSyncListeners.push((changes) => {
