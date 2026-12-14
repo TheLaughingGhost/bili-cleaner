@@ -1686,38 +1686,6 @@
     "bcToastReset": {
         "message": "Cleaner preferences restored to defaults"
     },
-    "bcSearchPlaceholder": {
-        "message": "Search settings...  (press /)"
-    },
-    "bcSearchAria": {
-        "message": "Search Bili-Cleaner settings"
-    },
-    "bcClearSearch": {
-        "message": "Clear search"
-    },
-    "bcClear": {
-        "message": "Clear"
-    },
-    "bcSearchResultsAria": {
-        "message": "Search results"
-    },
-    "bcSearchFound": {
-        "message": "Found $COUNT$ matching settings for \"$QUERY$\"",
-        "placeholders": {
-            "count": {
-                "content": "$1"
-            },
-            "query": {
-                "content": "$2"
-            }
-        }
-    },
-    "bcBackToTabs": {
-        "message": "Clear Search"
-    },
-    "bcSearchEmpty": {
-        "message": "No matching settings found. Try searching for \"ad\", \"comment\", \"duration\", \"uploader\", or \"frame\"."
-    },
     "bcTabUi": {
         "message": "UI Cleaner"
     },
@@ -2407,11 +2375,14 @@
     "bcPopupChargingOff": {
         "message": "Charge-only filter is paused."
     },
+    "optionsItemUiHeader": {
+        "message": "Title Bar Icons"
+    },
     "optionsItemUiMain": {
         "message": "Main Page"
     },
-    "optionsItemUiPlayer": {
-        "message": "Player Page"
+    "optionsItemUiVideo": {
+        "message": "Video Page"
     },
     "optionsItemUiDynamic": {
         "message": "Dynamic Page"
@@ -2424,6 +2395,9 @@
     },
     "optionsSubtitleSkippingTips": {
         "message": "Control on-player skip notifications, display duration, and pre-skip countdown alerts."
+    },
+    "optionsItemSkipControls": {
+        "message": "Player & Popup"
     },
     "bcUiGroupHomeAdsTitle": {
         "message": "Homepage Feed Ad & Promo Cards"
@@ -2443,17 +2417,23 @@
     "bcCleanPopupDesc": {
         "message": "Hides top header controls inside the extension popup for a more compact layout."
     },
-    "bcSubtitleUiMain": {
-        "message": "Clean up top navigation bar icons, search placeholders, and sponsored cards on the Bilibili homepage."
+    "bcSubtitleUiHeader": {
+        "message": "Clean up promotional icons, search bar placeholder text, and trending hot-search lists in the top navigation bar."
     },
-    "bcSubtitleUiPlayer": {
-        "message": "Hide watch-page sidebar promotions and banners, and customize player toolbar buttons and popup controls."
+    "bcSubtitleUiMain": {
+        "message": "Hide sponsored, paid course, and promotional cards from the Bilibili homepage feed."
+    },
+    "bcSubtitleUiVideo": {
+        "message": "Hide sidebar ad cards, promotional banners, and clutter blocks on video watch pages."
     },
     "bcSubtitleUiDynamic": {
         "message": "Streamline your dynamic feed width and hide the trending search sidebar."
     },
     "bcSubtitleUiSpace": {
         "message": "Expand upload filter pills inline on creator pages for faster video browsing."
+    },
+    "bcSubtitleSkipControls": {
+        "message": "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
     },
     "bcSubtitleFilters": {
         "message": "Automatically filter charge-only videos per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
@@ -2463,21 +2443,6 @@
     },
     "bcSubtitleFrameStepping": {
         "message": "Step backward or forward one video frame at a time with precision keyboard controls."
-    },
-    "bcToggleInBrowserGuide": {
-        "message": "To pause or turn off Bili-Cleaner globally, toggle it in your browser's Extensions settings ($1)."
-    },
-    "bcOpenBrowserExtensions": {
-        "message": "Open Extensions"
-    },
-    "bcManageExtension": {
-        "message": "Manage Extension"
-    },
-    "bcManageExtensionTooltip": {
-        "message": "Toggle Bili-Cleaner on or off in your browser's Extensions settings ($1)."
-    },
-    "bcPopupToggleHint": {
-        "message": "Pause or disable globally in $1"
     },
     "bcTabTextRules": {
         "message": "Text Rules"

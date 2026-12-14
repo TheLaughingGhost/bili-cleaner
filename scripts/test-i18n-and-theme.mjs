@@ -4,7 +4,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { getBrowserExtensionsGuide } from "../src/utils/extensionSettings.ts";
 import { applyLanguagePreference, isExtensionPage } from "../src/utils/i18n.ts";
 import {
     THEME_MODE_STORAGE_KEY,
@@ -125,7 +124,7 @@ test("popup.css scopes body and form font rules to #sponsorBlockPopupBody", () =
     assert.equal(/(^|\})\s*input\s*,/m.test(stripped), false, "popup.css must not style bare input/button/select");
 });
 
-test("content.css hides search bar placeholders in separate vendor-safe !important rule blocks", () => {
+test("content.css and uiCleaner.ts clean search bar placeholders reversibly while protecting creator Space inner search", () => {
     const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
     const blocks = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
         .map((m) => ({ selector: m[1].trim(), body: m[2].trim() }))
@@ -151,6 +150,7 @@ test("content.css hides search bar placeholders in separate vendor-safe !importa
         assert.ok(block.selector.includes("#nav-searchform input"));
         assert.ok(block.selector.includes(".bili-header input.nav-search-input"));
         assert.ok(block.selector.includes(".center-search-container input.nav-search-input"));
+        assert.ok(block.selector.includes(".search-input-wrap input.search-input-el"));
         // Must never target unscoped input.nav-search-input (which would hide creator Space's inner search tip placeholder)
         assert.equal(
             /data-bc-hide-search-placeholder="on"\]\s+input\.nav-search-input/.test(block.selector),
@@ -167,29 +167,10 @@ test("content.css hides search bar placeholders in separate vendor-safe !importa
         false,
         "SEARCH_INPUT_SELECTOR must scope input.nav-search-input to top header containers"
     );
-});
-
-test("getBrowserExtensionsGuide resolves Chrome, Edge, and Firefox extension management paths", () => {
-    const chromeGuide = getBrowserExtensionsGuide("Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36", "abcdef123456");
-    assert.deepEqual(chromeGuide, {
-        pagePath: "chrome://extensions",
-        canOpenDirectly: true,
-        directUrl: "chrome://extensions/?id=abcdef123456",
-    });
-
-    const edgeGuide = getBrowserExtensionsGuide("Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0", "abcdef123456");
-    assert.deepEqual(edgeGuide, {
-        pagePath: "edge://extensions",
-        canOpenDirectly: true,
-        directUrl: "edge://extensions/?id=abcdef123456",
-    });
-
-    const firefoxGuide = getBrowserExtensionsGuide("Mozilla/5.0 Gecko/20100101 Firefox/132.0", "bili-cleaner@id");
-    assert.deepEqual(firefoxGuide, {
-        pagePath: "about:addons",
-        canOpenDirectly: false,
-        directUrl: null,
-    });
+    assert.ok(searchSelMatch[1].includes(".search-input-wrap input.search-input-el"), "SEARCH_INPUT_SELECTOR must cover search.bilibili.com");
+    assert.ok(cleanerTs.includes("SAVED_PLACEHOLDER_ATTR"), "uiCleaner.ts must reversibly clear and restore placeholder attributes");
+    assert.ok(cleanerTs.includes("EXCLUDED_SPACE_SEARCH_SELECTOR"), "uiCleaner.ts must explicitly exclude creator Space inner search inputs");
+    assert.ok(cleanerTs.includes('"placeholder"'), "MutationObserver must watch placeholder attribute updates");
 });
 
 test("content.css collapses filtered video card grid-item wrappers to avoid blank grid holes", () => {
@@ -205,25 +186,42 @@ test("content.css collapses filtered video card grid-item wrappers to avoid blan
     }
 });
 
-test("content.css hides search popover trending section and collapses empty search popovers cleanly", () => {
+test("content.css and uiCleaner.ts hide search popover trending (single & double column) and collapse empty popovers cleanly", () => {
     const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    const cleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
+
     assert.ok(
         css.includes('html[data-bc-hide-search-trending="on"] .search-panel .trending'),
         "content.css must hide .trending inside .search-panel"
     );
     assert.ok(
-        css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item, .history .header))'),
-        "content.css must collapse empty .search-panel when only trending was present"
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel .trendings-single'),
+        "content.css must hide single-column .trendings-single inside .search-panel"
     );
     assert.ok(
-        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item, .search-panel .history .header)) #nav-searchform'),
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item))'),
+        "content.css must collapse empty .search-panel when only trending (or hidden empty history) is present"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item)) #nav-searchform'),
         "content.css must restore #nav-searchform border-radius via valid non-nested :has() when empty search panel is collapsed"
+    );
+    assert.ok(
+        cleanerTs.includes("syncSearchPopoverTrending"),
+        "uiCleaner.ts must actively hide trending search popover sections and collapse empty panels"
+    );
+    assert.ok(
+        cleanerTs.includes("setupSearchUiListeners"),
+        "uiCleaner.ts must react immediately to search box focus/click/input interactions"
     );
 });
 
-test("options sidebar places module toggle switches beside cleaner group titles and styles disabled menu items", () => {
+test("options sidebar splits UI Cleaner pages, moves skipper popup controls to Video Cleaner, keeps Text Rules horizontal tabs, and removes search box & native extension guide", () => {
     const html = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.html"), "utf8");
-    const css = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.css"), "utf8");
+    const optionsCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.css"), "utf8");
+    const cleanerCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/cleaner.css"), "utf8");
+    const prefsTsx = fs.readFileSync(path.join(REPO_ROOT, "src/options/cleaner/CleanerPreferences.tsx"), "utf8");
+    const popupMenuTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ControlMenu.tsx"), "utf8");
 
     for (const group of ["ui-cleaner", "content-cleaner", "video-cleaner"]) {
         assert.ok(
@@ -236,6 +234,34 @@ test("options sidebar places module toggle switches beside cleaner group titles 
         false,
         "Settings group must not have a cleaner disable switch"
     );
-    assert.ok(css.includes(".bc-nav-switch"), "options.css must style .bc-nav-switch");
-    assert.ok(css.includes(".bc-nav-group.is-disabled .tab-heading"), "options.css must style disabled group menu items");
+
+    // Split UI Cleaner items: Title Bar Icons, Main Page, Video Page, Dynamic Page, Creator Space
+    for (const tabId of ["ui-header", "ui-main", "ui-video", "ui-dynamic", "ui-space"]) {
+        assert.ok(
+            html.includes(`data-tab-id="${tabId}"`),
+            `options.html must contain split UI Cleaner tab ${tabId}`
+        );
+    }
+
+    // Skipper Player & Popup controls live under Video Cleaner (not UI Cleaner)
+    const videoGroupMatch = html.match(/data-nav-group="video-cleaner"[\s\S]*?data-nav-group="settings"/);
+    assert.ok(videoGroupMatch, "video-cleaner nav group must exist before settings");
+    assert.ok(
+        videoGroupMatch[0].includes('data-tab-id="skip-controls"'),
+        "skip-controls (Player & Popup) must be inside the video-cleaner group"
+    );
+
+    // Horizontal tabs restored in Text Rules
+    assert.ok(prefsTsx.includes('className="bc-subtabs"'), "CleanerPreferences.tsx must render horizontal .bc-subtabs in Text Rules");
+    assert.ok(cleanerCss.includes(".bc-subtabs"), "cleaner.css must style horizontal .bc-subtabs");
+
+    // Removed setting search box & native browser extension toggler guide
+    assert.equal(prefsTsx.includes("bc-search-input"), false, "setting item search box must be removed from Options");
+    assert.equal(prefsTsx.includes("bc-ext-guide-bar"), false, "native extension toggler guide must be removed from Options");
+    assert.equal(popupMenuTsx.includes("sbControlsMenu-guide"), false, "native extension toggler guide must be removed from Popup");
+    assert.equal(cleanerCss.includes(".bc-search-input"), false, "unused .bc-search-input CSS must be removed");
+    assert.equal(cleanerCss.includes(".bc-ext-guide-bar"), false, "unused .bc-ext-guide-bar CSS must be removed");
+
+    assert.ok(optionsCss.includes(".bc-nav-switch"), "options.css must style .bc-nav-switch");
+    assert.ok(optionsCss.includes(".bc-nav-group.is-disabled .tab-heading"), "options.css must style disabled group menu items");
 });

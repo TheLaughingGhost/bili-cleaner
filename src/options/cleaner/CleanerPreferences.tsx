@@ -12,14 +12,19 @@ import {
 } from "../../content/cleanerCore";
 import { ChargingListControl } from "./ChargingListControl";
 import { UiCleanerExample, UiCleanerExampleKey } from "./UiCleanerExamples";
-import { getBrowserExtensionsGuide, openBrowserExtensionsPage } from "../../utils/extensionSettings";
 import { translate as t } from "../../utils/i18n";
 
-export type UiPageTabId = "ui-main" | "ui-player" | "ui-dynamic" | "ui-space";
-export type CleanerTabId = UiPageTabId | "text-rules" | "attribute-rules" | "player";
+export type UiPageTabId = "ui-header" | "ui-main" | "ui-video" | "ui-dynamic" | "ui-space";
+export type CleanerTabId = UiPageTabId | "text-rules" | "attribute-rules" | "skip-controls" | "player";
 
 export function isUiPageTab(tab: CleanerTabId): tab is UiPageTabId {
-    return tab === "ui-main" || tab === "ui-player" || tab === "ui-dynamic" || tab === "ui-space";
+    return (
+        tab === "ui-header" ||
+        tab === "ui-main" ||
+        tab === "ui-video" ||
+        tab === "ui-dynamic" ||
+        tab === "ui-space"
+    );
 }
 
 export interface CleanerPreferencesHandle {
@@ -78,6 +83,8 @@ type PatternConfigKey =
     | "cleanerCustomVideoPatterns"
     | "cleanerCustomUpPatterns";
 
+const PATTERN_GROUP_ORDER: readonly PatternGroupKey[] = ["common", "comment", "status", "video", "up"];
+
 const PATTERN_KEY_MAP: Record<PatternGroupKey, PatternConfigKey> = {
     common: "cleanerCustomCommonPatterns",
     comment: "cleanerCustomCommentPatterns",
@@ -86,11 +93,11 @@ const PATTERN_KEY_MAP: Record<PatternGroupKey, PatternConfigKey> = {
     up: "cleanerCustomUpPatterns",
 };
 
-const FILTER_RULE_GROUP_MAP: Partial<Record<BooleanCleanerKey, PatternGroupKey>> = {
-    cleanerFilterComments: "comment",
-    cleanerFilterStatuses: "status",
-    cleanerFilterVideoTitles: "video",
-    cleanerFilterUploaders: "up",
+const GROUP_TO_TEXT_FILTER_KEY: Partial<Record<PatternGroupKey, BooleanCleanerKey>> = {
+    comment: "cleanerFilterComments",
+    status: "cleanerFilterStatuses",
+    video: "cleanerFilterVideoTitles",
+    up: "cleanerFilterUploaders",
 };
 
 interface PatternGroupMeta {
@@ -195,11 +202,9 @@ function resetCleanerConfigKey<K extends CleanerResetKey>(key: K): void {
 interface ToggleItemDef {
     key: BooleanCleanerKey;
     tab: CleanerTabId;
-    sectionLabel: string;
     title: string;
     description: string;
     badge?: string;
-    keywords?: string;
     invertedConfig?: boolean;
     exampleKey?: UiCleanerExampleKey;
 }
@@ -249,22 +254,11 @@ function getPlayerToolbarIcons(): readonly PlayerToolbarIconDef[] {
 }
 
 function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
-    const mainPageLabel = t("optionsItemUiMain", "Main Page");
-    const playerPageLabel = t("optionsItemUiPlayer", "Player Page");
-    const dynamicPageLabel = t("optionsItemUiDynamic", "Dynamic Page");
-    const spacePageLabel = t("optionsItemUiSpace", "Creator Space");
-
-    const navGroupTitle = t("bcUiGroupNavTitle", "Top Navigation Bar Icons");
-    const homeAdsGroupTitle = t("bcUiGroupHomeAdsTitle", "Homepage Feed Ad & Promo Cards");
-    const playerElementsGroupTitle = t("bcUiGroupPlayerElementsTitle", "Watch Page Sidebar & Banners");
-    const dynamicGroupTitle = t("bcUiGroupDynamicTitle", "Dynamic Feed Layout");
-    const spaceGroupTitle = t("bcUiGroupSpaceTitle", "Creator Space");
-
     return [
         {
             id: "nav",
-            page: "ui-main",
-            title: navGroupTitle,
+            page: "ui-header",
+            title: t("bcUiGroupNavTitle", "Top Navigation Bar Icons"),
             description: t(
                 "bcUiGroupNavDesc",
                 "Individually hide promotional icons and trending placeholders in the Bilibili header bar."
@@ -272,71 +266,57 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
             items: [
                 {
                     key: "cleanerHideNavApp",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideNavAppTitle", "App Download Icon"),
                     description: t("bcHideNavAppDesc", "Hides the Download App icon and QR code popup."),
-                    keywords: "main home navbar header icon app download popup qr",
                     exampleKey: "cleanerHideNavApp",
                 },
                 {
                     key: "cleanerHideNavMatch",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideNavMatchTitle", "Esports Match Icon"),
                     description: t("bcHideNavMatchDesc", "Hides the Esports Match navigation icon."),
-                    keywords: "main home navbar header icon match esports",
                     exampleKey: "cleanerHideNavMatch",
                 },
                 {
                     key: "cleanerHideNavShow",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideNavShowTitle", "Member Shop / Show Icon"),
                     description: t("bcHideNavShowDesc", "Hides the Member Shop / Show navigation icon."),
-                    keywords: "main home navbar header icon show shop mall",
                     exampleKey: "cleanerHideNavShow",
                 },
                 {
                     key: "cleanerHideNavGame",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideNavGameTitle", "Game Center Icon"),
                     description: t("bcHideNavGameDesc", "Hides the Game Center navigation icon."),
-                    keywords: "main home navbar header icon game center",
                     exampleKey: "cleanerHideNavGame",
                 },
                 {
                     key: "cleanerHideNavLocation",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideNavLocationTitle", "Event & Promo Entry Icon"),
                     description: t("bcHideNavLocationDesc", "Hides seasonal campaign and event entry icons."),
-                    keywords: "main home navbar header icon location event promo",
                     exampleKey: "cleanerHideNavLocation",
                 },
                 {
                     key: "cleanerHideSearchPlaceholder",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideSearchPlaceholderTitle", "Search Bar Placeholder"),
                     description: t(
                         "bcHideSearchPlaceholderDesc",
                         "Hides trending promotional text inside the search box."
                     ),
-                    keywords: "main home search box placeholder trending keywords navbar",
                     exampleKey: "cleanerHideSearchPlaceholder",
                 },
                 {
                     key: "cleanerHideSearchTrending",
-                    tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    tab: "ui-header",
                     title: t("bcHideSearchTrendingTitle", "Search Popover Trending"),
                     description: t(
                         "bcHideSearchTrendingDesc",
                         "Hides the trending hot-search section inside the search bar popover while keeping search history and suggestions."
                     ),
-                    keywords: "main home search box popover dropdown trending hot search ranking navbar",
                     exampleKey: "cleanerHideSearchTrending",
                 },
             ],
@@ -344,7 +324,7 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
         {
             id: "home-ads",
             page: "ui-main",
-            title: homeAdsGroupTitle,
+            title: t("bcUiGroupHomeAdsTitle", "Homepage Feed Ad & Promo Cards"),
             description: t(
                 "bcUiGroupHomeAdsDesc",
                 "Individually hide sponsored, paid course, and promotional cards in homepage feeds."
@@ -353,36 +333,30 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
                 {
                     key: "cleanerHideFeedAd",
                     tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${homeAdsGroupTitle}`,
                     title: t("bcHideFeedAdTitle", "Sponsored Feed Ad Cards"),
                     description: t("bcHideFeedAdDesc", "Hides sponsored ad cards in homepage feeds."),
-                    keywords: "main home feed ad sponsored card",
                     exampleKey: "cleanerHideFeedAd",
                 },
                 {
                     key: "cleanerHideFeedCheese",
                     tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${homeAdsGroupTitle}`,
                     title: t("bcHideFeedCheeseTitle", "Paid Course Cards"),
                     description: t("bcHideFeedCheeseDesc", "Hides paid course promo cards in homepage feeds."),
-                    keywords: "main home feed course paid promo card",
                     exampleKey: "cleanerHideFeedCheese",
                 },
                 {
                     key: "cleanerHideFeedAdCreative",
                     tab: "ui-main",
-                    sectionLabel: `${mainPageLabel} · ${homeAdsGroupTitle}`,
                     title: t("bcHideFeedAdCreativeTitle", "Promotional Feed Cards"),
                     description: t("bcHideFeedAdCreativeDesc", "Hides native promotional cards in homepage feeds."),
-                    keywords: "main home feed promo ad card",
                     exampleKey: "cleanerHideFeedAdCreative",
                 },
             ],
         },
         {
             id: "player-elements",
-            page: "ui-player",
-            title: playerElementsGroupTitle,
+            page: "ui-video",
+            title: t("bcUiGroupPlayerElementsTitle", "Watch Page Sidebar & Banners"),
             description: t(
                 "bcUiGroupPlayerElementsDesc",
                 "Individually hide sidebar ad cards, promotional banners, and clutter blocks on video watch pages."
@@ -390,65 +364,51 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
             items: [
                 {
                     key: "cleanerHideVideoAdSmall",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoAdSmallTitle", "Sidebar Small Ad Cards"),
                     description: t("bcHideVideoAdSmallDesc", "Hides compact ad cards on video watch sidebars."),
-                    keywords: "player watch sidebar video small ad card",
                     exampleKey: "cleanerHideVideoAdSmall",
                 },
                 {
                     key: "cleanerHideVideoGameSmall",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoGameSmallTitle", "Sidebar Small Game Cards"),
                     description: t("bcHideVideoGameSmallDesc", "Hides compact game promo cards on video watch sidebars."),
-                    keywords: "player watch sidebar video small game card",
                     exampleKey: "cleanerHideVideoGameSmall",
                 },
                 {
                     key: "cleanerHideVideoResourceList",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoResourceListTitle", "Resource List Panel"),
                     description: t("bcHideVideoResourceListDesc", "Hides the promotional resource list section."),
-                    keywords: "player watch video resource list sidebar",
                     exampleKey: "cleanerHideVideoResourceList",
                 },
                 {
                     key: "cleanerHideVideoCopyright",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoCopyrightTitle", "Copyright Badge"),
                     description: t("bcHideVideoCopyrightDesc", "Hides the copyright notice tag under the video title."),
-                    keywords: "player watch video copyright tag badge",
                     exampleKey: "cleanerHideVideoCopyright",
                 },
                 {
                     key: "cleanerHideVideoVipEntry",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoVipEntryTitle", "VIP Entry Banner"),
                     description: t("bcHideVideoVipEntryDesc", "Hides the Big VIP promotional entry banner."),
-                    keywords: "player watch video vip banner entry promo",
                     exampleKey: "cleanerHideVideoVipEntry",
                 },
                 {
                     key: "cleanerHideVideoNote",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoNoteTitle", "Video Notes Entry"),
                     description: t("bcHideVideoNoteDesc", "Hides the video notes prompt block."),
-                    keywords: "player watch video note notes",
                     exampleKey: "cleanerHideVideoNote",
                 },
                 {
                     key: "cleanerHideVideoPortButton",
-                    tab: "ui-player",
-                    sectionLabel: `${playerPageLabel} · ${playerElementsGroupTitle}`,
+                    tab: "ui-video",
                     title: t("bcHideVideoPortButtonTitle", "Extra Action Button"),
                     description: t("bcHideVideoPortButtonDesc", "Hides the extra third-party button under the player."),
-                    keywords: "player watch video action button",
                     exampleKey: "cleanerHideVideoPortButton",
                 },
             ],
@@ -456,7 +416,7 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
         {
             id: "dynamic",
             page: "ui-dynamic",
-            title: dynamicGroupTitle,
+            title: t("bcUiGroupDynamicTitle", "Dynamic Feed Layout"),
             description: t(
                 "bcUiGroupDynamicDesc",
                 "Individually adjust the dynamic feed layout and trending sidebar."
@@ -465,25 +425,21 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
                 {
                     key: "cleanerDynamicCompactWidth",
                     tab: "ui-dynamic",
-                    sectionLabel: dynamicPageLabel,
                     title: t("bcDynamicCompactWidthTitle", "Compact Centered Layout"),
                     description: t(
                         "bcDynamicCompactWidthDesc",
                         "Centers the dynamic feed at 45% width for cleaner reading."
                     ),
-                    keywords: "dynamic feed compact center width layout",
                     exampleKey: "cleanerDynamicCompactWidth",
                 },
                 {
                     key: "cleanerDynamicHideTrending",
                     tab: "ui-dynamic",
-                    sectionLabel: dynamicPageLabel,
                     title: t("bcDynamicHideTrendingTitle", "Trending Search Sidebar"),
                     description: t(
                         "bcDynamicHideTrendingDesc",
                         "Hides the trending topics card in the dynamic feed sidebar."
                     ),
-                    keywords: "dynamic feed trending search sidebar",
                     exampleKey: "cleanerDynamicHideTrending",
                 },
             ],
@@ -491,7 +447,7 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
         {
             id: "space",
             page: "ui-space",
-            title: spaceGroupTitle,
+            title: t("bcUiGroupSpaceTitle", "Creator Space"),
             description: t(
                 "bcUiGroupSpaceDesc",
                 "Streamline filter controls on creator upload pages."
@@ -500,13 +456,11 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
                 {
                     key: "cleanerSpaceExpandMoreFilter",
                     tab: "ui-space",
-                    sectionLabel: spacePageLabel,
                     title: t("bcSpaceExpandMoreTitle", "Inline Space Video Filters"),
                     description: t(
                         "bcSpaceExpandMoreDesc",
                         "Replaces the More Filters button on creator upload pages with inline filter pills separated by a vertical divider."
                     ),
-                    keywords: "space creator upload more filter inline divider",
                     exampleKey: "cleanerSpaceExpandMoreFilter",
                 },
             ],
@@ -515,51 +469,39 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
 }
 
 function getPlayerControlsToggles(): readonly ToggleItemDef[] {
-    const playerPageLabel = t("optionsItemUiPlayer", "Player Page");
-    const controlsTitle = t("optionSectionPlayerAndButtons", "Player & Popup");
-    const sectionLabel = `${playerPageLabel} · ${controlsTitle}`;
-    const subIconKeywords = getPlayerToolbarIcons()
-        .map((icon) => icon.label)
-        .join(" ");
     const isSafari = typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc.";
 
     const items: ToggleItemDef[] = [
         {
             key: "hideVideoPlayerControls",
-            tab: "ui-player",
-            sectionLabel,
+            tab: "skip-controls",
             title: t("showButtons", "Show Buttons On Bilibili Player"),
             description: t(
                 "hideButtonsDescription",
                 "Show or hide segment submission controls on the Bilibili video player."
             ),
-            keywords: `player toolbar buttons icons info start stop upload submit clear skip controls ${subIconKeywords}`,
             invertedConfig: true,
         },
         {
             key: "showTimeWithSkips",
-            tab: "ui-player",
-            sectionLabel,
+            tab: "skip-controls",
             title: t("showTimeWithSkips", "Show Time With Skips Removed"),
             description: t(
                 "showTimeWithSkipsDescription",
                 "Displays the total video duration minus skipped segments in brackets next to the player timestamp."
             ),
-            keywords: "player time duration skips brackets timestamp seek bar",
         },
     ];
 
     if (!isSafari) {
         items.push({
             key: "cleanPopup",
-            tab: "ui-player",
-            sectionLabel,
+            tab: "skip-controls",
             title: t("cleanPopup", "Compact popup"),
             description: t(
                 "bcCleanPopupDesc",
                 "Hides top header controls inside the extension popup for a more compact layout."
             ),
-            keywords: "popup compact clean header controls",
         });
     }
 
@@ -567,99 +509,82 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
 }
 
 function getTextFilterToggles(): readonly ToggleItemDef[] {
-    const sectionLabel = t("bcTabTextRules", "Text Rules");
     return [
         {
             key: "cleanerFilterComments",
             tab: "text-rules",
-            sectionLabel,
             title: t("bcFilterCommentsTitle", "Filter Comments"),
             description: t(
                 "bcFilterCommentsDesc",
                 "Hides comments and replies that match your Common or Comments blocking rules."
             ),
-            keywords: "comment spam replies block text rules",
         },
         {
             key: "cleanerFilterStatuses",
             tab: "text-rules",
-            sectionLabel,
             title: t("bcFilterStatusesTitle", "Filter Dynamic Feed Posts"),
             description: t(
                 "bcFilterStatusesDesc",
                 "Hides dynamic feed posts that match your Common or Dynamic Posts blocking rules."
             ),
-            keywords: "status dynamic post feed block text rules",
         },
         {
             key: "cleanerFilterVideoTitles",
             tab: "text-rules",
-            sectionLabel,
             title: t("bcFilterVideoTitlesTitle", "Filter Videos by Title"),
             description: t(
                 "bcFilterVideoTitlesDesc",
                 "Hides recommended videos whose titles match your Common or Video Titles blocking rules."
             ),
-            keywords: "video title clickbait block text rules",
         },
         {
             key: "cleanerFilterUploaders",
             tab: "text-rules",
-            sectionLabel,
             title: t("bcFilterUploadersTitle", "Filter Videos by Uploader"),
             description: t(
                 "bcFilterUploadersDesc",
                 "Hides recommended videos from uploaders matching your Uploaders blocking rules."
             ),
-            keywords: "uploader author channel name block text rules",
         },
     ];
 }
 
 function getAttributeFilterToggles(): readonly ToggleItemDef[] {
-    const sectionLabel = t("bcTabAttributeRules", "Attribute Rules");
     return [
         {
             key: "cleanerHideChargingVideos",
             tab: "attribute-rules",
-            sectionLabel,
             title: t("bcChargingTitle", "Filter Charge-Only Videos by Creator"),
             description: t(
                 "bcChargingDesc",
                 "Hides charge-only (powered-only) videos and the Space filter option per creator using Blocklist or Allowlist mode."
             ),
             badge: t("bcBadgePerCreator", "Per UP"),
-            keywords: "charge charging powered exclusive up blocklist allowlist space attribute",
         },
         {
             key: "cleanerFilterShortVideos",
             tab: "attribute-rules",
-            sectionLabel,
             title: t("bcFilterShortVideosTitle", "Filter Short Videos by Duration"),
             description: t(
                 "bcFilterShortVideosDesc",
                 "Hides recommended videos shorter than the minimum duration threshold below."
             ),
             badge: t("bcBadgeDuration", "Duration"),
-            keywords: "short video duration seconds length threshold attribute",
         },
     ];
 }
 
 function getPlayerToggles(): readonly ToggleItemDef[] {
-    const sectionLabel = t("optionsItemFrameStepping", "Frame Stepping");
     return [
         {
             key: "cleanerFrameStepper",
             tab: "player",
-            sectionLabel,
             title: t("bcFrameStepperTitle", "Frame-by-Frame Keyboard Stepping"),
             description: t(
                 "bcFrameStepperDesc",
                 "Press Comma (,) or Period (.) to move backward or forward one frame at a time. Automatically pauses playback and ignores typing inside text fields."
             ),
             badge: t("bcBadgeHotkey", "Shortcut"),
-            keywords: "frame step keyboard comma period fps video player",
         },
     ];
 }
@@ -706,14 +631,12 @@ function SwitchRow({
     item,
     checked,
     disabled,
-    showSectionTag,
     onChange,
     children,
 }: {
     item: ToggleItemDef;
     checked: boolean;
     disabled?: boolean;
-    showSectionTag?: boolean;
     onChange: (next: boolean) => void;
     children?: React.ReactNode;
 }) {
@@ -728,7 +651,6 @@ function SwitchRow({
                     <div className="bc-card-title-row">
                         <span className="bc-card-title">{item.title}</span>
                         {item.badge && <span className="bc-badge">{item.badge}</span>}
-                        {showSectionTag && <span className="bc-section-tag">{item.sectionLabel}</span>}
                     </div>
                     <div className="bc-card-desc">{item.description}</div>
                 </div>
@@ -749,12 +671,12 @@ function SwitchRow({
 }
 
 export function CleanerPreferences({
-    activeTab = "ui-main",
+    activeTab = "ui-header",
 }: {
     activeTab?: CleanerTabId;
 }): JSX.Element {
     const [, forceRender] = React.useReducer((x: number) => x + 1, 0);
-    const [searchQuery, setSearchQuery] = React.useState("");
+    const [activeRuleGroup, setActiveRuleGroup] = React.useState<PatternGroupKey>("common");
     const [patternDrafts, setPatternDrafts] = React.useState<Record<PatternGroupKey, string>>({
         common: "",
         comment: "",
@@ -768,34 +690,21 @@ export function CleanerPreferences({
     const [copiedPatternKey, setCopiedPatternKey] = React.useState<string | null>(null);
     const [toastText, setToastText] = React.useState<string | null>(null);
 
-    const searchInputRef = React.useRef<HTMLInputElement | null>(null);
     const toastTimerRef = React.useRef<number | null>(null);
     const resetTimerRef = React.useRef<number | null>(null);
 
     React.useEffect(() => {
-        setSearchQuery("");
         setConfirmReset(false);
         setConfirmClearGroup(null);
     }, [activeTab]);
 
     const patternGroupMeta = React.useMemo(() => getPatternGroupMeta(), []);
     const uiGroups = React.useMemo(() => getUiCleanerGroups(), []);
-    const uiToggles = React.useMemo(() => uiGroups.flatMap((group) => group.items), [uiGroups]);
     const playerControlsToggles = React.useMemo(() => getPlayerControlsToggles(), []);
     const playerToolbarIcons = React.useMemo(() => getPlayerToolbarIcons(), []);
     const textFilterToggles = React.useMemo(() => getTextFilterToggles(), []);
     const attributeFilterToggles = React.useMemo(() => getAttributeFilterToggles(), []);
     const playerToggles = React.useMemo(() => getPlayerToggles(), []);
-    const allSearchableToggles = React.useMemo(
-        () => [
-            ...uiToggles,
-            ...playerControlsToggles,
-            ...textFilterToggles,
-            ...attributeFilterToggles,
-            ...playerToggles,
-        ],
-        [uiToggles, playerControlsToggles, textFilterToggles, attributeFilterToggles, playerToggles]
-    );
     const durationPresets = React.useMemo(
         () => [
             { label: t("bcDurationOff", "Off"), seconds: 0 },
@@ -827,27 +736,6 @@ export function CleanerPreferences({
             if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
         };
     }, []);
-
-    // Press "/" anywhere outside an input to jump to quick search; Escape clears search
-    React.useEffect(() => {
-        const onKeyDown = (e: KeyboardEvent) => {
-            const target = e.target instanceof HTMLElement ? e.target : null;
-            const isEditable =
-                target &&
-                (target.tagName === "INPUT" ||
-                    target.tagName === "TEXTAREA" ||
-                    target.tagName === "SELECT" ||
-                    target.isContentEditable);
-            if (e.key === "/" && !isEditable) {
-                e.preventDefault();
-                searchInputRef.current?.focus();
-            } else if (e.key === "Escape" && document.activeElement === searchInputRef.current && searchQuery) {
-                setSearchQuery("");
-            }
-        };
-        document.addEventListener("keydown", onKeyDown);
-        return () => document.removeEventListener("keydown", onKeyDown);
-    }, [searchQuery]);
 
     const getBool = (key: BooleanCleanerKey, inverted = false): boolean => {
         const raw = readRawConfigBool(key);
@@ -915,14 +803,20 @@ export function CleanerPreferences({
     const isContentCleanerEnabled = Config.config.enableContentCleaner !== false;
     const isVideoCleanerEnabled = !Config.config.disableSkipping;
 
-    const isModuleEnabledForTab = (tab: CleanerTabId): boolean => {
-        if (isUiPageTab(tab)) return isUiCleanerEnabled;
-        if (tab === "text-rules" || tab === "attribute-rules") return isContentCleanerEnabled;
-        return isVideoCleanerEnabled;
-    };
-
     const isModuleEnabledForKey = (key: BooleanCleanerKey): boolean => {
-        if (key === "cleanerFrameStepper") return isVideoCleanerEnabled;
+        if (
+            key === "cleanerFrameStepper" ||
+            key === "hideVideoPlayerControls" ||
+            key === "hideInfoButtonPlayerControls" ||
+            key === "hideStartButtonPlayerControls" ||
+            key === "hideUploadButtonPlayerControls" ||
+            key === "hideDeleteButtonPlayerControls" ||
+            key === "hideSkipButtonPlayerControls" ||
+            key === "showTimeWithSkips" ||
+            key === "cleanPopup"
+        ) {
+            return isVideoCleanerEnabled;
+        }
         if (
             key === "cleanerHideChargingVideos" ||
             key === "cleanerFilterComments" ||
@@ -951,6 +845,12 @@ export function CleanerPreferences({
     const attributeFilterActiveCount = attributeFilterToggles.filter((item) => getItemChecked(item)).length;
     const commonRulesActive =
         getBool("cleanerFilterComments") || getBool("cleanerFilterStatuses") || getBool("cleanerFilterVideoTitles");
+
+    const isRuleGroupActive = (group: PatternGroupKey): boolean => {
+        if (group === "common") return commonRulesActive;
+        const filterKey = GROUP_TO_TEXT_FILTER_KEY[group];
+        return filterKey ? getBool(filterKey) : false;
+    };
 
     const getGroupRules = (group: PatternGroupKey): string[] => {
         const key = PATTERN_KEY_MAP[group];
@@ -1041,16 +941,6 @@ export function CleanerPreferences({
             // Clipboard unavailable in restricted context
         }
     };
-
-    const normalizedSearch = searchQuery.trim().toLowerCase();
-    const searchMatches = React.useMemo(() => {
-        if (!normalizedSearch) return [];
-        return allSearchableToggles.filter((item) => {
-            if (!isModuleEnabledForTab(item.tab)) return false;
-            const haystack = `${item.title} ${item.description} ${item.badge ?? ""} ${item.sectionLabel} ${item.keywords ?? ""}`.toLowerCase();
-            return haystack.includes(normalizedSearch);
-        });
-    }, [normalizedSearch, allSearchableToggles, isUiCleanerEnabled, isContentCleanerEnabled, isVideoCleanerEnabled]);
 
     const currentDuration = Number.isFinite(Number(Config.config.cleanerMinVideoDuration))
         ? Math.max(0, Number(Config.config.cleanerMinVideoDuration))
@@ -1355,26 +1245,30 @@ export function CleanerPreferences({
         );
     };
 
-    const extensionsGuide = getBrowserExtensionsGuide();
-
     const viewTitles: Record<CleanerTabId, string> = {
+        "ui-header": t("optionsItemUiHeader", "Title Bar Icons"),
         "ui-main": t("optionsItemUiMain", "Main Page"),
-        "ui-player": t("optionsItemUiPlayer", "Player Page"),
+        "ui-video": t("optionsItemUiVideo", "Video Page"),
         "ui-dynamic": t("optionsItemUiDynamic", "Dynamic Page"),
         "ui-space": t("optionsItemUiSpace", "Creator Space"),
         "text-rules": t("bcTabTextRules", "Text Rules"),
         "attribute-rules": t("bcTabAttributeRules", "Attribute Rules"),
+        "skip-controls": t("optionsItemSkipControls", "Player & Popup"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
 
     const viewSubtitles: Record<CleanerTabId, string> = {
+        "ui-header": t(
+            "bcSubtitleUiHeader",
+            "Clean up promotional icons, search bar placeholder text, and trending hot-search lists in the top navigation bar."
+        ),
         "ui-main": t(
             "bcSubtitleUiMain",
-            "Clean up top navigation bar icons, search placeholders, and sponsored cards on the Bilibili homepage."
+            "Hide sponsored, paid course, and promotional cards from the Bilibili homepage feed."
         ),
-        "ui-player": t(
-            "bcSubtitleUiPlayer",
-            "Hide watch-page sidebar promotions and banners, and customize player toolbar buttons and popup controls."
+        "ui-video": t(
+            "bcSubtitleUiVideo",
+            "Hide sidebar ad cards, promotional banners, and clutter blocks on video watch pages."
         ),
         "ui-dynamic": t(
             "bcSubtitleUiDynamic",
@@ -1392,11 +1286,20 @@ export function CleanerPreferences({
             "bcSubtitleAttributeRules",
             "Filter videos by attributes such as charge-only status and minimum duration."
         ),
+        "skip-controls": t(
+            "bcSubtitleSkipControls",
+            "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
+        ),
         player: t(
             "bcSubtitleFrameStepping",
             "Step backward or forward one video frame at a time with precision keyboard controls."
         ),
     };
+
+    const activeTextFilterItem =
+        activeRuleGroup === "common"
+            ? null
+            : textFilterToggles.find((item) => item.key === GROUP_TO_TEXT_FILTER_KEY[activeRuleGroup]) ?? null;
 
     return (
         <div className="bc-prefs">
@@ -1431,444 +1334,347 @@ export function CleanerPreferences({
                 </div>
             </header>
 
-            {/* Browser Extensions guide strip + quick search toolbar */}
-            <div className="bc-top-grid">
-                <div className="bc-ext-guide-bar" data-bc-extensions-guide="true">
-                    <div className="bc-ext-guide-copy">
-                        <svg
-                            className="bc-ext-guide-icon"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.9"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                        >
-                            <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
-                            <line x1="12" y1="2" x2="12" y2="12" />
-                        </svg>
-                        <span>
-                            {t(
-                                "bcToggleInBrowserGuide",
-                                `To pause or turn off Bili-Cleaner globally, toggle it in your browser's Extensions settings (${extensionsGuide.pagePath}).`,
-                                [extensionsGuide.pagePath]
-                            )}
-                        </span>
+            {isUiPageTab(activeTab) && (
+                <section
+                    id={`bc-panel-${activeTab}`}
+                    className="bc-panel"
+                    aria-label={viewTitles[activeTab]}
+                >
+                    {activePageGroups.length > 1 && (
+                        <div className="bc-section-bar">
+                            <span className="bc-section-summary">
+                                {t(
+                                    "bcUiSummary",
+                                    "Hide banners, promotional icons, and clutter as soon as Bilibili pages open."
+                                )}
+                            </span>
+                            <div className="bc-bulk-actions">
+                                <button
+                                    type="button"
+                                    className="bc-link-btn"
+                                    disabled={activePageEnabledCount === activePageToggles.length}
+                                    onClick={() =>
+                                        setBulkToggles(activePageToggles, true, viewTitles[activeTab])
+                                    }
+                                >
+                                    {t("bcEnableAll", "Enable All")}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bc-link-btn"
+                                    disabled={activePageEnabledCount === 0}
+                                    onClick={() =>
+                                        setBulkToggles(activePageToggles, false, viewTitles[activeTab])
+                                    }
+                                >
+                                    {t("bcDisableAll", "Disable All")}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="bc-ui-groups">
+                        {activePageGroups.map((group) => {
+                            const groupActive = group.items.filter((item) => getItemChecked(item)).length;
+                            return (
+                                <div key={group.id} className="bc-ui-group" data-ui-group={group.id}>
+                                    <div className="bc-ui-group-head">
+                                        <div>
+                                            <div className="bc-ui-group-title-row">
+                                                <h3 className="bc-ui-group-title">{group.title}</h3>
+                                                <span className="bc-ui-group-count">
+                                                    {groupActive} / {group.items.length}
+                                                </span>
+                                            </div>
+                                            <div className="bc-ui-group-desc">{group.description}</div>
+                                        </div>
+                                        {group.items.length > 1 && (
+                                            <div className="bc-bulk-actions">
+                                                <button
+                                                    type="button"
+                                                    className="bc-link-btn"
+                                                    disabled={groupActive === group.items.length}
+                                                    onClick={() => setBulkToggles(group.items, true, group.title)}
+                                                >
+                                                    {t("bcEnableAll", "Enable All")}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    className="bc-link-btn"
+                                                    disabled={groupActive === 0}
+                                                    onClick={() => setBulkToggles(group.items, false, group.title)}
+                                                >
+                                                    {t("bcDisableAll", "Disable All")}
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="bc-ui-group-grid">
+                                        {group.items.map((item) => {
+                                            const checked = getItemChecked(item);
+                                            return (
+                                                <div
+                                                    key={item.key}
+                                                    data-cleaner-key={item.key}
+                                                    className={`bc-ui-tile ${checked ? "bc-ui-tile-on" : ""}`}
+                                                >
+                                                    <div className="bc-ui-tile-top">
+                                                        <div className="bc-ui-tile-copy">
+                                                            <div className="bc-ui-tile-title">{item.title}</div>
+                                                            <div className="bc-ui-tile-desc">{item.description}</div>
+                                                        </div>
+                                                        <label className="switch bc-switch">
+                                                            <input
+                                                                type="checkbox"
+                                                                aria-label={item.title}
+                                                                checked={checked}
+                                                                onChange={(e) =>
+                                                                    setItemChecked(item, e.target.checked)
+                                                                }
+                                                            />
+                                                            <span className="slider round" />
+                                                        </label>
+                                                    </div>
+                                                    {item.exampleKey && (
+                                                        <UiCleanerExample
+                                                            settingKey={item.exampleKey}
+                                                            active={checked}
+                                                        />
+                                                    )}
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            );
+                        })}
                     </div>
-                    {extensionsGuide.canOpenDirectly ? (
-                        <button
-                            type="button"
-                            className="bc-ext-guide-btn"
-                            onClick={() => openBrowserExtensionsPage()}
-                        >
-                            {t("bcOpenBrowserExtensions", "Open Extensions")}
-                        </button>
-                    ) : (
-                        <code className="bc-ext-guide-code">{extensionsGuide.pagePath}</code>
-                    )}
-                </div>
+                </section>
+            )}
 
-                <div className="bc-search-wrap">
-                    <svg className="bc-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                        <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.8" />
-                        <path d="M13.5 13.5L17.2 17.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-                    </svg>
-                    <input
-                        ref={searchInputRef}
-                        type="search"
-                        className="bc-search-input"
-                        placeholder={t("bcSearchPlaceholder", "Search settings...  (press /)")}
-                        aria-label={t("bcSearchAria", "Search Bili-Cleaner settings")}
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                    />
-                    {searchQuery && (
-                        <button
-                            type="button"
-                            className="bc-search-clear"
-                            aria-label={t("bcClearSearch", "Clear search")}
-                            onClick={() => setSearchQuery("")}
-                        >
-                            {t("bcClear", "Clear")}
-                        </button>
-                    )}
-                </div>
-            </div>
-
-            {normalizedSearch ? (
-                <section className="bc-panel" aria-label={t("bcSearchResultsAria", "Search results")}>
+            {activeTab === "text-rules" && (
+                <section
+                    id="bc-panel-text-rules"
+                    className="bc-panel"
+                    aria-label={viewTitles["text-rules"]}
+                >
                     <div className="bc-section-bar">
                         <span className="bc-section-summary">
                             {t(
-                                "bcSearchFound",
-                                `Found ${searchMatches.length} matching settings for "${searchQuery.trim()}"`,
-                                [String(searchMatches.length), searchQuery.trim()]
+                                "bcTextRulesSummary",
+                                "Toggle each text filter and manage its keywords or regular expressions directly in one place."
                             )}
                         </span>
-                        <button type="button" className="bc-link-btn" onClick={() => setSearchQuery("")}>
-                            {t("bcBackToTabs", "Clear Search")}
-                        </button>
+                        <div className="bc-bulk-actions">
+                            <button
+                                type="button"
+                                className="bc-link-btn"
+                                disabled={textFilterActiveCount === textFilterToggles.length}
+                                onClick={() =>
+                                    setBulkToggles(textFilterToggles, true, viewTitles["text-rules"])
+                                }
+                            >
+                                {t("bcEnableAll", "Enable All")}
+                            </button>
+                            <button
+                                type="button"
+                                className="bc-link-btn"
+                                disabled={textFilterActiveCount === 0}
+                                onClick={() =>
+                                    setBulkToggles(textFilterToggles, false, viewTitles["text-rules"])
+                                }
+                            >
+                                {t("bcDisableAll", "Disable All")}
+                            </button>
+                        </div>
                     </div>
-                    {searchMatches.length === 0 ? (
-                        <div className="bc-empty">
-                            {t(
-                                "bcSearchEmpty",
-                                'No matching settings found. Try searching for "ad", "comment", "duration", "uploader", or "frame".'
-                            )}
-                        </div>
-                    ) : (
-                        <div className="bc-card-list">
-                            {searchMatches.map((item) => {
-                                const checked = getItemChecked(item);
-                                const ruleGroup = FILTER_RULE_GROUP_MAP[item.key];
-                                return (
-                                    <SwitchRow
-                                        key={item.key}
-                                        item={item}
-                                        showSectionTag
-                                        checked={checked}
-                                        onChange={(val) => setItemChecked(item, val)}
-                                    >
-                                        {item.exampleKey && (
-                                            <div className="bc-search-example-wrap">
-                                                <UiCleanerExample
-                                                    settingKey={item.exampleKey}
-                                                    active={checked}
-                                                />
-                                            </div>
-                                        )}
-                                        {item.key === "hideVideoPlayerControls" && renderPlayerToolbarIconsSubgrid()}
-                                        {ruleGroup && renderInlineRuleEditor(ruleGroup, !checked)}
-                                        {item.key === "cleanerHideChargingVideos" && renderChargingControl()}
-                                        {item.key === "cleanerFilterShortVideos" && renderDurationControl()}
-                                        {item.key === "cleanerFrameStepper" && renderFpsControl()}
-                                    </SwitchRow>
-                                );
-                            })}
-                        </div>
-                    )}
-                </section>
-            ) : (
-                <>
-                    {isUiPageTab(activeTab) && (
-                        <section
-                            id={`bc-panel-${activeTab}`}
-                            className="bc-panel"
-                            aria-label={viewTitles[activeTab]}
-                        >
-                            {activePageGroups.length > 1 && (
-                                <div className="bc-section-bar">
-                                    <span className="bc-section-summary">
-                                        {t(
-                                            "bcUiSummary",
-                                            "Hide banners, promotional icons, and clutter as soon as Bilibili pages open."
-                                        )}
-                                    </span>
-                                    <div className="bc-bulk-actions">
-                                        <button
-                                            type="button"
-                                            className="bc-link-btn"
-                                            disabled={activePageEnabledCount === activePageToggles.length}
-                                            onClick={() =>
-                                                setBulkToggles(activePageToggles, true, viewTitles[activeTab])
-                                            }
-                                        >
-                                            {t("bcEnableAll", "Enable All")}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="bc-link-btn"
-                                            disabled={activePageEnabledCount === 0}
-                                            onClick={() =>
-                                                setBulkToggles(activePageToggles, false, viewTitles[activeTab])
-                                            }
-                                        >
-                                            {t("bcDisableAll", "Disable All")}
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
 
-                            <div className="bc-ui-groups">
-                                {activePageGroups.map((group) => {
-                                    const groupActive = group.items.filter((item) => getItemChecked(item)).length;
-                                    return (
-                                        <div key={group.id} className="bc-ui-group" data-ui-group={group.id}>
-                                            <div className="bc-ui-group-head">
-                                                <div>
-                                                    <div className="bc-ui-group-title-row">
-                                                        <h3 className="bc-ui-group-title">{group.title}</h3>
-                                                        <span className="bc-ui-group-count">
-                                                            {groupActive} / {group.items.length}
-                                                        </span>
-                                                    </div>
-                                                    <div className="bc-ui-group-desc">{group.description}</div>
-                                                </div>
-                                                {group.items.length > 1 && (
-                                                    <div className="bc-bulk-actions">
-                                                        <button
-                                                            type="button"
-                                                            className="bc-link-btn"
-                                                            disabled={groupActive === group.items.length}
-                                                            onClick={() => setBulkToggles(group.items, true, group.title)}
-                                                        >
-                                                            {t("bcEnableAll", "Enable All")}
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            className="bc-link-btn"
-                                                            disabled={groupActive === 0}
-                                                            onClick={() => setBulkToggles(group.items, false, group.title)}
-                                                        >
-                                                            {t("bcDisableAll", "Disable All")}
-                                                        </button>
-                                                    </div>
-                                                )}
-                                            </div>
-
-                                            <div className="bc-ui-group-grid">
-                                                {group.items.map((item) => {
-                                                    const checked = getItemChecked(item);
-                                                    return (
-                                                        <div
-                                                            key={item.key}
-                                                            data-cleaner-key={item.key}
-                                                            className={`bc-ui-tile ${checked ? "bc-ui-tile-on" : ""}`}
-                                                        >
-                                                            <div className="bc-ui-tile-top">
-                                                                <div className="bc-ui-tile-copy">
-                                                                    <div className="bc-ui-tile-title">{item.title}</div>
-                                                                    <div className="bc-ui-tile-desc">{item.description}</div>
-                                                                </div>
-                                                                <label className="switch bc-switch">
-                                                                    <input
-                                                                        type="checkbox"
-                                                                        aria-label={item.title}
-                                                                        checked={checked}
-                                                                        onChange={(e) =>
-                                                                            setItemChecked(item, e.target.checked)
-                                                                        }
-                                                                    />
-                                                                    <span className="slider round" />
-                                                                </label>
-                                                            </div>
-                                                            {item.exampleKey && (
-                                                                <UiCleanerExample
-                                                                    settingKey={item.exampleKey}
-                                                                    active={checked}
-                                                                />
-                                                            )}
-                                                        </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        </div>
-                                    );
-                                })}
-
-                                {activeTab === "ui-player" && (
-                                    <div className="bc-ui-group" data-ui-group="player-controls">
-                                        <div className="bc-ui-group-head">
-                                            <div>
-                                                <div className="bc-ui-group-title-row">
-                                                    <h3 className="bc-ui-group-title">
-                                                        {t("optionSectionPlayerAndButtons", "Player & Popup")}
-                                                    </h3>
-                                                </div>
-                                                <div className="bc-ui-group-desc">
-                                                    {t(
-                                                        "bcPlayerControlsGroupDesc",
-                                                        "Control extension buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup header."
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div className="bc-card-list">
-                                            {playerControlsToggles.map((item) => (
-                                                <SwitchRow
-                                                    key={item.key}
-                                                    item={item}
-                                                    checked={getItemChecked(item)}
-                                                    onChange={(val) => setItemChecked(item, val)}
-                                                >
-                                                    {item.key === "hideVideoPlayerControls" &&
-                                                        renderPlayerToolbarIconsSubgrid()}
-                                                </SwitchRow>
-                                            ))}
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                        </section>
-                    )}
-
-                    {activeTab === "text-rules" && (
-                        <section
-                            id="bc-panel-text-rules"
-                            className="bc-panel"
-                            aria-label={viewTitles["text-rules"]}
-                        >
-                            <div className="bc-section-bar">
-                                <span className="bc-section-summary">
-                                    {t(
-                                        "bcTextRulesSummary",
-                                        "Toggle each text filter and manage its keywords or regular expressions directly in one place."
-                                    )}
-                                </span>
-                                <div className="bc-bulk-actions">
-                                    <button
-                                        type="button"
-                                        className="bc-link-btn"
-                                        disabled={textFilterActiveCount === textFilterToggles.length}
-                                        onClick={() =>
-                                            setBulkToggles(textFilterToggles, true, viewTitles["text-rules"])
-                                        }
-                                    >
-                                        {t("bcEnableAll", "Enable All")}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="bc-link-btn"
-                                        disabled={textFilterActiveCount === 0}
-                                        onClick={() =>
-                                            setBulkToggles(textFilterToggles, false, viewTitles["text-rules"])
-                                        }
-                                    >
-                                        {t("bcDisableAll", "Disable All")}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="bc-card-list">
-                                <div
-                                    className={`bc-card ${commonRulesActive ? "bc-card-on" : ""}`}
-                                    data-rule-group-card="common"
+                    <div
+                        className="bc-subtabs"
+                        role="tablist"
+                        aria-label={t("bcTabTextRules", "Text Rules")}
+                    >
+                        {PATTERN_GROUP_ORDER.map((group) => {
+                            const selected = activeRuleGroup === group;
+                            const count = getGroupRules(group).length;
+                            const active = isRuleGroupActive(group);
+                            return (
+                                <button
+                                    key={group}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={selected}
+                                    data-rule-tab={group}
+                                    className={`bc-subtab ${selected ? "bc-subtab-active" : ""}`}
+                                    onClick={() => {
+                                        setActiveRuleGroup(group);
+                                        setConfirmClearGroup(null);
+                                    }}
                                 >
-                                    <div className="bc-card-row">
-                                        <div className="bc-card-copy">
-                                            <div className="bc-card-title-row">
-                                                <span className="bc-card-title">
-                                                    {t("bcCommonRulesTitle", "Common Rules")}
-                                                </span>
-                                                <span className="bc-badge">{t("bcBadgeShared", "Shared")}</span>
-                                            </div>
-                                            <div className="bc-card-desc">{patternGroupMeta.common.hint}</div>
+                                    <span
+                                        className={`bc-subtab-dot ${active ? "bc-subtab-dot-on" : ""}`}
+                                        aria-hidden="true"
+                                    />
+                                    <span>{patternGroupMeta[group].title}</span>
+                                    <span className="bc-count-chip">{count}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    <div
+                        className="bc-card-list"
+                        role="tabpanel"
+                        data-active-rule-group={activeRuleGroup}
+                    >
+                        {activeRuleGroup === "common" ? (
+                            <div
+                                className={`bc-card ${commonRulesActive ? "bc-card-on" : ""}`}
+                                data-rule-group-card="common"
+                            >
+                                <div className="bc-card-row">
+                                    <div className="bc-card-copy">
+                                        <div className="bc-card-title-row">
+                                            <span className="bc-card-title">
+                                                {t("bcCommonRulesTitle", "Common Rules")}
+                                            </span>
+                                            <span className="bc-badge">{t("bcBadgeShared", "Shared")}</span>
                                         </div>
+                                        <div className="bc-card-desc">{patternGroupMeta.common.hint}</div>
                                     </div>
-                                    {renderInlineRuleEditor("common", !commonRulesActive)}
                                 </div>
-
-                                {textFilterToggles.map((item) => {
-                                    const checked = getItemChecked(item);
-                                    const ruleGroup = FILTER_RULE_GROUP_MAP[item.key];
-                                    return (
-                                        <SwitchRow
-                                            key={item.key}
-                                            item={item}
-                                            checked={checked}
-                                            onChange={(val) => setItemChecked(item, val)}
-                                        >
-                                            {ruleGroup && renderInlineRuleEditor(ruleGroup, !checked)}
-                                        </SwitchRow>
-                                    );
-                                })}
+                                {renderInlineRuleEditor("common", !commonRulesActive)}
                             </div>
-                        </section>
-                    )}
-
-                    {activeTab === "attribute-rules" && (
-                        <section
-                            id="bc-panel-attribute-rules"
-                            className="bc-panel"
-                            aria-label={viewTitles["attribute-rules"]}
-                        >
-                            <div className="bc-section-bar">
-                                <span className="bc-section-summary">
-                                    {t(
-                                        "bcAttributeRulesSummary",
-                                        "Filter videos using non-text attributes like creator charge-only status and video duration."
+                        ) : (
+                            activeTextFilterItem && (
+                                <SwitchRow
+                                    key={activeTextFilterItem.key}
+                                    item={activeTextFilterItem}
+                                    checked={getItemChecked(activeTextFilterItem)}
+                                    onChange={(val) => setItemChecked(activeTextFilterItem, val)}
+                                >
+                                    {renderInlineRuleEditor(
+                                        activeRuleGroup,
+                                        !getItemChecked(activeTextFilterItem)
                                     )}
-                                </span>
-                                <div className="bc-bulk-actions">
-                                    <button
-                                        type="button"
-                                        className="bc-link-btn"
-                                        disabled={attributeFilterActiveCount === attributeFilterToggles.length}
-                                        onClick={() =>
-                                            setBulkToggles(
-                                                attributeFilterToggles,
-                                                true,
-                                                viewTitles["attribute-rules"]
-                                            )
-                                        }
-                                    >
-                                        {t("bcEnableAll", "Enable All")}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        className="bc-link-btn"
-                                        disabled={attributeFilterActiveCount === 0}
-                                        onClick={() =>
-                                            setBulkToggles(
-                                                attributeFilterToggles,
-                                                false,
-                                                viewTitles["attribute-rules"]
-                                            )
-                                        }
-                                    >
-                                        {t("bcDisableAll", "Disable All")}
-                                    </button>
-                                </div>
-                            </div>
+                                </SwitchRow>
+                            )
+                        )}
+                    </div>
+                </section>
+            )}
 
-                            <div className="bc-card-list">
-                                {attributeFilterToggles.map((item) => (
-                                    <SwitchRow
-                                        key={item.key}
-                                        item={item}
-                                        checked={getItemChecked(item)}
-                                        onChange={(val) => setItemChecked(item, val)}
-                                    >
-                                        {item.key === "cleanerHideChargingVideos" && renderChargingControl()}
-                                        {item.key === "cleanerFilterShortVideos" && renderDurationControl()}
-                                    </SwitchRow>
-                                ))}
-                            </div>
-                        </section>
-                    )}
+            {activeTab === "attribute-rules" && (
+                <section
+                    id="bc-panel-attribute-rules"
+                    className="bc-panel"
+                    aria-label={viewTitles["attribute-rules"]}
+                >
+                    <div className="bc-section-bar">
+                        <span className="bc-section-summary">
+                            {t(
+                                "bcAttributeRulesSummary",
+                                "Filter videos using non-text attributes like creator charge-only status and video duration."
+                            )}
+                        </span>
+                        <div className="bc-bulk-actions">
+                            <button
+                                type="button"
+                                className="bc-link-btn"
+                                disabled={attributeFilterActiveCount === attributeFilterToggles.length}
+                                onClick={() =>
+                                    setBulkToggles(
+                                        attributeFilterToggles,
+                                        true,
+                                        viewTitles["attribute-rules"]
+                                    )
+                                }
+                            >
+                                {t("bcEnableAll", "Enable All")}
+                            </button>
+                            <button
+                                type="button"
+                                className="bc-link-btn"
+                                disabled={attributeFilterActiveCount === 0}
+                                onClick={() =>
+                                    setBulkToggles(
+                                        attributeFilterToggles,
+                                        false,
+                                        viewTitles["attribute-rules"]
+                                    )
+                                }
+                            >
+                                {t("bcDisableAll", "Disable All")}
+                            </button>
+                        </div>
+                    </div>
 
-                    {activeTab === "player" && (
-                        <section
-                            id="bc-panel-player"
-                            className="bc-panel"
-                            aria-label={viewTitles.player}
-                        >
-                            <div className="bc-section-bar">
-                                <span className="bc-section-summary">
-                                    {t(
-                                        "bcPlayerSummary",
-                                        "Press Comma (,) or Period (.) on any Bilibili video to step one frame at a time."
-                                    )}
-                                </span>
-                            </div>
+                    <div className="bc-card-list">
+                        {attributeFilterToggles.map((item) => (
+                            <SwitchRow
+                                key={item.key}
+                                item={item}
+                                checked={getItemChecked(item)}
+                                onChange={(val) => setItemChecked(item, val)}
+                            >
+                                {item.key === "cleanerHideChargingVideos" && renderChargingControl()}
+                                {item.key === "cleanerFilterShortVideos" && renderDurationControl()}
+                            </SwitchRow>
+                        ))}
+                    </div>
+                </section>
+            )}
 
-                            <div className="bc-card-list">
-                                {playerToggles.map((item) => (
-                                    <SwitchRow
-                                        key={item.key}
-                                        item={item}
-                                        checked={getItemChecked(item)}
-                                        onChange={(val) => setItemChecked(item, val)}
-                                    >
-                                        {item.key === "cleanerFrameStepper" && renderFpsControl()}
-                                    </SwitchRow>
-                                ))}
-                            </div>
-                        </section>
-                    )}
-                </>
+            {activeTab === "skip-controls" && (
+                <section
+                    id="bc-panel-skip-controls"
+                    className="bc-panel"
+                    aria-label={viewTitles["skip-controls"]}
+                >
+                    <div className="bc-card-list" data-ui-group="player-controls">
+                        {playerControlsToggles.map((item) => (
+                            <SwitchRow
+                                key={item.key}
+                                item={item}
+                                checked={getItemChecked(item)}
+                                onChange={(val) => setItemChecked(item, val)}
+                            >
+                                {item.key === "hideVideoPlayerControls" && renderPlayerToolbarIconsSubgrid()}
+                            </SwitchRow>
+                        ))}
+                    </div>
+                </section>
+            )}
+
+            {activeTab === "player" && (
+                <section
+                    id="bc-panel-player"
+                    className="bc-panel"
+                    aria-label={viewTitles.player}
+                >
+                    <div className="bc-section-bar">
+                        <span className="bc-section-summary">
+                            {t(
+                                "bcPlayerSummary",
+                                "Press Comma (,) or Period (.) on any Bilibili video to step one frame at a time."
+                            )}
+                        </span>
+                    </div>
+
+                    <div className="bc-card-list">
+                        {playerToggles.map((item) => (
+                            <SwitchRow
+                                key={item.key}
+                                item={item}
+                                checked={getItemChecked(item)}
+                                onChange={(val) => setItemChecked(item, val)}
+                            >
+                                {item.key === "cleanerFrameStepper" && renderFpsControl()}
+                            </SwitchRow>
+                        ))}
+                    </div>
+                </section>
             )}
 
             <div className={`bc-toast ${toastText ? "bc-toast-visible" : ""}`} role="status" aria-live="polite">
@@ -1885,7 +1691,7 @@ export function CleanerPreferences({
 
 export function mountCleanerPreferences(
     container: HTMLElement | null,
-    initialTab: CleanerTabId = "ui-main"
+    initialTab: CleanerTabId = "ui-header"
 ): CleanerPreferencesHandle | null {
     if (!container) return null;
     const root = createRoot(container);

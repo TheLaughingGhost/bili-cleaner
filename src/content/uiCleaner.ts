@@ -34,8 +34,18 @@ const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card_
 const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
 const SEARCH_INPUT_SELECTOR =
-    "#nav-searchform input, .bili-header input.nav-search-input, .center-search-container input.nav-search-input, .nav-search-content > input.nav-search-input";
+    "#nav-searchform input, #nav_searchform input, .bili-header input.nav-search-input, .bili-header__bar input.nav-search-input, .center-search-container input.nav-search-input, .center-search__bar input.nav-search-input, .nav-search-content input.nav-search-input, .search-input-wrap input.search-input-el, .search-header input.search-input-el";
+const EXCLUDED_SPACE_SEARCH_SELECTOR = ".space-navbar, .nav-bar-search, .space-search, .nav-bar__main";
+const SEARCH_PANEL_SELECTOR = ".search-panel, .nav-search-panel, .search-panel-popover";
+const SEARCH_TRENDING_SELECTOR =
+    '.trending, .trendings-single, .trendings-double, .trendings-col, .trending-wrap, .trending-header, .trending-item, .hot-search, [class*="trending"], [class*="hot-search"], [class*="hotSearch"]';
+const SEARCH_TRENDING_HEADING_SELECTOR = ".header, .title, h1, h2, h3, h4, span, div";
+// ASCII-escaped Unicode matcher for Bilibili hot-search section headers (keeps source code 0-CJK).
+const SEARCH_TRENDING_TEXT_RE = /\u70ed\u641c|\u71b1\u641c|trending/i;
+const SEARCH_HOST_WRAPPER_SELECTOR = ".center-search__bar, .center-search-container, .search-input-wrap, .search-header";
 const SAVED_TITLE_ATTR = "data-bc-saved-title";
+const SAVED_PLACEHOLDER_ATTR = "data-bc-saved-placeholder";
+const EMPTY_PANEL_ATTR = "data-bc-empty-panel";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -148,7 +158,7 @@ function resetMemoizedNodes(): void {
     processedCommentFingerprints = new WeakMap<Element, string>();
 }
 
-type FilteredKind = "video" | "status" | "comment" | "selector";
+type FilteredKind = "video" | "status" | "comment" | "selector" | "ui-trending";
 
 function setElementFiltered(el: Element, hidden: boolean, kind: FilteredKind, shadowHost = false): void {
     if (hidden) {
@@ -188,6 +198,13 @@ function clearFilteredKind(kind: FilteredKind): void {
     for (let i = 0; i < marked.length; i++) {
         setElementFiltered(marked[i], false, kind, false);
     }
+
+    if (kind === "ui-trending") {
+        const emptyHosts = document.querySelectorAll(`[${EMPTY_PANEL_ATTR}="on"]`);
+        for (let i = 0; i < emptyHosts.length; i++) {
+            emptyHosts[i].removeAttribute(EMPTY_PANEL_ATTR);
+        }
+    }
 }
 
 function clearAllFilteredElements(): void {
@@ -195,6 +212,7 @@ function clearAllFilteredElements(): void {
     clearFilteredKind("status");
     clearFilteredKind("comment");
     clearFilteredKind("selector");
+    clearFilteredKind("ui-trending");
 }
 
 function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
@@ -554,13 +572,40 @@ function removeVideos(): void {
     }
 }
 
-function syncSearchPlaceholderTitles(): void {
+function isExcludedSpaceInnerSearch(el: Element): boolean {
+    return Boolean(el.closest(EXCLUDED_SPACE_SEARCH_SELECTOR));
+}
+
+function isElementVisuallyShown(el: Element): boolean {
+    if (el.getAttribute(FILTERED_ATTR) === "on") return false;
+    if (el instanceof HTMLElement && (el.hidden || el.style.display === "none")) return false;
+    if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+        const display = window.getComputedStyle(el).display;
+        if (display === "none") return false;
+    }
+    return true;
+}
+
+function syncSearchPlaceholderInputs(): void {
     const hidePlaceholder =
         Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchPlaceholder !== false;
     const inputs = document.querySelectorAll(SEARCH_INPUT_SELECTOR);
     for (let i = 0; i < inputs.length; i++) {
         const input = inputs[i];
+        if (isExcludedSpaceInnerSearch(input)) continue;
+
         if (hidePlaceholder) {
+            const attrPlaceholder = input.getAttribute("placeholder") ?? "";
+            const propPlaceholder = input instanceof HTMLInputElement ? input.placeholder : "";
+            const currentPlaceholder = attrPlaceholder || propPlaceholder;
+            if (currentPlaceholder) {
+                input.setAttribute(SAVED_PLACEHOLDER_ATTR, currentPlaceholder);
+                input.setAttribute("placeholder", "");
+                if (input instanceof HTMLInputElement) {
+                    input.placeholder = "";
+                }
+            }
+
             if (input.hasAttribute("title")) {
                 const currentTitle = input.getAttribute("title") ?? "";
                 if (currentTitle) {
@@ -568,19 +613,129 @@ function syncSearchPlaceholderTitles(): void {
                 }
                 input.removeAttribute("title");
             }
-        } else if (input.hasAttribute(SAVED_TITLE_ATTR)) {
-            const saved = input.getAttribute(SAVED_TITLE_ATTR);
-            if (saved && !input.hasAttribute("title")) {
-                input.setAttribute("title", saved);
+        } else {
+            if (input.hasAttribute(SAVED_PLACEHOLDER_ATTR)) {
+                const savedPlaceholder = input.getAttribute(SAVED_PLACEHOLDER_ATTR) ?? "";
+                const currentPlaceholder = input.getAttribute("placeholder") ?? "";
+                if (savedPlaceholder && !currentPlaceholder) {
+                    input.setAttribute("placeholder", savedPlaceholder);
+                    if (input instanceof HTMLInputElement) {
+                        input.placeholder = savedPlaceholder;
+                    }
+                }
+                input.removeAttribute(SAVED_PLACEHOLDER_ATTR);
             }
-            input.removeAttribute(SAVED_TITLE_ATTR);
+
+            if (input.hasAttribute(SAVED_TITLE_ATTR)) {
+                const savedTitle = input.getAttribute(SAVED_TITLE_ATTR);
+                if (savedTitle && !input.hasAttribute("title")) {
+                    input.setAttribute("title", savedTitle);
+                }
+                input.removeAttribute(SAVED_TITLE_ATTR);
+            }
         }
     }
 }
 
+function isTrendingSectionElement(section: Element): boolean {
+    if (section.matches(SEARCH_TRENDING_SELECTOR)) return true;
+    if (section.querySelector(SEARCH_TRENDING_SELECTOR)) {
+        // Avoid matching a wrapper that also contains search history or live suggestions
+        if (!section.querySelector(".history, .history-item, .suggestions, .suggest-item")) {
+            return true;
+        }
+    }
+    if (section.querySelector(".history, .history-item, .suggestions, .suggest-item")) {
+        return false;
+    }
+    const headings = section.querySelectorAll(SEARCH_TRENDING_HEADING_SELECTOR);
+    const limit = Math.min(headings.length, 6);
+    for (let i = 0; i < limit; i++) {
+        const text = headings[i].textContent?.trim() ?? "";
+        if (text && text.length <= 40 && SEARCH_TRENDING_TEXT_RE.test(text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function hasVisibleSearchPanelContent(panel: Element): boolean {
+    const keptItems = panel.querySelectorAll(".history-item, .suggest-item");
+    for (let i = 0; i < keptItems.length; i++) {
+        const item = keptItems[i];
+        if (!isElementVisuallyShown(item)) continue;
+        const container = item.closest(".history, .suggestions");
+        if (container && !isElementVisuallyShown(container)) continue;
+        return true;
+    }
+
+    const children = panel.children;
+    for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        if (!isElementVisuallyShown(child)) continue;
+        if (child.classList.contains("history") && child.querySelectorAll(".history-item").length === 0) {
+            continue;
+        }
+        if ((child.textContent ?? "").trim().length > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function syncSearchPopoverTrending(): void {
+    const hideTrending =
+        Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchTrending !== false;
+    if (!hideTrending) {
+        clearFilteredKind("ui-trending");
+        return;
+    }
+
+    const panels = document.querySelectorAll(SEARCH_PANEL_SELECTOR);
+    for (let i = 0; i < panels.length; i++) {
+        const panel = panels[i];
+        if (isExcludedSpaceInnerSearch(panel)) continue;
+
+        const directChildren = panel.children;
+        for (let j = 0; j < directChildren.length; j++) {
+            const section = directChildren[j];
+            if (isTrendingSectionElement(section)) {
+                setElementFiltered(section, true, "ui-trending");
+            } else if (section.getAttribute(FILTERED_KIND_ATTR) === "ui-trending") {
+                setElementFiltered(section, false, "ui-trending");
+            }
+        }
+
+        const nestedTrending = panel.querySelectorAll(SEARCH_TRENDING_SELECTOR);
+        for (let j = 0; j < nestedTrending.length; j++) {
+            setElementFiltered(nestedTrending[j], true, "ui-trending");
+        }
+
+        const hasContent = hasVisibleSearchPanelContent(panel);
+        setElementFiltered(panel, !hasContent, "ui-trending");
+
+        const host = panel.closest(SEARCH_HOST_WRAPPER_SELECTOR);
+        if (host) {
+            if (!hasContent) {
+                if (host.getAttribute(EMPTY_PANEL_ATTR) !== "on") {
+                    host.setAttribute(EMPTY_PANEL_ATTR, "on");
+                }
+            } else if (host.hasAttribute(EMPTY_PANEL_ATTR)) {
+                host.removeAttribute(EMPTY_PANEL_ATTR);
+            }
+        }
+    }
+}
+
+function syncSearchUi(): void {
+    syncSearchPlaceholderInputs();
+    syncSearchPopoverTrending();
+}
+
 function runCleanerPass(): void {
     if (!Config.config) return;
-    syncSearchPlaceholderTitles();
+    syncCssAttributes();
+    syncSearchUi();
     syncSpaceChargingSelector();
     removeStatuses();
     removeVideos();
@@ -602,7 +757,9 @@ function scheduleCleanerPass(): void {
 function hasAnyDomFilterEnabled(): boolean {
     const cfg = Config.config;
     if (!cfg) return false;
-    const uiDomActive = cfg.enableUiCleaner !== false && cfg.cleanerHideSearchPlaceholder !== false;
+    const uiDomActive =
+        cfg.enableUiCleaner !== false &&
+        (cfg.cleanerHideSearchPlaceholder !== false || cfg.cleanerHideSearchTrending !== false);
     const contentDomActive =
         cfg.enableContentCleaner !== false &&
         Boolean(
@@ -625,8 +782,10 @@ function syncCssAttributes(): void {
     for (const [configKey, attrName] of CSS_FLAG_MAP) {
         const active = uiEnabled && cfg?.[configKey] !== false;
         if (active) {
-            root.setAttribute(attrName, "on");
-        } else {
+            if (root.getAttribute(attrName) !== "on") {
+                root.setAttribute(attrName, "on");
+            }
+        } else if (root.hasAttribute(attrName)) {
             root.removeAttribute(attrName);
         }
     }
@@ -711,7 +870,7 @@ function isPlayerInternalMutation(record: MutationRecord): boolean {
 
 export function applyUiCleanerState(): void {
     syncCssAttributes();
-    syncSearchPlaceholderTitles();
+    syncSearchUi();
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
     resetMemoizedNodes();
 
@@ -728,7 +887,7 @@ export function applyUiCleanerState(): void {
                 subtree: true,
                 characterData: true,
                 attributes: true,
-                attributeFilter: ["title", "href"],
+                attributeFilter: ["title", "placeholder", "href", "class", "style"],
             });
         }
         // Lightweight fallback solely for lazily hydrated deep Shadow DOM comment trees
@@ -757,6 +916,31 @@ export function applyUiCleanerState(): void {
 }
 
 let routeListenerBound = false;
+let searchUiListenersBound = false;
+
+function setupSearchUiListeners(): void {
+    if (searchUiListenersBound || typeof document === "undefined") return;
+    searchUiListenersBound = true;
+
+    const handleSearchInteraction = (event: Event) => {
+        if (!Config.config || Config.config.enableUiCleaner === false) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || isExcludedSpaceInnerSearch(target)) return;
+        if (!target.closest("#nav-searchform, #nav_searchform, .bili-header, .center-search__bar, .search-input-wrap, .search-header")) {
+            return;
+        }
+        syncSearchUi();
+        Promise.resolve().then(() => syncSearchUi());
+        if (typeof window !== "undefined" && typeof window.requestAnimationFrame === "function") {
+            window.requestAnimationFrame(() => syncSearchUi());
+        }
+    };
+
+    document.addEventListener("focusin", handleSearchInteraction, true);
+    document.addEventListener("focusout", handleSearchInteraction, true);
+    document.addEventListener("mousedown", handleSearchInteraction, true);
+    document.addEventListener("input", handleSearchInteraction, true);
+}
 
 function setupRouteListener(): void {
     if (routeListenerBound || typeof window === "undefined") return;
@@ -777,6 +961,7 @@ function setupRouteListener(): void {
 export function setupUiCleaner(): void {
     setupFrameStepper();
     setupRouteListener();
+    setupSearchUiListeners();
     void Config.ready.then(() => {
         applyUiCleanerState();
         Config.configSyncListeners.push((changes) => {
