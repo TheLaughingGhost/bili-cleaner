@@ -266,11 +266,17 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
     assert.ok(optionsCss.includes(".bc-nav-group.is-disabled .tab-heading"), "options.css must style disabled group menu items");
 });
 
-test("decodeBarColors preserves default colors on null slots and SkipNoticeComponent guards missing category barTypes", async () => {
-    const { decodeBarColors, encodeBarColors } = await import("../src/config/categoryColors.ts");
+test("decodeBarColors preserves default colors on null slots and resolveCategoryBarColor guards missing category barTypes", async () => {
+    const {
+        DEFAULT_CATEGORY_BAR_COLOR,
+        decodeBarColors,
+        encodeBarColors,
+        resolveCategoryBarColor,
+    } = await import("../src/config/categoryColors.ts");
     const defaults = {
         sponsor: { color: "#00d400", opacity: "0.7" },
         "preview-sponsor": { color: "#007800", opacity: "0.7" },
+        "preview-chooseACategory": { color: "#ffffff", opacity: "0.7" },
         exclusive_access: { color: "#008a5c", opacity: "0.7" },
     };
 
@@ -281,6 +287,12 @@ test("decodeBarColors preserves default colors on null slots and SkipNoticeCompo
 
     const encoded = encodeBarColors({ ...decoded, broken: undefined });
     assert.deepEqual(encoded.sponsor, ["#00d400", "#123456"]);
+
+    assert.equal(resolveCategoryBarColor(decoded, defaults, "sponsor"), "#00d400");
+    assert.equal(resolveCategoryBarColor({}, defaults, "sponsor"), "#00d400");
+    assert.equal(resolveCategoryBarColor(decoded, defaults, "chooseACategory"), "#ffffff");
+    assert.equal(resolveCategoryBarColor(decoded, defaults, "unknown_server_category"), DEFAULT_CATEGORY_BAR_COLOR);
+    assert.equal(resolveCategoryBarColor(undefined, undefined, undefined), DEFAULT_CATEGORY_BAR_COLOR);
 
     const skipNoticeTsx = fs.readFileSync(path.join(REPO_ROOT, "src/components/SkipNoticeComponent.tsx"), "utf8");
     assert.equal(

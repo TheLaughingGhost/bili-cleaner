@@ -1,83 +1,35 @@
 import { ActionType, Category, SponsorTime } from "../types";
 
-export function getSkippingText(segments: SponsorTime[], autoSkip: boolean): string {
-    const categoryName =
-        chrome.i18n.getMessage(
-            segments.length > 1 ? "multipleSegments" : "category_" + segments[0].category + "_short"
-        ) ||
-        chrome.i18n.getMessage("category_" + segments[0].category) ||
-        segments[0].category;
+function resolveCategoryLabel(segments: SponsorTime[]): string {
+    const category = segments[0].category;
+    return (
+        chrome.i18n.getMessage(segments.length > 1 ? "multipleSegments" : `category_${category}_short`) ||
+        chrome.i18n.getMessage(`category_${category}`) ||
+        category
+    );
+}
+
+function formatSkipNoticeMessage(segments: SponsorTime[], autoSkip: boolean, advance: boolean): string {
+    const actionType = segments[0].actionType;
+    let messageId = "";
     if (autoSkip) {
-        let messageId = "";
-        switch (segments[0].actionType) {
-            case ActionType.Skip:
-                messageId = "skipped";
-                break;
-            case ActionType.Mute:
-                messageId = "muted";
-                break;
-            case ActionType.Poi:
-                messageId = "skipped_to_category";
-                break;
-        }
-
-        return chrome.i18n.getMessage(messageId).replace("{0}", categoryName);
+        if (actionType === ActionType.Skip) messageId = advance ? "autoSkipped" : "skipped";
+        else if (actionType === ActionType.Mute) messageId = advance ? "autoMuted" : "muted";
+        else if (actionType === ActionType.Poi) messageId = "skipped_to_category";
     } else {
-        let messageId = "";
-        switch (segments[0].actionType) {
-            case ActionType.Skip:
-                messageId = "skip_category";
-                break;
-            case ActionType.Mute:
-                messageId = "mute_category";
-                break;
-            case ActionType.Poi:
-                messageId = "skip_to_category";
-                break;
-        }
-
-        return chrome.i18n.getMessage(messageId).replace("{0}", categoryName);
+        if (actionType === ActionType.Skip) messageId = "skip_category";
+        else if (actionType === ActionType.Mute) messageId = "mute_category";
+        else if (actionType === ActionType.Poi) messageId = "skip_to_category";
     }
+    return chrome.i18n.getMessage(messageId).replace("{0}", resolveCategoryLabel(segments));
+}
+
+export function getSkippingText(segments: SponsorTime[], autoSkip: boolean): string {
+    return formatSkipNoticeMessage(segments, autoSkip, false);
 }
 
 export function getAdvanceSkipText(segments: SponsorTime[], autoSkip: boolean): string {
-    const categoryName =
-        chrome.i18n.getMessage(
-            segments.length > 1 ? "multipleSegments" : "category_" + segments[0].category + "_short"
-        ) ||
-        chrome.i18n.getMessage("category_" + segments[0].category) ||
-        segments[0].category;
-    if (autoSkip) {
-        let messageId = "";
-        switch (segments[0].actionType) {
-            case ActionType.Skip:
-                messageId = "autoSkipped";
-                break;
-            case ActionType.Mute:
-                messageId = "autoMuted";
-                break;
-            case ActionType.Poi:
-                messageId = "skipped_to_category";
-                break;
-        }
-
-        return chrome.i18n.getMessage(messageId).replace("{0}", categoryName);
-    } else {
-        let messageId = "";
-        switch (segments[0].actionType) {
-            case ActionType.Skip:
-                messageId = "skip_category";
-                break;
-            case ActionType.Mute:
-                messageId = "mute_category";
-                break;
-            case ActionType.Poi:
-                messageId = "skip_to_category";
-                break;
-        }
-
-        return chrome.i18n.getMessage(messageId).replace("{0}", categoryName);
-    }
+    return formatSkipNoticeMessage(segments, autoSkip, true);
 }
 
 export function getCategorySuffix(category: Category): string {
