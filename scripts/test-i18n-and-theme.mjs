@@ -220,3 +220,22 @@ test("content.css hides search popover trending section and collapses empty sear
         "content.css must restore #nav-searchform border-radius via valid non-nested :has() when empty search panel is collapsed"
     );
 });
+
+test("options sidebar places module toggle switches beside cleaner group titles and styles disabled menu items", () => {
+    const html = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.html"), "utf8");
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.css"), "utf8");
+
+    for (const group of ["ui-cleaner", "content-cleaner", "video-cleaner"]) {
+        assert.ok(
+            html.includes(`data-module-toggle="${group}"`),
+            `options.html must provide a sidebar module toggle for ${group}`
+        );
+    }
+    assert.equal(
+        html.includes('data-module-toggle="settings"'),
+        false,
+        "Settings group must not have a cleaner disable switch"
+    );
+    assert.ok(css.includes(".bc-nav-switch"), "options.css must style .bc-nav-switch");
+    assert.ok(css.includes(".bc-nav-group.is-disabled .tab-heading"), "options.css must style disabled group menu items");
+});

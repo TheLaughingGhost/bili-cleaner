@@ -2229,6 +2229,15 @@
     "optionsGroupSettings": {
         "message": "設定"
     },
+    "bcToggleUiCleaner": {
+        "message": "切換介面清理開關"
+    },
+    "bcToggleContentCleaner": {
+        "message": "切換內容清理開關"
+    },
+    "bcToggleVideoCleaner": {
+        "message": "切換影片清理開關"
+    },
     "optionsItemPageElements": {
         "message": "頁面元素"
     },

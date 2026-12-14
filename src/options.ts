@@ -89,17 +89,60 @@ function isCleanerTabId(value: string | null | undefined): value is CleanerTabId
     );
 }
 
+type CleanerModuleGroup = "ui-cleaner" | "content-cleaner" | "video-cleaner";
+
+function isCleanerModuleGroup(value: string | null | undefined): value is CleanerModuleGroup {
+    return value === "ui-cleaner" || value === "content-cleaner" || value === "video-cleaner";
+}
+
+function isModuleGroupEnabled(group: CleanerModuleGroup): boolean {
+    if (!Config.config) return true;
+    if (group === "ui-cleaner") return Config.config.enableUiCleaner !== false;
+    if (group === "content-cleaner") return Config.config.enableContentCleaner !== false;
+    return !Config.config.disableSkipping;
+}
+
+function setModuleGroupEnabled(group: CleanerModuleGroup, enabled: boolean): void {
+    if (!Config.config) return;
+    if (group === "ui-cleaner") {
+        Config.config.enableUiCleaner = enabled;
+    } else if (group === "content-cleaner") {
+        Config.config.enableContentCleaner = enabled;
+    } else {
+        Config.config.disableSkipping = !enabled;
+    }
+}
+
+function isSidebarTabDisabled(tabEl: HTMLElement): boolean {
+    const groupAttr = tabEl.closest(".bc-nav-group")?.getAttribute("data-nav-group");
+    if (!isCleanerModuleGroup(groupAttr)) return false;
+    return !isModuleGroupEnabled(groupAttr);
+}
+
+function findFirstEnabledSidebarTab(): HTMLElement | null {
+    const tabs = document.querySelectorAll<HTMLElement>(".tab-heading");
+    for (let i = 0; i < tabs.length; i++) {
+        if (!isSidebarTabDisabled(tabs[i])) {
+            return tabs[i];
+        }
+    }
+    return tabs[0] ?? null;
+}
+
+let syncSidebarModuleStatesFn: ((redirectIfActiveDisabled: boolean, updateHash: boolean) => void) | null = null;
+
 function resolveSidebarTabElement(rawHash: string): HTMLElement | null {
     const clean = rawHash.replace(/^#/, "").trim();
     const mapped = TAB_HASH_ALIASES[clean] ?? clean;
     if (mapped) {
         const byTabId = document.querySelector<HTMLElement>(`.tab-heading[data-tab-id='${CSS.escape(mapped)}']`);
-        if (byTabId) return byTabId;
+        if (byTabId && !isSidebarTabDisabled(byTabId)) return byTabId;
         const byFor = document.querySelector<HTMLElement>(`.tab-heading[data-for='${CSS.escape(mapped)}']`);
-        if (byFor) return byFor;
+        if (byFor && !isSidebarTabDisabled(byFor)) return byFor;
     }
-    return document.querySelector<HTMLElement>(".tab-heading[data-tab-id='ui-main']") ??
-        document.querySelector<HTMLElement>(".tab-heading");
+    const defaultUiMain = document.querySelector<HTMLElement>(".tab-heading[data-tab-id='ui-main']");
+    if (defaultUiMain && !isSidebarTabDisabled(defaultUiMain)) return defaultUiMain;
+    return findFirstEnabledSidebarTab();
 }
 
 const categoryChoosers: CategoryChooser[] = [];
@@ -228,6 +271,7 @@ async function init() {
 
     // Grouped sidebar tab interaction
     const activateSidebarTab = (tabEl: HTMLElement, updateHash: boolean) => {
+        if (isSidebarTabDisabled(tabEl)) return;
         const tabFor = tabEl.getAttribute("data-for");
         const tabId = tabEl.getAttribute("data-tab-id") || tabFor;
         const cleanerTabAttr = tabEl.getAttribute("data-cleaner-tab");
@@ -262,6 +306,43 @@ async function init() {
         }
     };
 
+    const syncSidebarModuleStates = (redirectIfActiveDisabled: boolean, updateHash: boolean) => {
+        const navGroups = document.querySelectorAll<HTMLElement>(".bc-nav-group[data-nav-group]");
+        for (let i = 0; i < navGroups.length; i++) {
+            const groupEl = navGroups[i];
+            const groupAttr = groupEl.getAttribute("data-nav-group");
+            if (!isCleanerModuleGroup(groupAttr)) continue;
+
+            const enabled = isModuleGroupEnabled(groupAttr);
+            groupEl.classList.toggle("is-disabled", !enabled);
+            groupEl.setAttribute("data-module-enabled", String(enabled));
+
+            const toggleInput = groupEl.querySelector<HTMLInputElement>(
+                `input[data-module-toggle="${groupAttr}"]`
+            );
+            if (toggleInput) {
+                toggleInput.checked = enabled;
+            }
+
+            const buttons = groupEl.querySelectorAll<HTMLButtonElement>(".tab-heading");
+            for (let j = 0; j < buttons.length; j++) {
+                buttons[j].disabled = !enabled;
+                buttons[j].setAttribute("aria-disabled", String(!enabled));
+            }
+        }
+
+        if (redirectIfActiveDisabled) {
+            const selectedTab = document.querySelector<HTMLElement>(".tab-heading.selected");
+            if (!selectedTab || isSidebarTabDisabled(selectedTab)) {
+                const fallbackTab = findFirstEnabledSidebarTab();
+                if (fallbackTab) {
+                    activateSidebarTab(fallbackTab, updateHash);
+                }
+            }
+        }
+    };
+    syncSidebarModuleStatesFn = syncSidebarModuleStates;
+
     // Mount Bili-Cleaner Preferences & activate initial grouped sidebar view
     const initialCleanerTabAttr = initialMenuItem?.getAttribute("data-cleaner-tab");
     const initialCleanerTab: CleanerTabId = isCleanerTabId(initialCleanerTabAttr) ? initialCleanerTabAttr : "ui-main";
@@ -276,6 +357,17 @@ async function init() {
     for (const tabEl of tabElements) {
         tabEl.addEventListener("click", () => activateSidebarTab(tabEl, true));
     }
+
+    const moduleToggles = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-module-toggle]"));
+    for (const toggleInput of moduleToggles) {
+        toggleInput.addEventListener("change", () => {
+            const groupAttr = toggleInput.getAttribute("data-module-toggle");
+            if (!isCleanerModuleGroup(groupAttr)) return;
+            setModuleGroupEnabled(groupAttr, toggleInput.checked);
+            syncSidebarModuleStates(true, true);
+        });
+    }
+    syncSidebarModuleStates(true, false);
 
     if (!embed) {
         window.addEventListener("hashchange", () => {
@@ -535,6 +627,10 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
             window.location.reload();
         }
         return;
+    }
+
+    if ("enableUiCleaner" in changes || "enableContentCleaner" in changes || "disableSkipping" in changes) {
+        syncSidebarModuleStatesFn?.(true, false);
     }
 
     const optionsContainer = document.getElementById("options");

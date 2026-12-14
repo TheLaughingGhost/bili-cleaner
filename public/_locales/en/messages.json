@@ -2229,6 +2229,15 @@
     "optionsGroupSettings": {
         "message": "Settings"
     },
+    "bcToggleUiCleaner": {
+        "message": "Toggle UI Cleaner"
+    },
+    "bcToggleContentCleaner": {
+        "message": "Toggle Content Cleaner"
+    },
+    "bcToggleVideoCleaner": {
+        "message": "Toggle Video Cleaner"
+    },
     "optionsItemPageElements": {
         "message": "Page Elements"
     },

@@ -911,7 +911,32 @@ export function CleanerPreferences({
         showToast(t("bcToastReset", "Cleaner preferences restored to defaults"));
     };
 
-    const activeFeatureCount = FEATURE_COUNT_KEYS.filter((k) => getBool(k)).length;
+    const isUiCleanerEnabled = Config.config.enableUiCleaner !== false;
+    const isContentCleanerEnabled = Config.config.enableContentCleaner !== false;
+    const isVideoCleanerEnabled = !Config.config.disableSkipping;
+
+    const isModuleEnabledForTab = (tab: CleanerTabId): boolean => {
+        if (isUiPageTab(tab)) return isUiCleanerEnabled;
+        if (tab === "text-rules" || tab === "attribute-rules") return isContentCleanerEnabled;
+        return isVideoCleanerEnabled;
+    };
+
+    const isModuleEnabledForKey = (key: BooleanCleanerKey): boolean => {
+        if (key === "cleanerFrameStepper") return isVideoCleanerEnabled;
+        if (
+            key === "cleanerHideChargingVideos" ||
+            key === "cleanerFilterComments" ||
+            key === "cleanerFilterStatuses" ||
+            key === "cleanerFilterShortVideos" ||
+            key === "cleanerFilterVideoTitles" ||
+            key === "cleanerFilterUploaders"
+        ) {
+            return isContentCleanerEnabled;
+        }
+        return isUiCleanerEnabled;
+    };
+
+    const activeFeatureCount = FEATURE_COUNT_KEYS.filter((k) => isModuleEnabledForKey(k) && getBool(k)).length;
 
     const activePageGroups = React.useMemo(
         () => (isUiPageTab(activeTab) ? uiGroups.filter((g) => g.page === activeTab) : []),
@@ -1021,10 +1046,11 @@ export function CleanerPreferences({
     const searchMatches = React.useMemo(() => {
         if (!normalizedSearch) return [];
         return allSearchableToggles.filter((item) => {
+            if (!isModuleEnabledForTab(item.tab)) return false;
             const haystack = `${item.title} ${item.description} ${item.badge ?? ""} ${item.sectionLabel} ${item.keywords ?? ""}`.toLowerCase();
             return haystack.includes(normalizedSearch);
         });
-    }, [normalizedSearch, allSearchableToggles]);
+    }, [normalizedSearch, allSearchableToggles, isUiCleanerEnabled, isContentCleanerEnabled, isVideoCleanerEnabled]);
 
     const currentDuration = Number.isFinite(Number(Config.config.cleanerMinVideoDuration))
         ? Math.max(0, Number(Config.config.cleanerMinVideoDuration))
