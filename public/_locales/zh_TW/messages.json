@@ -1686,38 +1686,6 @@
     "bcToastReset": {
         "message": "已將清理偏好設定還原為預設值"
     },
-    "bcSearchPlaceholder": {
-        "message": "搜尋設定...（按 / 鍵）"
-    },
-    "bcSearchAria": {
-        "message": "搜尋 Bili-Cleaner 設定"
-    },
-    "bcClearSearch": {
-        "message": "清除搜尋"
-    },
-    "bcClear": {
-        "message": "清除"
-    },
-    "bcSearchResultsAria": {
-        "message": "搜尋結果"
-    },
-    "bcSearchFound": {
-        "message": "找到 $COUNT$ 項符合「$QUERY$」的設定",
-        "placeholders": {
-            "count": {
-                "content": "$1"
-            },
-            "query": {
-                "content": "$2"
-            }
-        }
-    },
-    "bcBackToTabs": {
-        "message": "返回設定"
-    },
-    "bcSearchEmpty": {
-        "message": "找不到符合的設定。請嘗試搜尋「廣告」、「留言」、「時長」、「創作者」或「逐幀」。"
-    },
     "bcTabUi": {
         "message": "介面清理"
     },
@@ -2407,11 +2375,14 @@
     "bcPopupChargingOff": {
         "message": "充電專屬過濾已暫停。"
     },
+    "optionsItemUiHeader": {
+        "message": "頂部導覽列圖示"
+    },
     "optionsItemUiMain": {
         "message": "首頁"
     },
-    "optionsItemUiPlayer": {
-        "message": "播放頁"
+    "optionsItemUiVideo": {
+        "message": "影片頁"
     },
     "optionsItemUiDynamic": {
         "message": "動態頁"
@@ -2424,6 +2395,9 @@
     },
     "optionsSubtitleSkippingTips": {
         "message": "管理播放器上的跳過提示通知、顯示秒數與跳過前預告提醒。"
+    },
+    "optionsItemSkipControls": {
+        "message": "播放器與彈窗"
     },
     "bcUiGroupHomeAdsTitle": {
         "message": "首頁推薦廣告與推廣卡片"
@@ -2443,17 +2417,23 @@
     "bcCleanPopupDesc": {
         "message": "隱藏擴充功能彈出視窗頂部控制列，使版面更加精簡。"
     },
-    "bcSubtitleUiMain": {
-        "message": "精簡 Bilibili 首頁頂部導覽列圖示、搜尋框熱搜提示與推薦流廣告卡片。"
+    "bcSubtitleUiHeader": {
+        "message": "精簡頂部導覽列的推廣圖示、搜尋框熱搜佔位提示與熱搜排行榜。"
     },
-    "bcSubtitleUiPlayer": {
-        "message": "隱藏播放頁側欄廣告與推廣橫幅，並自訂播放器控制列圖示與彈窗顯示。"
+    "bcSubtitleUiMain": {
+        "message": "隱藏 Bilibili 首頁推薦流中的廣告、付費課程與原生推廣卡片。"
+    },
+    "bcSubtitleUiVideo": {
+        "message": "隱藏影片播放頁的側欄廣告卡片、推廣橫幅與多餘區塊。"
     },
     "bcSubtitleUiDynamic": {
         "message": "最佳化動態頁面閱讀寬度，並隱藏右側熱搜排行榜側欄。"
     },
     "bcSubtitleUiSpace": {
         "message": "將創作者投稿頁面的篩選選項並排展開，加快瀏覽與篩選影片的速度。"
+    },
+    "bcSubtitleSkipControls": {
+        "message": "自訂 Bilibili 播放器控制列上的跳過器按鈕、扣除片段後的片長顯示與彈窗版面。"
     },
     "bcSubtitleFilters": {
         "message": "依創作者過濾充電專屬影片，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
@@ -2463,21 +2443,6 @@
     },
     "bcSubtitleFrameStepping": {
         "message": "透過鍵盤快捷鍵精準向前或向後逐幀檢視影片畫面。"
-    },
-    "bcToggleInBrowserGuide": {
-        "message": "若要全域暫停或停用 Bili-Cleaner，請前往瀏覽器的擴充功能設定頁面（$1）切換開關。"
-    },
-    "bcOpenBrowserExtensions": {
-        "message": "開啟擴充功能"
-    },
-    "bcManageExtension": {
-        "message": "管理擴充功能"
-    },
-    "bcManageExtensionTooltip": {
-        "message": "請在瀏覽器的擴充功能設定頁面（$1）啟用或停用 Bili-Cleaner。"
-    },
-    "bcPopupToggleHint": {
-        "message": "全域暫停或停用請前往 $1"
     },
     "bcTabTextRules": {
         "message": "文字規則"

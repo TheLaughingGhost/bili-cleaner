@@ -59,11 +59,17 @@ const TAB_HASH_ALIASES: Record<string, string> = {
     "skip-tips": "skip-notices",
     "skip-notice": "skip-notices",
     "skipping-tips": "skip-notices",
-    cleaner: "ui-main",
-    "ui-cleaner": "ui-main",
-    ui: "ui-main",
-    interface: "ui-player",
-    "player-overlay": "ui-player",
+    cleaner: "ui-header",
+    "ui-cleaner": "ui-header",
+    ui: "ui-header",
+    header: "ui-header",
+    "title-bar": "ui-header",
+    "ui-player": "ui-video",
+    "video-page": "ui-video",
+    interface: "skip-controls",
+    "player-overlay": "skip-controls",
+    "skipper-popup": "skip-controls",
+    popup: "skip-controls",
     "content-cleaner": "text-rules",
     "content-filters": "attribute-rules",
     filters: "attribute-rules",
@@ -79,12 +85,14 @@ const TAB_HASH_ALIASES: Record<string, string> = {
 
 function isCleanerTabId(value: string | null | undefined): value is CleanerTabId {
     return (
+        value === "ui-header" ||
         value === "ui-main" ||
-        value === "ui-player" ||
+        value === "ui-video" ||
         value === "ui-dynamic" ||
         value === "ui-space" ||
         value === "text-rules" ||
         value === "attribute-rules" ||
+        value === "skip-controls" ||
         value === "player"
     );
 }
@@ -140,8 +148,8 @@ function resolveSidebarTabElement(rawHash: string): HTMLElement | null {
         const byFor = document.querySelector<HTMLElement>(`.tab-heading[data-for='${CSS.escape(mapped)}']`);
         if (byFor && !isSidebarTabDisabled(byFor)) return byFor;
     }
-    const defaultUiMain = document.querySelector<HTMLElement>(".tab-heading[data-tab-id='ui-main']");
-    if (defaultUiMain && !isSidebarTabDisabled(defaultUiMain)) return defaultUiMain;
+    const defaultTab = document.querySelector<HTMLElement>(".tab-heading[data-tab-id='ui-header']");
+    if (defaultTab && !isSidebarTabDisabled(defaultTab)) return defaultTab;
     return findFirstEnabledSidebarTab();
 }
 
@@ -345,7 +353,7 @@ async function init() {
 
     // Mount Bili-Cleaner Preferences & activate initial grouped sidebar view
     const initialCleanerTabAttr = initialMenuItem?.getAttribute("data-cleaner-tab");
-    const initialCleanerTab: CleanerTabId = isCleanerTabId(initialCleanerTabAttr) ? initialCleanerTabAttr : "ui-main";
+    const initialCleanerTab: CleanerTabId = isCleanerTabId(initialCleanerTabAttr) ? initialCleanerTabAttr : "ui-header";
     cleanerPreferencesHandle = mountCleanerPreferences(
         document.getElementById("bili-cleaner-root"),
         initialCleanerTab
