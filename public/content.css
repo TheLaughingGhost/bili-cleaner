@@ -1253,7 +1253,7 @@ html[data-bc-hide-search-trending="on"] .search-panel .hot-search {
 html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item, .history .header)) {
     display: none !important;
 }
-html[data-bc-hide-search-trending="on"] .center-search__bar:has(> .search-panel:not(:has(.history-item, .suggest-item, .history .header))) #nav-searchform {
+html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item, .search-panel .history .header)) #nav-searchform {
     border-radius: 8px !important;
 }
 
