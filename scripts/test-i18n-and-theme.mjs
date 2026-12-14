@@ -283,6 +283,17 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
     assert.ok(prefsTsx.includes('className="bc-subtabs"'), "CleanerPreferences.tsx must render horizontal .bc-subtabs in Text Rules");
     assert.ok(cleanerCss.includes(".bc-subtabs"), "cleaner.css must style horizontal .bc-subtabs");
 
+    // Sidebar menu groups are cardified with distinct surface, border, active-group highlight, and disabled states
+    assert.ok(optionsCss.includes("--nav-card-bg:"), "options.css must define --nav-card-bg surface token for sidebar group cards");
+    assert.ok(
+        optionsCss.includes(".bc-nav-group:has(.tab-heading.selected:not(:disabled))"),
+        "options.css must highlight the active sidebar group card"
+    );
+    assert.ok(
+        optionsCss.includes(".bc-nav-group.is-disabled"),
+        "options.css must style disabled sidebar group cards cleanly"
+    );
+
     // Removed setting search box & native browser extension toggler guide
     assert.equal(prefsTsx.includes("bc-search-input"), false, "setting item search box must be removed from Options");
     assert.equal(prefsTsx.includes("bc-ext-guide-bar"), false, "native extension toggler guide must be removed from Options");
