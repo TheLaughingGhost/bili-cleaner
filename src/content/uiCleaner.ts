@@ -62,6 +62,8 @@ const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]>
 
 const CLEANER_CONFIG_KEYS = new Set<string>([
     "enableUiCleaner",
+    "enableContentCleaner",
+    "disableSkipping",
     "cleanerHideNavApp",
     "cleanerHideNavMatch",
     "cleanerHideNavShow",
@@ -203,7 +205,7 @@ function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
 }
 
 function removeComments(): void {
-    if (Config.config?.cleanerFilterComments === false) {
+    if (Config.config?.enableContentCleaner === false || Config.config?.cleanerFilterComments === false) {
         clearFilteredKind("comment");
         return;
     }
@@ -260,7 +262,7 @@ function removeComments(): void {
 }
 
 function removeStatuses(): void {
-    if (Config.config?.cleanerFilterStatuses === false) {
+    if (Config.config?.enableContentCleaner === false || Config.config?.cleanerFilterStatuses === false) {
         clearFilteredKind("status");
         return;
     }
@@ -431,6 +433,10 @@ function syncSpaceChargingSelector(): void {
     const cfg = Config.config;
     const spaceOwner = getSpaceOwnerInfo();
     if (!cfg || !spaceOwner.isSpacePage) return;
+    if (cfg.enableContentCleaner === false) {
+        clearFilteredKind("selector");
+        return;
+    }
 
     const hideCharging = shouldHideChargingForUploader(spaceOwner, cfg);
     const typeFilters = document.querySelectorAll(
@@ -499,6 +505,7 @@ function removeVideos(): void {
     const cfg = Config.config;
     if (
         !cfg ||
+        cfg.enableContentCleaner === false ||
         (cfg.cleanerFilterShortVideos === false &&
             cfg.cleanerFilterVideoTitles === false &&
             cfg.cleanerFilterUploaders === false &&
@@ -548,7 +555,8 @@ function removeVideos(): void {
 }
 
 function syncSearchPlaceholderTitles(): void {
-    const hidePlaceholder = Config.config?.cleanerHideSearchPlaceholder !== false;
+    const hidePlaceholder =
+        Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchPlaceholder !== false;
     const inputs = document.querySelectorAll(SEARCH_INPUT_SELECTOR);
     for (let i = 0; i < inputs.length; i++) {
         const input = inputs[i];
@@ -594,24 +602,28 @@ function scheduleCleanerPass(): void {
 function hasAnyDomFilterEnabled(): boolean {
     const cfg = Config.config;
     if (!cfg) return false;
-    return Boolean(
-        cfg.cleanerHideSearchPlaceholder !== false ||
+    const uiDomActive = cfg.enableUiCleaner !== false && cfg.cleanerHideSearchPlaceholder !== false;
+    const contentDomActive =
+        cfg.enableContentCleaner !== false &&
+        Boolean(
             cfg.cleanerFilterComments ||
-            cfg.cleanerFilterStatuses ||
-            cfg.cleanerFilterShortVideos ||
-            cfg.cleanerFilterVideoTitles ||
-            cfg.cleanerFilterUploaders ||
-            cfg.cleanerHideChargingVideos !== false
-    );
+                cfg.cleanerFilterStatuses ||
+                cfg.cleanerFilterShortVideos ||
+                cfg.cleanerFilterVideoTitles ||
+                cfg.cleanerFilterUploaders ||
+                cfg.cleanerHideChargingVideos !== false
+        );
+    return uiDomActive || contentDomActive;
 }
 
 function syncCssAttributes(): void {
     const root = document.documentElement;
     if (!root) return;
     const cfg = Config.config;
+    const uiEnabled = cfg?.enableUiCleaner !== false;
 
     for (const [configKey, attrName] of CSS_FLAG_MAP) {
-        const active = cfg?.[configKey] !== false;
+        const active = uiEnabled && cfg?.[configKey] !== false;
         if (active) {
             root.setAttribute(attrName, "on");
         } else {
@@ -640,7 +652,7 @@ function setupFrameStepper(): void {
     frameStepperBound = true;
 
     document.addEventListener("keydown", (e: KeyboardEvent) => {
-        if (Config.config?.cleanerFrameStepper === false) return;
+        if (Config.config?.disableSkipping || Config.config?.cleanerFrameStepper === false) return;
         if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         if (isEditableTarget(e.target)) return;
 
@@ -722,7 +734,7 @@ export function applyUiCleanerState(): void {
         // Lightweight fallback solely for lazily hydrated deep Shadow DOM comment trees
         if (fallbackInterval === null) {
             fallbackInterval = window.setInterval(() => {
-                if (document.visibilityState === "visible") {
+                if (document.visibilityState === "visible" && Config.config?.enableContentCleaner !== false) {
                     removeComments();
                 }
             }, 2500);

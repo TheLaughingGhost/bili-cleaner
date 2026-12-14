@@ -7,6 +7,7 @@ export interface ChargingUpEntry {
 
 export interface CleanerFilterConfig {
     enableUiCleaner: boolean;
+    enableContentCleaner: boolean;
     cleanerHideNavApp: boolean;
     cleanerHideNavMatch: boolean;
     cleanerHideNavShow: boolean;
