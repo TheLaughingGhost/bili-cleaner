@@ -1,4 +1,4 @@
-import * as CompileConfig from "../../config.json";
+import CompileConfig from "../../config.json";
 import Config from "../config";
 import {
     ActionType,

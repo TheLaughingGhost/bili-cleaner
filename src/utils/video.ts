@@ -1,4 +1,3 @@
-import * as documentScript from "../../dist/js/document.js";
 import Config from "../config";
 import { getContentApp } from "../content/app";
 import { CONTENT_EVENTS } from "../content/app/events";
@@ -490,7 +489,7 @@ function windowListenerHandler(event: MessageEvent): void {
 
 function addPageListeners(): void {
     if (chrome.runtime.getManifest().manifest_version === 2) {
-        injectScript(documentScript);
+        injectScript(chrome.runtime.getURL("js/document.js"));
     }
 
     window.addEventListener("message", windowListenerHandler);

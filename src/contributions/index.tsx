@@ -8,6 +8,7 @@ import Config from "../config";
 import { getHash } from "../utils/hash";
 import { shortCategoryName } from "../utils/categoryUtils";
 import { asyncRequestToServer } from "../requests/requests";
+import { applyLanguagePreference } from "../utils/i18n";
 import {
     applyThemeToDocument,
     persistThemeModeHint,
@@ -470,7 +471,7 @@ void Config.ready
             persistThemeModeHint(Config.config.themeMode, Config.config.darkMode);
             applyThemeToDocument(resolveEffectiveTheme(Config.config.themeMode, Config.config.darkMode));
         }
-        return import("../utils/i18n").then((m) => m.applyLanguagePreference(Config.config?.language));
+        return applyLanguagePreference(Config.config?.language);
     })
     .finally(() => {
         createRoot(document.getElementById("app")).render(<App />);

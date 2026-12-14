@@ -6,7 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
+- **Non-Production DEV Icon & Build Channel (`BUILD_CHANNEL=dev`)**: Automatically applies a distinct amber-gold **DEV** icon set (`assets/icons-dev/`) and `Bili-Cleaner (Dev)` manifest branding to local development builds (`--mode development`), `npm run build:test:*`, and non-release CI testing builds, while keeping production releases (`v*` tags / Chrome Web Store uploads) strictly on the cyan production icon with `verify-package.mjs --expected-channel` enforcement.
 - **Per-Cleaner Sidebar Module Switches**: Placed compact toggle switches directly beside the **UI Cleaner**, **Content Cleaner**, and **Video Cleaner** sidebar menu group titles; disabling a cleaner module disables its group's menu items, redirects off disabled tabs cleanly, and immediately pauses and restores that module's runtime effects on Bilibili without reload.
 - **Search Popover Trending Cleaner (`cleanerHideSearchTrending`)**: Removes the trending hot-search section (`.trending` / `.trendings-double` / `.trendings-col` / `.hot-search`) inside Bilibili search bar popovers (`.search-panel`) while preserving search history and live autocomplete suggestions, and cleanly collapses empty search popovers with restored input border radius.
 - **Locked Feature Inventory (`FEATURES.md`)**: Documented all Bili-Cleaner features in [FEATURES.md](FEATURES.md), governed by a strict modify-only-on-command lock rule.
@@ -14,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Per-Creator Charge-Only Video & Selector Filter (Blocklist / Allowlist + Popup Quick Editor)**: Lets users hide charge-only ("powered-only") video cards and the Space charge-only filter pill per creator in either **Blocklist** or **Allowlist** mode, with live list editing in both **Options → Attribute Rules** and the extension toolbar **Quick Popover** (`ChargingFilterBox`).
 
 ### Changed
+- **Rspack Build Pipeline**: Migrated extension bundling from a 5-file manual Webpack configuration to a concise single-file **Rspack** configuration (`rspack.config.mjs`) with built-in Rust `builtin:swc-loader`, `CopyRspackPlugin`, `?raw` CSS imports, `TsCheckerRspackPlugin`, and external MV2 `document.js` injection (`chrome.runtime.getURL`).
 - **User-Faced Options Redesign**: Cardified each sidebar menu group (`UI Cleaner`, `Content Cleaner`, `Video Cleaner`, `Settings`) into concentric elevated cards with active-group rim highlights and quieted disabled states; split **UI Cleaner** into dedicated **Title Bar Icons** (`#ui-header`), **Main Page** (`#ui-main`), **Video Page** (`#ui-video`), **Dynamic Page** (`#ui-dynamic`), and **Creator Space** (`#ui-space`) views; moved **Player & Popup** (`#skip-controls`) skipper controls into the **Video Cleaner** group; restored horizontal group tabs (`Common`, `Comments`, `Dynamic Posts`, `Video Titles`, `Uploaders`) inside **Content Cleaner → Text Rules** (`#text-rules`); and removed the settings search box and native browser Extensions toggler guide banners from Options and Popup.
 - **Merged Text Rules & Dedicated Attribute Rules Pages**: Split **Content Cleaner** into **Text Rules** (`#text-rules`, merging each text filter toggle directly with its inline keyword/regex editor + **Common Rules**, and removing the live rule tester input boxes) and **Attribute Rules** (`#attribute-rules`, grouping Charge-Only Videos by Creator and Short Videos by Duration).
 

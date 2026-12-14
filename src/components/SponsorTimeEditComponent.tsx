@@ -1,7 +1,7 @@
 import { ConfigProvider, Radio } from "antd";
 import { CheckboxChangeEvent } from "antd/es/checkbox";
 import * as React from "react";
-import * as CompileConfig from "../../config.json";
+import CompileConfig from "../../config.json";
 import Config from "../config";
 import { isCategoryEnabled } from "../config/categoryConfig";
 import { keybindToString } from "../config/config";

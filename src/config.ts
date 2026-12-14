@@ -1,4 +1,4 @@
-import * as CompileConfig from "../config.json";
+import CompileConfig from "../config.json";
 import {
     Category,
     CategorySelection,
@@ -30,7 +30,7 @@ import {
 } from "./utils/sponsorRegex";
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
 import type { LanguagePreference } from "./utils/i18n";
-import * as shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
+import shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
 export interface Permission {
     canSubmit: boolean;

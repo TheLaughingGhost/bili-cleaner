@@ -2,7 +2,7 @@ import * as React from "react";
 
 import Config from "../../config";
 import { setCategorySelection } from "../../config/categoryConfig";
-import * as CompileConfig from "../../../config.json";
+import CompileConfig from "../../../config.json";
 import { Category, CategorySkipOption } from "../../types";
 
 import { getCategorySuffix } from "../../utils/categoryUtils";

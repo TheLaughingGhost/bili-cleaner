@@ -96,7 +96,10 @@ function collectReferencedFiles(manifest) {
     return Array.from(refs);
 }
 
-export function verifyPackage(targetPath, { target = "chrome", expectedVersion = null, checkZipSize = true } = {}) {
+export function verifyPackage(
+    targetPath,
+    { target = "chrome", expectedVersion = null, expectedChannel = null, checkZipSize = true } = {}
+) {
     const resolved = path.resolve(targetPath);
     if (!fs.existsSync(resolved)) {
         throw new Error(`Package path not found: ${resolved}`);
@@ -171,6 +174,31 @@ export function verifyPackage(targetPath, { target = "chrome", expectedVersion =
             errors.push(`Manifest references missing files (${missing.length}): ${missing.slice(0, 8).join(", ")}`);
         }
 
+        // Detect and optionally enforce build channel (prod vs dev icon & manifest branding)
+        const actionTitle = (manifest.action || manifest.browser_action || {}).default_title || "";
+        const hasDevManifestName =
+            String(manifest.name || "").includes("(Dev)") || String(actionTitle).includes("(Dev)");
+        const iconSvgPath = path.join(inspectDir, "icons/IconSponsorBlocker.svg");
+        const hasDevIconSvg =
+            fs.existsSync(iconSvgPath) && fs.readFileSync(iconSvgPath, "utf8").includes('data-channel="dev"');
+        const detectedChannel = hasDevManifestName || hasDevIconSvg ? "dev" : "prod";
+
+        if (expectedChannel === "prod") {
+            if (hasDevManifestName) {
+                errors.push(`Production package must not use Dev manifest name/title ("${manifest.name}" / "${actionTitle}")`);
+            }
+            if (hasDevIconSvg) {
+                errors.push("Production package must not bundle the dev icon (icons/IconSponsorBlocker.svg has data-channel=\"dev\")");
+            }
+        } else if (expectedChannel === "dev") {
+            if (!hasDevManifestName) {
+                errors.push(`Dev package must use Dev manifest name/title, got "${manifest.name}" / "${actionTitle}"`);
+            }
+            if (!hasDevIconSvg) {
+                errors.push("Dev package must bundle the dev icon (icons/IconSponsorBlocker.svg missing data-channel=\"dev\")");
+            }
+        }
+
         // Scan bundled extension metadata/UI files for remote <script> tags and CJK policy compliance
         const cjkHits = [];
         const simpHits = [];
@@ -209,6 +237,7 @@ export function verifyPackage(targetPath, { target = "chrome", expectedVersion =
         return {
             ok: errors.length === 0,
             target,
+            channel: detectedChannel,
             version: manifest.version,
             manifestVersion: manifest.manifest_version,
             fileCount: allFiles.size,
@@ -225,12 +254,14 @@ export function verifyPackage(targetPath, { target = "chrome", expectedVersion =
 }
 
 export function parseArgs(argv) {
-    const opts = { targetPath: null, target: "chrome", expectedVersion: null };
+    const opts = { targetPath: null, target: "chrome", expectedVersion: null, expectedChannel: null };
     for (const arg of argv) {
         if (arg.startsWith("--target=")) {
             opts.target = arg.slice("--target=".length).toLowerCase();
         } else if (arg.startsWith("--expected-version=")) {
             opts.expectedVersion = arg.slice("--expected-version=".length).trim();
+        } else if (arg.startsWith("--expected-channel=")) {
+            opts.expectedChannel = arg.slice("--expected-channel=".length).trim().toLowerCase();
         } else if (!arg.startsWith("--") && !opts.targetPath) {
             opts.targetPath = arg;
         }
@@ -238,8 +269,13 @@ export function parseArgs(argv) {
     if (!["chrome", "firefox", "edge"].includes(opts.target)) {
         throw new Error(`Invalid --target "${opts.target}". Expected chrome, firefox, or edge.`);
     }
+    if (opts.expectedChannel !== null && !["prod", "dev"].includes(opts.expectedChannel)) {
+        throw new Error(`Invalid --expected-channel "${opts.expectedChannel}". Expected prod or dev.`);
+    }
     if (!opts.targetPath) {
-        throw new Error("Usage: node scripts/verify-package.mjs <dist-dir|package.zip> --target=chrome|firefox|edge [--expected-version=X.Y.Z]");
+        throw new Error(
+            "Usage: node scripts/verify-package.mjs <dist-dir|package.zip> --target=chrome|firefox|edge [--expected-version=X.Y.Z] [--expected-channel=prod|dev]"
+        );
     }
     return opts;
 }
@@ -251,7 +287,7 @@ if (isMain) {
         const res = verifyPackage(opts.targetPath, opts);
         const sizeLabel = res.zipBytes !== null ? `${(res.zipBytes / (1024 * 1024)).toFixed(2)} MiB` : "directory";
         console.log(
-            `[${res.ok ? "PASS" : "FAIL"}] ${opts.target} v${res.version} (MV${res.manifestVersion}, ${res.fileCount} files, ${res.referencedCount} manifest refs, ${sizeLabel})`
+            `[${res.ok ? "PASS" : "FAIL"}] ${opts.target} v${res.version} [${res.channel}] (MV${res.manifestVersion}, ${res.fileCount} files, ${res.referencedCount} manifest refs, ${sizeLabel})`
         );
         for (const w of res.warnings) console.warn(`  WARN: ${w}`);
         for (const e of res.errors) console.error(`  FAIL: ${e}`);
@@ -260,7 +296,7 @@ if (isMain) {
             const status = res.ok ? "PASS" : "FAIL";
             fs.appendFileSync(
                 process.env.GITHUB_STEP_SUMMARY,
-                `| \`${opts.target}\` | \`v${res.version}\` | MV${res.manifestVersion} | ${res.fileCount} files | ${sizeLabel} | **${status}** |\n`
+                `| \`${opts.target}\` | \`${res.channel}\` | \`v${res.version}\` | MV${res.manifestVersion} | ${res.fileCount} files | ${sizeLabel} | **${status}** |\n`
             );
         }
 
