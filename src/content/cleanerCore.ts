@@ -13,6 +13,7 @@ export interface CleanerFilterConfig {
     cleanerHideNavGame: boolean;
     cleanerHideNavLocation: boolean;
     cleanerHideSearchPlaceholder: boolean;
+    cleanerHideSearchTrending: boolean;
     cleanerHideFeedAd: boolean;
     cleanerHideFeedCheese: boolean;
     cleanerHideFeedAdCreative: boolean;

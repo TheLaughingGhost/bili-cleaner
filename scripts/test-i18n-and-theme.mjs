@@ -204,3 +204,19 @@ test("content.css collapses filtered video card grid-item wrappers to avoid blan
         assert.ok(css.includes(expected), `content.css missing expected selector: ${expected}`);
     }
 });
+
+test("content.css hides search popover trending section and collapses empty search popovers cleanly", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel .trending'),
+        "content.css must hide .trending inside .search-panel"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item, .history .header))'),
+        "content.css must collapse empty .search-panel when only trending was present"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:has(> .search-panel:not(:has(.history-item, .suggest-item, .history .header))) #nav-searchform'),
+        "content.css must restore #nav-searchform border-radius when empty search panel is collapsed"
+    );
+});

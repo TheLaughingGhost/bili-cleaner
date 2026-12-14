@@ -33,6 +33,7 @@ type BooleanCleanerKey =
     | "cleanerHideNavGame"
     | "cleanerHideNavLocation"
     | "cleanerHideSearchPlaceholder"
+    | "cleanerHideSearchTrending"
     | "cleanerHideFeedAd"
     | "cleanerHideFeedCheese"
     | "cleanerHideFeedAdCreative"
@@ -137,6 +138,7 @@ const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
     "cleanerHideNavGame",
     "cleanerHideNavLocation",
     "cleanerHideSearchPlaceholder",
+    "cleanerHideSearchTrending",
     "cleanerHideFeedAd",
     "cleanerHideFeedCheese",
     "cleanerHideFeedAdCreative",
@@ -324,6 +326,18 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
                     ),
                     keywords: "main home search box placeholder trending keywords navbar",
                     exampleKey: "cleanerHideSearchPlaceholder",
+                },
+                {
+                    key: "cleanerHideSearchTrending",
+                    tab: "ui-main",
+                    sectionLabel: `${mainPageLabel} · ${navGroupTitle}`,
+                    title: t("bcHideSearchTrendingTitle", "Search Popover Trending"),
+                    description: t(
+                        "bcHideSearchTrendingDesc",
+                        "Hides the trending hot-search section inside the search bar popover while keeping search history and suggestions."
+                    ),
+                    keywords: "main home search box popover dropdown trending hot search ranking navbar",
+                    exampleKey: "cleanerHideSearchTrending",
                 },
             ],
         },
@@ -659,6 +673,7 @@ const FEATURE_COUNT_KEYS: readonly BooleanCleanerKey[] = [
     "cleanerHideNavGame",
     "cleanerHideNavLocation",
     "cleanerHideSearchPlaceholder",
+    "cleanerHideSearchTrending",
     "cleanerHideFeedAd",
     "cleanerHideFeedCheese",
     "cleanerHideFeedAdCreative",

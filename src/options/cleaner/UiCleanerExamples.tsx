@@ -7,6 +7,7 @@ export type UiCleanerExampleKey =
     | "cleanerHideNavGame"
     | "cleanerHideNavLocation"
     | "cleanerHideSearchPlaceholder"
+    | "cleanerHideSearchTrending"
     | "cleanerHideFeedAd"
     | "cleanerHideFeedCheese"
     | "cleanerHideFeedAdCreative"
@@ -233,6 +234,39 @@ function renderDiagram(settingKey: UiCleanerExampleKey): JSX.Element {
                     <rect x="16" y="46" width="64" height="26" rx="4" className="bc-ex-skeleton" />
                     <rect x="88" y="46" width="64" height="26" rx="4" className="bc-ex-skeleton" />
                     <rect x="160" y="46" width="64" height="26" rx="4" className="bc-ex-skeleton" />
+                </>
+            );
+
+        case "cleanerHideSearchTrending":
+            return (
+                <>
+                    <rect x="6" y="6" width="228" height="74" rx="7" className="bc-ex-page" />
+                    <rect x="6" y="6" width="228" height="24" rx="7" className="bc-ex-bar" />
+                    <rect x="6" y="22" width="228" height="8" className="bc-ex-bar" />
+                    <rect x="16" y="13" width="12" height="9" rx="2" className="bc-ex-brand" />
+                    <circle cx="218" cy="17.5" r="5" className="bc-ex-muted" />
+                    {/* Focused search input + dropdown popover */}
+                    <rect x="44" y="10" width="152" height="15" rx="6" className="bc-ex-input" />
+                    <circle cx="186" cy="17.5" r="3" fill="none" stroke="currentColor" strokeWidth="1.3" className="bc-ex-icon-muted" />
+                    <line x1="188.3" y1="19.8" x2="191" y2="22.5" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" className="bc-ex-icon-muted" />
+                    {/* Popover container */}
+                    <rect x="44" y="25" width="152" height="50" rx="5" className="bc-ex-input" />
+                    {/* Kept search history row */}
+                    <rect x="52" y="30" width="24" height="6" rx="3" className="bc-ex-skeleton" />
+                    <rect x="80" y="30" width="32" height="6" rx="3" className="bc-ex-skeleton" />
+                    <rect x="116" y="30" width="22" height="6" rx="3" className="bc-ex-skeleton" />
+                    {/* Target trending ("Hot Search") section inside popover */}
+                    <g className="bc-ex-target">
+                        <rect x="50" y="40" width="140" height="31" rx="4" className="bc-ex-callout" />
+                        <rect x="56" y="44" width="20" height="6" rx="3" className="bc-ex-badge-bg" />
+                        <text x="66" y="48.8" textAnchor="middle" className="bc-ex-badge-text">
+                            HOT
+                        </text>
+                        <rect x="56" y="54" width="56" height="4" rx="2" className="bc-ex-target-line" />
+                        <rect x="122" y="54" width="56" height="4" rx="2" className="bc-ex-target-line" />
+                        <rect x="56" y="62" width="48" height="4" rx="2" className="bc-ex-target-line" />
+                        <rect x="122" y="62" width="52" height="4" rx="2" className="bc-ex-target-line" />
+                    </g>
                 </>
             );
 

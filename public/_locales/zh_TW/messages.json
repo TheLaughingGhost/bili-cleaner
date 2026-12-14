@@ -1787,6 +1787,12 @@
     "bcHideSearchPlaceholderDesc": {
         "message": "隱藏搜尋輸入框內的推廣熱搜關鍵字。"
     },
+    "bcHideSearchTrendingTitle": {
+        "message": "搜尋彈窗熱搜榜"
+    },
+    "bcHideSearchTrendingDesc": {
+        "message": "隱藏搜尋框下拉彈窗內的熱搜區塊，同時保留搜尋歷史與輸入建議。"
+    },
     "bcUiGroupAdsTitle": {
         "message": "首頁與側邊欄廣告卡片"
     },
