@@ -1,6 +1,6 @@
 {
   "name": "bili-cleaner",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Video fragments skipper and UI elements cleaner browser extension",
   "main": "background.js",
   "dependencies": {
