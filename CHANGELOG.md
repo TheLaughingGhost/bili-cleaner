@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Search Popover Trending Cleaner (`cleanerHideSearchTrending`)**: Removes the trending hot-search section (`.trending` / `.trendings-double` / `.trendings-col` / `.hot-search`) inside Bilibili search bar popovers (`.search-panel`) while preserving search history and live autocomplete suggestions, and cleanly collapses empty search popovers with restored input border radius.
 - **Locked Feature Inventory (`FEATURES.md`)**: Documented all Bili-Cleaner features in [FEATURES.md](FEATURES.md), governed by a strict modify-only-on-command lock rule.
 - **Inline Creator Space Video Filters**: Replaces the `More Filters` toggle button on creator upload pages (`space.bilibili.com/<uid>/upload/video`) with inline filter pills to the right of sort tabs, separated by a vertical divider.
 - **Per-Creator Charge-Only Video & Selector Filter (Blocklist / Allowlist + Popup Quick Editor)**: Lets users hide charge-only ("powered-only") video cards and the Space charge-only filter pill per creator in either **Blocklist** or **Allowlist** mode, with live list editing in both **Options → Attribute Rules** and the extension toolbar **Quick Popover** (`ChargingFilterBox`).

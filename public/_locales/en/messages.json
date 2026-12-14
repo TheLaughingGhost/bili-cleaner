@@ -1787,6 +1787,12 @@
     "bcHideSearchPlaceholderDesc": {
         "message": "Hides trending promotional text inside the search box."
     },
+    "bcHideSearchTrendingTitle": {
+        "message": "Search Popover Trending"
+    },
+    "bcHideSearchTrendingDesc": {
+        "message": "Hides the trending hot-search section inside the search bar popover while keeping search history and suggestions."
+    },
     "bcUiGroupAdsTitle": {
         "message": "Feed Ad & Promo Cards"
     },

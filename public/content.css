@@ -1242,6 +1242,21 @@ html[data-bc-hide-search-placeholder="on"] .nav-search-content > input.nav-searc
     opacity: 0 !important;
 }
 
+/* Search Popover Trending ("Hot Search") — hide trending list while preserving search history and live suggestions */
+html[data-bc-hide-search-trending="on"] .search-panel .trending,
+html[data-bc-hide-search-trending="on"] .search-panel .trendings-double,
+html[data-bc-hide-search-trending="on"] .search-panel .trendings-col,
+html[data-bc-hide-search-trending="on"] .search-panel .trending-wrap,
+html[data-bc-hide-search-trending="on"] .search-panel .hot-search {
+    display: none !important;
+}
+html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item, .history .header)) {
+    display: none !important;
+}
+html[data-bc-hide-search-trending="on"] .center-search__bar:has(> .search-panel:not(:has(.history-item, .suggest-item, .history .header))) #nav-searchform {
+    border-radius: 8px !important;
+}
+
 /* Feed Ad & Promo Cards */
 html[data-bc-hide-feed-ad="on"] div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40:has(.bili-video-card__info--ad) {
     display: none;

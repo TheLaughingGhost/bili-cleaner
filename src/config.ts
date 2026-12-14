@@ -60,6 +60,7 @@ interface SBConfig {
     cleanerHideNavGame: boolean;
     cleanerHideNavLocation: boolean;
     cleanerHideSearchPlaceholder: boolean;
+    cleanerHideSearchTrending: boolean;
     cleanerHideFeedAd: boolean;
     cleanerHideFeedCheese: boolean;
     cleanerHideFeedAdCreative: boolean;
@@ -497,6 +498,7 @@ const syncDefaults: SBConfig = {
     cleanerHideNavGame: true,
     cleanerHideNavLocation: true,
     cleanerHideSearchPlaceholder: true,
+    cleanerHideSearchTrending: true,
     cleanerHideFeedAd: true,
     cleanerHideFeedCheese: true,
     cleanerHideFeedAdCreative: true,
