@@ -1737,7 +1737,7 @@
         "message": "Automatically hide unwanted comments, dynamic posts, and video recommendations as you browse."
     },
     "bcPlayerSummary": {
-        "message": "Frame stepping works independently even when Page & Content Cleaner is paused."
+        "message": "Press Comma (,) or Period (.) on any Bilibili video to step one frame at a time."
     },
     "bcEnableAll": {
         "message": "Enable All"
@@ -2117,7 +2117,7 @@
         "message": "Confirm Clear"
     },
     "bcNoCustomPatterns": {
-        "message": "No blocking rules in $GROUP$ yet. Add a keyword or rule above and test it live.",
+        "message": "No blocking rules in $GROUP$ yet. Add a keyword or rule above.",
         "placeholders": {
             "group": {
                 "content": "$1"
@@ -2444,7 +2444,7 @@
         "message": "Automatically filter charge-only videos per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
     },
     "bcSubtitlePatterns": {
-        "message": "Add keywords or regular expressions for comments, dynamic posts, video titles, and uploaders, and test them live."
+        "message": "Add keywords or regular expressions for comments, dynamic posts, video titles, and uploaders."
     },
     "bcSubtitleFrameStepping": {
         "message": "Step backward or forward one video frame at a time with precision keyboard controls."
@@ -2463,5 +2463,29 @@
     },
     "bcPopupToggleHint": {
         "message": "Pause or disable globally in $1"
+    },
+    "bcTabTextRules": {
+        "message": "Text Rules"
+    },
+    "bcTabAttributeRules": {
+        "message": "Attribute Rules"
+    },
+    "bcSubtitleTextRules": {
+        "message": "Filter comments, dynamic posts, video titles, and uploaders with keywords or regular expressions."
+    },
+    "bcSubtitleAttributeRules": {
+        "message": "Filter videos by attributes such as charge-only status and minimum duration."
+    },
+    "bcTextRulesSummary": {
+        "message": "Toggle each text filter and manage its keywords or regular expressions directly in one place."
+    },
+    "bcAttributeRulesSummary": {
+        "message": "Filter videos using non-text attributes like creator charge-only status and video duration."
+    },
+    "bcBadgeShared": {
+        "message": "Shared"
+    },
+    "bcCommonRulesTitle": {
+        "message": "Common Rules"
     }
 }

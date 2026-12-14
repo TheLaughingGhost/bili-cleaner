@@ -175,3 +175,16 @@ test("getBrowserExtensionsGuide resolves Chrome, Edge, and Firefox extension man
         directUrl: null,
     });
 });
+
+test("content.css collapses filtered video card grid-item wrappers to avoid blank grid holes", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    for (const expected of [
+        'div.items__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        'div.video-list__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        '.items > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        '.video-list > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        '.video-header__bottom:has(.video-type-filter[data-bc-filtered="on"]) .video-type-filter-switcher',
+    ]) {
+        assert.ok(css.includes(expected), `content.css missing expected selector: ${expected}`);
+    }
+});

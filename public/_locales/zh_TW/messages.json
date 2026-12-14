@@ -1737,7 +1737,7 @@
         "message": "瀏覽時自動隱藏不想看的留言、動態貼文與推薦影片。"
     },
     "bcPlayerSummary": {
-        "message": "即使暫停頁面與內容清理，逐幀播放功能仍可正常運作。"
+        "message": "在任意 Bilibili 影片頁面按下逗號（,）或句號（.）即可逐幀控制播放進度。"
     },
     "bcEnableAll": {
         "message": "全部啟用"
@@ -2117,7 +2117,7 @@
         "message": "確認清除"
     },
     "bcNoCustomPatterns": {
-        "message": "「$GROUP$」尚未新增任何規則。請在上方輸入關鍵字或條件並即時測試。",
+        "message": "「$GROUP$」尚未新增任何規則。請在上方輸入關鍵字或條件。",
         "placeholders": {
             "group": {
                 "content": "$1"
@@ -2444,7 +2444,7 @@
         "message": "依創作者過濾充電專屬影片，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
     },
     "bcSubtitlePatterns": {
-        "message": "新增適用於留言、動態貼文、影片標題與創作者的關鍵字或正規表示式規則，並即時測試比對結果。"
+        "message": "新增適用於留言、動態貼文、影片標題與創作者的關鍵字或正規表示式規則。"
     },
     "bcSubtitleFrameStepping": {
         "message": "透過鍵盤快捷鍵精準向前或向後逐幀檢視影片畫面。"
@@ -2463,5 +2463,29 @@
     },
     "bcPopupToggleHint": {
         "message": "全域暫停或停用請前往 $1"
+    },
+    "bcTabTextRules": {
+        "message": "文字規則"
+    },
+    "bcTabAttributeRules": {
+        "message": "屬性規則"
+    },
+    "bcSubtitleTextRules": {
+        "message": "使用關鍵字或正規表示式過濾留言、動態貼文、影片標題與創作者。"
+    },
+    "bcSubtitleAttributeRules": {
+        "message": "依影片屬性過濾內容，例如充電專屬權限與最短影片時長。"
+    },
+    "bcTextRulesSummary": {
+        "message": "在同一頁面直接啟用各類文字過濾並管理對應的關鍵字或正規表示式規則。"
+    },
+    "bcAttributeRulesSummary": {
+        "message": "依據創作者充電專屬狀態與影片時長等屬性自動過濾影片。"
+    },
+    "bcBadgeShared": {
+        "message": "共用"
+    },
+    "bcCommonRulesTitle": {
+        "message": "通用規則"
     }
 }
