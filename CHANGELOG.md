@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-14
+
 ### Added
 - **Non-Production DEV Icon & Build Channel (`BUILD_CHANNEL=dev`)**: Automatically applies a distinct amber-gold **DEV** icon set (`assets/icons-dev/`) and `Bili-Cleaner (Dev)` manifest branding to local development builds (`--mode development`), `npm run build:test:*`, and non-release CI testing builds, while keeping production releases (`v*` tags / Chrome Web Store uploads) strictly on the cyan production icon with `verify-package.mjs --expected-channel` enforcement.
 - **Per-Cleaner Sidebar Module Switches**: Placed compact toggle switches directly beside the **UI Cleaner**, **Content Cleaner**, and **Video Cleaner** sidebar menu group titles; disabling a cleaner module disables its group's menu items, redirects off disabled tabs cleanly, and immediately pauses and restores that module's runtime effects on Bilibili without reload.
