@@ -1,8 +1,7 @@
-import { ConfigProvider, Switch, theme } from "antd";
 import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
 import Config from "../config";
-import { GetChannelIDResponse, Message } from "../messageTypes";
+import { Message } from "../messageTypes";
 
 interface ControlMenuProps {
     messageApi: MessageInstance;
@@ -15,7 +14,15 @@ interface ControlMenuProps {
 interface ControlMenuState {
     hasVideo: boolean;
     hasWhiteListed: boolean;
-    disableSkipping: boolean;
+}
+
+function readChannelResponse(raw: unknown): { channelID: string; channelName: string } {
+    if (!raw || typeof raw !== "object") {
+        return { channelID: "", channelName: "" };
+    }
+    const channelID = "channelID" in raw && typeof raw.channelID === "string" ? raw.channelID : "";
+    const channelName = "channelName" in raw && typeof raw.channelName === "string" ? raw.channelName : "";
+    return { channelID, channelName };
 }
 
 class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
@@ -24,7 +31,6 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
         this.state = {
             hasVideo: false,
             hasWhiteListed: false,
-            disableSkipping: Config.config.disableSkipping,
         };
     }
 
@@ -38,7 +44,7 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
 
     async whitelistChannel() {
         //get the channel info
-        const response = (await this.props.sendTabMessageAsync({ message: "getChannelInfo" })) as import("../messageTypes").GetChannelInfoResponse;
+        const response = readChannelResponse(await this.props.sendTabMessageAsync({ message: "getChannelInfo" }));
         if (!response.channelID) {
             this.props.messageApi.error(chrome.i18n.getMessage("channelDataNotFound"));
             return;
@@ -71,7 +77,7 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
 
     async unwhitelistChannel() {
         //get the channel id
-        const response = (await this.props.sendTabMessageAsync({ message: "getChannelID" })) as GetChannelIDResponse;
+        const response = readChannelResponse(await this.props.sendTabMessageAsync({ message: "getChannelID" }));
 
         //get whitelisted channels
         let whitelistedChannels = Config.config.whitelistedChannels;
@@ -80,7 +86,7 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
         }
 
         //remove this channel
-        const index = whitelistedChannels.findIndex(ch => ch.id === response.channelID);
+        const index = whitelistedChannels.findIndex((ch) => ch.id === response.channelID);
         if (index !== -1) {
             whitelistedChannels.splice(index, 1);
         }
@@ -98,81 +104,49 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
         });
     }
 
-    /**
-     * Should skipping be disabled (visuals stay)
-     */
-    toggleSkipping() {
-        Config.config.disableSkipping = !Config.config.disableSkipping;
-        this.setState({ disableSkipping: Config.config.disableSkipping });
-    }
-
     render() {
         return (
-            <>
-                {/* <!-- Toggle Box --> */}
-                <div className="sbControlsMenu">
-                    <label
-                        className={"sbControlsMenu-item" + (this.state.hasVideo ? "" : " hidden")}
-                        onClick={this.toggleWhiteList.bind(this)}
+            <div className="sbControlsMenu">
+                <button
+                    type="button"
+                    className={"sbControlsMenu-item" + (this.state.hasVideo ? "" : " hidden")}
+                    onClick={this.toggleWhiteList.bind(this)}
+                >
+                    <svg
+                        viewBox="0 0 24 24"
+                        width="23"
+                        height="23"
+                        className={
+                            "SBWhitelistIcon sbControlsMenu-itemIcon" +
+                            (this.state.hasWhiteListed ? " rotated" : "")
+                        }
                     >
-                        <svg
-                            viewBox="0 0 24 24"
-                            width="23"
-                            height="23"
-                            className={
-                                "SBWhitelistIcon sbControlsMenu-itemIcon" +
-                                (this.state.hasWhiteListed ? " rotated" : "")
-                            }
-                        >
-                            <path d="M24 10H14V0h-4v10H0v4h10v10h4V14h10z" />
-                        </svg>
+                        <path d="M24 10H14V0h-4v10H0v4h10v10h4V14h10z" />
+                    </svg>
 
-                        <span>
-                            {chrome.i18n.getMessage(
-                                this.state.hasWhiteListed ? "removeFromWhitelist" : "whitelistChannel"
-                            )}
-                        </span>
-                    </label>
+                    <span>
+                        {chrome.i18n.getMessage(
+                            this.state.hasWhiteListed ? "removeFromWhitelist" : "whitelistChannel"
+                        )}
+                    </span>
+                </button>
 
-                    <label htmlFor="toggleSwitch" className="toggleSwitchContainer sbControlsMenu-item">
-                        <ConfigProvider
-                            theme={{
-                                algorithm: theme.defaultAlgorithm,
-                                token: {
-                                    colorPrimary: "#00a205",
-                                    colorTextQuaternary: "#ccc",
-                                    colorTextTertiary: "#ddd",
-                                },
-                                components: { Switch: { trackMinWidth: 50, trackHeight: 23 } },
-                            }}
-                        >
-                            <Switch
-                                id="toggleSwitch"
-                                checked={!this.state.disableSkipping}
-                                onChange={this.toggleSkipping.bind(this)}
-                                className="toggleSwitchContainer-switch"
-                            ></Switch>
-                        </ConfigProvider>
-                        <span>
-                            {chrome.i18n.getMessage(this.state.disableSkipping ? "enableSkipping" : "disableSkipping")}
-                        </span>
-                    </label>
-                    <button
-                        className="sbControlsMenu-item"
-                        title={chrome.i18n.getMessage("optionsInfo")}
-                        onClick={() => this.props.openOptionsAt("cleaner")}
-                    >
-                        <img
-                            src="/icons/settings.svg"
-                            alt="Settings icon"
-                            width="23"
-                            height="23"
-                            className="sbControlsMenu-itemIcon"
-                        />
-                        {chrome.i18n.getMessage("Options")}
-                    </button>
-                </div>
-            </>
+                <button
+                    type="button"
+                    className="sbControlsMenu-item"
+                    title={chrome.i18n.getMessage("optionsInfo")}
+                    onClick={() => this.props.openOptionsAt("cleaner")}
+                >
+                    <img
+                        src="/icons/settings.svg"
+                        alt="Settings icon"
+                        width="23"
+                        height="23"
+                        className="sbControlsMenu-itemIcon"
+                    />
+                    {chrome.i18n.getMessage("Options")}
+                </button>
+            </div>
         );
     }
 }

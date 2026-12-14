@@ -4,22 +4,53 @@ import {
     compileAllCleanerPatterns,
     evaluateVideoCard,
     extractDurationFromCandidates,
+    extractSpaceUidFromUrl,
     findMatchingPattern,
+    shouldHideChargingForUploader,
 } from "./cleanerCore";
 
 const FILTERED_ATTR = "data-bc-filtered";
 const FILTERED_KIND_ATTR = "data-bc-filtered-kind";
 
 const OUTER_VIDEO_CARD_SELECTOR =
-    "div.upload-video-card, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
+    "div.upload-video-card, div.items__item, div.video-list__item, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
 const STANDALONE_VIDEO_CARD_SELECTOR = "div.bili-video-card, div.video-card";
+const CARD_GRID_CONTAINER_SELECTOR =
+    ".video-list, .video-list__content, .video-list-box, .items, .container, .bili-grid, .feed-list, .video-body, .section-wrap__content, .lists-content, main, section";
+const KNOWN_CARD_WRAPPER_SELECTOR = ".items__item, .video-list__item, .feed-card, .bili-feed-card";
 
 const DIRECT_DURATION_SELECTOR = "span.duration, .bili-video-card__stats__duration, span.length, .duration";
 const COVER_STAT_SELECTOR = ".bili-cover-card__stat";
 const TITLE_SELECTOR = ".bili-video-card__title, .bili-video-card__info--tit, p.title, a.title, .title";
 const TAG_SELECTOR = ".bili-cover-card__tag, .bili-video-card__info--icon-text, .charge-tag";
+const CHARGING_CARD_SELECTOR =
+    '.charge-tag, .sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="charge-tag"], .upower-tag, .charging-tag';
+const CHARGING_FILTER_ICON_SELECTOR =
+    '.sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="upower"], [class*="charge-tag"]';
+// ASCII-escaped Unicode matchers for Bilibili charge-only ("powered-only") labels (keeps source code 0-CJK).
+const CHARGING_CARD_TEXT_RE = /\u5145\u7535\u4e13\u5c5e|\u5145\u96fb\u5c08\u5c6c|\u5145\u7535\u62a2\u5148|\u5145\u96fb\u6436\u5148/i;
+const CHARGING_FILTER_TEXT_RE = /\u5145\u7535|\u5145\u96fb|upower|charging/i;
 const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
-const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, #h-name";
+const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
+const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
+const SEARCH_INPUT_SELECTOR =
+    "#nav-searchform input, #nav_searchform input, .bili-header input.nav-search-input, .bili-header__bar input.nav-search-input, .center-search-container input.nav-search-input, .center-search__bar input.nav-search-input, .nav-search-content input.nav-search-input, .search-input-wrap input.search-input-el, .search-header input.search-input-el";
+const EXCLUDED_SPACE_SEARCH_SELECTOR = ".space-navbar, .nav-bar-search, .space-search";
+const SEARCH_PANEL_SELECTOR = ".search-panel, .nav-search-panel, .search-panel-popover, .search-pannel";
+const SEARCH_TRENDING_SELECTOR =
+    '.trending, .trendings-single, .trendings-double, .trendings-col, .trending-wrap, .trending-header, .trending-item, .hot-search, [class*="trending"], [class*="hot-search"], [class*="hotSearch"]';
+const SEARCH_TRENDING_HEADING_SELECTOR = ".header, .title, h1, h2, h3, h4, span, div";
+// ASCII-escaped Unicode matcher for Bilibili hot-search section headers (keeps source code 0-CJK).
+const SEARCH_TRENDING_TEXT_RE = /\u70ed\u641c|\u71b1\u641c|trending/i;
+const SEARCH_HOST_WRAPPER_SELECTOR =
+    ".center-search__bar, .center-search-container, .search-input-wrap, .search-header, .search-bar-ctnr";
+const SEARCH_MUTATION_CONTEXT_SELECTOR =
+    "#nav-searchform, #nav_searchform, .bili-header, .center-search-container, .center-search__bar, .nav-search-content, .nav-search-input, .search-panel, .nav-search-panel, .search-panel-popover, .search-pannel, .trending, .trendings-single, .trendings-double, .search-input-wrap, .search-header";
+const SAVED_TITLE_ATTR = "data-bc-saved-title";
+const SAVED_PLACEHOLDER_ATTR = "data-bc-saved-placeholder";
+const PLACEHOLDER_HIDDEN_ATTR = "data-bc-placeholder-hidden";
+const EMPTY_PANEL_ATTR = "data-bc-empty-panel";
+const SAVED_INLINE_DISPLAY_ATTR = "data-bc-saved-display";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -28,6 +59,7 @@ const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]>
     ["cleanerHideNavGame", "data-bc-hide-nav-game"],
     ["cleanerHideNavLocation", "data-bc-hide-nav-location"],
     ["cleanerHideSearchPlaceholder", "data-bc-hide-search-placeholder"],
+    ["cleanerHideSearchTrending", "data-bc-hide-search-trending"],
     ["cleanerHideFeedAd", "data-bc-hide-feed-ad"],
     ["cleanerHideFeedCheese", "data-bc-hide-feed-cheese"],
     ["cleanerHideFeedAdCreative", "data-bc-hide-feed-ad-creative"],
@@ -40,16 +72,20 @@ const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]>
     ["cleanerHideVideoPortButton", "data-bc-hide-video-port-button"],
     ["cleanerDynamicCompactWidth", "data-bc-dynamic-compact-width"],
     ["cleanerDynamicHideTrending", "data-bc-dynamic-hide-trending"],
+    ["cleanerSpaceExpandMoreFilter", "data-bc-space-expand-more"],
 ];
 
 const CLEANER_CONFIG_KEYS = new Set<string>([
     "enableUiCleaner",
+    "enableContentCleaner",
+    "disableSkipping",
     "cleanerHideNavApp",
     "cleanerHideNavMatch",
     "cleanerHideNavShow",
     "cleanerHideNavGame",
     "cleanerHideNavLocation",
     "cleanerHideSearchPlaceholder",
+    "cleanerHideSearchTrending",
     "cleanerHideFeedAd",
     "cleanerHideFeedCheese",
     "cleanerHideFeedAdCreative",
@@ -62,6 +98,10 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
     "cleanerHideVideoPortButton",
     "cleanerDynamicCompactWidth",
     "cleanerDynamicHideTrending",
+    "cleanerSpaceExpandMoreFilter",
+    "cleanerHideChargingVideos",
+    "cleanerChargingListMode",
+    "cleanerChargingUpList",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -89,10 +129,23 @@ let fallbackInterval: number | null = null;
 let scheduledTimer: number | null = null;
 let frameStepperBound = false;
 
-type FrameCallbackVideo = HTMLVideoElement & {
+interface FrameCallbackVideo {
+    currentTime: number;
+    pause: () => void;
     requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number;
     cancelVideoFrameCallback?: (handle: number) => void;
-};
+}
+
+function isFrameCallbackVideo(node: unknown): node is FrameCallbackVideo {
+    return (
+        typeof node === "object" &&
+        node !== null &&
+        "pause" in node &&
+        typeof node.pause === "function" &&
+        "currentTime" in node &&
+        typeof node.currentTime === "number"
+    );
+}
 
 let activeSeekToken = 0;
 let activeFrameCallbackId: number | null = null;
@@ -110,27 +163,106 @@ function resetMemoizedNodes(): void {
     processedCommentFingerprints = new WeakMap<Element, string>();
 }
 
-function setElementFiltered(el: Element, hidden: boolean, kind: "video" | "status" | "comment", shadowHost = false): void {
+type FilteredKind = "video" | "status" | "comment" | "selector" | "ui-trending";
+
+const HEADER_SHADOW_HOST_SELECTOR = "header, #biliMainHeader, #bili-header-container, #app, bili-header";
+
+function collectSearchRoots(): Array<Document | ShadowRoot> {
+    const roots: Array<Document | ShadowRoot> = [document];
+    const seen = new Set<Document | ShadowRoot>(roots);
+
+    const inspectElement = (el: Element | null, depth: number): void => {
+        if (!el || depth > 2) return;
+        const sr = el.shadowRoot;
+        if (sr && !seen.has(sr)) {
+            seen.add(sr);
+            roots.push(sr);
+            observeShadowRoot(sr, true);
+            const nested = sr.querySelectorAll(HEADER_SHADOW_HOST_SELECTOR);
+            for (let i = 0; i < nested.length; i++) {
+                inspectElement(nested[i], depth + 1);
+            }
+        }
+    };
+
+    const candidates = document.querySelectorAll(HEADER_SHADOW_HOST_SELECTOR);
+    for (let i = 0; i < candidates.length; i++) {
+        inspectElement(candidates[i], 0);
+    }
+    if (document.body) {
+        const bodyChildren = document.body.children;
+        for (let i = 0; i < bodyChildren.length; i++) {
+            inspectElement(bodyChildren[i], 0);
+        }
+    }
+    return roots;
+}
+
+function queryAllInSearchRoots(selector: string): Element[] {
+    const roots = collectSearchRoots();
+    const results: Element[] = [];
+    const seen = new Set<Element>();
+    for (let r = 0; r < roots.length; r++) {
+        const matches = roots[r].querySelectorAll(selector);
+        for (let i = 0; i < matches.length; i++) {
+            const el = matches[i];
+            if (!seen.has(el)) {
+                seen.add(el);
+                results.push(el);
+            }
+        }
+    }
+    return results;
+}
+
+function applyInlineHiddenState(el: Element, hidden: boolean): void {
+    if (!(el instanceof HTMLElement)) return;
     if (hidden) {
-        if (el.getAttribute(FILTERED_ATTR) !== "on") {
-            el.setAttribute(FILTERED_ATTR, "on");
-            el.setAttribute(FILTERED_KIND_ATTR, kind);
+        if (!el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
+            const prevDisplay = el.style.getPropertyValue("display");
+            const prevPriority = el.style.getPropertyPriority("display");
+            el.setAttribute(SAVED_INLINE_DISPLAY_ATTR, prevDisplay ? `${prevDisplay}|${prevPriority}` : "");
         }
-        if (shadowHost && el instanceof HTMLElement) {
-            el.hidden = true;
-            el.style.setProperty("display", "none", "important");
-        }
-    } else if (el.hasAttribute(FILTERED_ATTR)) {
-        el.removeAttribute(FILTERED_ATTR);
-        el.removeAttribute(FILTERED_KIND_ATTR);
-        if (shadowHost && el instanceof HTMLElement) {
-            el.hidden = false;
+        el.hidden = true;
+        el.style.setProperty("display", "none", "important");
+    } else {
+        el.hidden = false;
+        if (el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
+            const saved = el.getAttribute(SAVED_INLINE_DISPLAY_ATTR) ?? "";
+            el.removeAttribute(SAVED_INLINE_DISPLAY_ATTR);
+            if (saved) {
+                const sep = saved.indexOf("|");
+                const val = sep >= 0 ? saved.slice(0, sep) : saved;
+                const prio = sep >= 0 ? saved.slice(sep + 1) : "";
+                el.style.setProperty("display", val, prio);
+            } else {
+                el.style.removeProperty("display");
+            }
+        } else {
             el.style.removeProperty("display");
         }
     }
 }
 
-function clearFilteredKind(kind: "video" | "status" | "comment"): void {
+function setElementFiltered(el: Element, hidden: boolean, kind: FilteredKind, inlineHide = false): void {
+    if (hidden) {
+        if (el.getAttribute(FILTERED_ATTR) !== "on") {
+            el.setAttribute(FILTERED_ATTR, "on");
+            el.setAttribute(FILTERED_KIND_ATTR, kind);
+        }
+        if (inlineHide) {
+            applyInlineHiddenState(el, true);
+        }
+    } else if (el.hasAttribute(FILTERED_ATTR) || (inlineHide && el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR))) {
+        el.removeAttribute(FILTERED_ATTR);
+        el.removeAttribute(FILTERED_KIND_ATTR);
+        if (inlineHide) {
+            applyInlineHiddenState(el, false);
+        }
+    }
+}
+
+function clearFilteredKind(kind: FilteredKind): void {
     if (kind === "comment") {
         const containers = document.getElementsByTagName("bili-comments");
         for (let i = 0; i < containers.length; i++) {
@@ -140,6 +272,18 @@ function clearFilteredKind(kind: "video" | "status" | "comment"): void {
             for (let j = 0; j < marked.length; j++) {
                 setElementFiltered(marked[j], false, "comment", true);
             }
+        }
+        return;
+    }
+
+    if (kind === "ui-trending") {
+        const marked = queryAllInSearchRoots(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`);
+        for (let i = 0; i < marked.length; i++) {
+            setElementFiltered(marked[i], false, "ui-trending", true);
+        }
+        const emptyHosts = queryAllInSearchRoots(`[${EMPTY_PANEL_ATTR}="on"]`);
+        for (let i = 0; i < emptyHosts.length; i++) {
+            emptyHosts[i].removeAttribute(EMPTY_PANEL_ATTR);
         }
         return;
     }
@@ -154,17 +298,34 @@ function clearAllFilteredElements(): void {
     clearFilteredKind("video");
     clearFilteredKind("status");
     clearFilteredKind("comment");
+    clearFilteredKind("selector");
+    clearFilteredKind("ui-trending");
 }
 
-function observeShadowRoot(shadowRoot: ShadowRoot | null): void {
+function observeShadowRoot(shadowRoot: ShadowRoot | null, immediateSearch = false): void {
     if (!shadowRoot || observedShadowRoots.has(shadowRoot)) return;
     observedShadowRoots.add(shadowRoot);
-    const observer = new MutationObserver(() => scheduleCleanerPass());
-    observer.observe(shadowRoot, { childList: true, subtree: true });
+    const observer = new MutationObserver(() => {
+        if (immediateSearch) {
+            syncSearchUi();
+        }
+        scheduleCleanerPass();
+    });
+    observer.observe(
+        shadowRoot,
+        immediateSearch
+            ? {
+                  childList: true,
+                  subtree: true,
+                  attributes: true,
+                  attributeFilter: ["title", "placeholder", "class", "style"],
+              }
+            : { childList: true, subtree: true }
+    );
 }
 
 function removeComments(): void {
-    if (Config.config?.cleanerFilterComments === false) {
+    if (Config.config?.enableContentCleaner === false || Config.config?.cleanerFilterComments === false) {
         clearFilteredKind("comment");
         return;
     }
@@ -221,7 +382,7 @@ function removeComments(): void {
 }
 
 function removeStatuses(): void {
-    if (Config.config?.cleanerFilterStatuses === false) {
+    if (Config.config?.enableContentCleaner === false || Config.config?.cleanerFilterStatuses === false) {
         clearFilteredKind("status");
         return;
     }
@@ -252,10 +413,10 @@ function collectVideoCards(): Element[] {
     const outerMatches = document.querySelectorAll(OUTER_VIDEO_CARD_SELECTOR);
     for (let i = 0; i < outerMatches.length; i++) {
         const el = outerMatches[i];
-        if (!seen.has(el)) {
-            seen.add(el);
-            cards.push(el);
-        }
+        if (seen.has(el)) continue;
+        if (el.parentElement?.closest(OUTER_VIDEO_CARD_SELECTOR)) continue;
+        seen.add(el);
+        cards.push(el);
     }
 
     const standaloneMatches = document.querySelectorAll(STANDALONE_VIDEO_CARD_SELECTOR);
@@ -310,13 +471,14 @@ function extractCardTags(card: Element): string | null {
     return tags.length > 0 ? tags.join(" ") : null;
 }
 
-function getSpaceOwnerName(): string | null {
+export function getSpaceOwnerInfo(): { id: string | null; name: string | null; isSpacePage: boolean } {
     if (typeof window === "undefined" || window.location?.hostname !== "space.bilibili.com") {
-        return null;
+        return { id: null, name: null, isSpacePage: false };
     }
+    const id = extractSpaceUidFromUrl(window.location.pathname);
     const ownerEl = document.querySelector(SPACE_OWNER_SELECTOR);
-    const name = ownerEl?.textContent?.trim();
-    return name || null;
+    const name = ownerEl?.textContent?.trim() || null;
+    return { id, name, isSpacePage: true };
 }
 
 function extractCardUploader(card: Element, spaceOwnerName: string | null): string | null {
@@ -326,19 +488,154 @@ function extractCardUploader(card: Element, spaceOwnerName: string | null): stri
     return spaceOwnerName;
 }
 
+function extractCardUploaderId(card: Element, spaceOwnerId: string | null): string | null {
+    const linkEl = card.querySelector<HTMLAnchorElement>(UPLOADER_LINK_SELECTOR);
+    if (linkEl) {
+        const uid = extractSpaceUidFromUrl(linkEl.getAttribute("href"));
+        if (uid) return uid;
+    }
+    return spaceOwnerId;
+}
+
+function isCardCharging(card: Element): boolean {
+    if (card.querySelector(CHARGING_CARD_SELECTOR)) return true;
+    const tags = card.querySelectorAll(TAG_SELECTOR);
+    for (let i = 0; i < tags.length; i++) {
+        const text = tags[i].textContent?.trim() ?? "";
+        if (text && CHARGING_CARD_TEXT_RE.test(text)) return true;
+    }
+    return false;
+}
+
+function isChargingFilterItem(item: Element): boolean {
+    if (item.querySelector(CHARGING_FILTER_ICON_SELECTOR)) return true;
+    const text = item.textContent?.trim() ?? "";
+    return Boolean(text && CHARGING_FILTER_TEXT_RE.test(text));
+}
+
+function isGridOrFlexContainer(el: Element): boolean {
+    if (typeof window === "undefined" || typeof window.getComputedStyle !== "function") {
+        return el.matches(CARD_GRID_CONTAINER_SELECTOR);
+    }
+    const display = window.getComputedStyle(el).display;
+    return display === "grid" || display === "inline-grid" || display === "flex" || display === "inline-flex";
+}
+
+function resolveCardHideTarget(card: Element): Element {
+    let target = card;
+    for (let depth = 0; depth < 3; depth++) {
+        const parent = target.parentElement;
+        if (!parent) break;
+        const tag = parent.tagName;
+        if (tag !== "DIV" && tag !== "LI") break;
+        if (parent.children.length !== 1) break;
+        if (parent.matches(CARD_GRID_CONTAINER_SELECTOR)) break;
+        const parentDisplay =
+            typeof window !== "undefined" && typeof window.getComputedStyle === "function"
+                ? window.getComputedStyle(parent).display
+                : "";
+        if (parentDisplay === "grid" || parentDisplay === "inline-grid") break;
+        const grandParent = parent.parentElement;
+        if (!grandParent) break;
+        if (parent.matches(KNOWN_CARD_WRAPPER_SELECTOR) || isGridOrFlexContainer(grandParent)) {
+            target = parent;
+            continue;
+        }
+        break;
+    }
+    return target;
+}
+
+const selectorFallbackClickTimestamps = new WeakMap<Element, number>();
+const SELECTOR_CLICK_COOLDOWN_MS = 1000;
+
+function syncSpaceChargingSelector(): void {
+    const cfg = Config.config;
+    const spaceOwner = getSpaceOwnerInfo();
+    if (!cfg || !spaceOwner.isSpacePage) return;
+    if (cfg.enableContentCleaner === false) {
+        clearFilteredKind("selector");
+        return;
+    }
+
+    const hideCharging = shouldHideChargingForUploader(spaceOwner, cfg);
+    const typeFilters = document.querySelectorAll(
+        ".video-type-filter, .video-header__bottom .radio-filter:not(.video-order-filter), .space-upload .radio-filter:not(.video-order-filter)"
+    );
+    for (let i = 0; i < typeFilters.length; i++) {
+        const typeFilter = typeFilters[i];
+        const items = typeFilter.querySelectorAll<HTMLElement>(".radio-filter__item");
+        let firstNonCharging: HTMLElement | null = null;
+        let activeChargingItem: HTMLElement | null = null;
+        let hidAnyChargingItem = false;
+
+        for (let j = 0; j < items.length; j++) {
+            const item = items[j];
+            if (isChargingFilterItem(item)) {
+                setElementFiltered(item, hideCharging, "selector");
+                if (hideCharging) {
+                    hidAnyChargingItem = true;
+                    if (item.classList.contains("radio-filter__item--active")) {
+                        activeChargingItem = item;
+                    }
+                }
+            } else {
+                setElementFiltered(item, false, "selector");
+                if (!firstNonCharging) {
+                    firstNonCharging = item;
+                }
+            }
+        }
+
+        if (activeChargingItem && firstNonCharging) {
+            const now = Date.now();
+            const lastClick = selectorFallbackClickTimestamps.get(firstNonCharging) ?? 0;
+            if (now - lastClick >= SELECTOR_CLICK_COOLDOWN_MS) {
+                selectorFallbackClickTimestamps.set(firstNonCharging, now);
+                firstNonCharging.click();
+            }
+        }
+
+        const headerBottom = typeFilter.closest(".video-header__bottom");
+        const switcher = headerBottom?.querySelector(".video-type-filter-switcher") ?? null;
+
+        if (hidAnyChargingItem) {
+            let visibleCount = 0;
+            for (let j = 0; j < items.length; j++) {
+                if (items[j].getAttribute(FILTERED_ATTR) !== "on") {
+                    visibleCount++;
+                }
+            }
+            // Match Bilibili's own rule: hide the extra filter row and its toggle button when <= 1 option remains
+            const hideWholeFilterBar = visibleCount <= 1;
+            setElementFiltered(typeFilter, hideWholeFilterBar, "selector");
+            if (switcher) {
+                setElementFiltered(switcher, hideWholeFilterBar, "selector");
+            }
+        } else {
+            setElementFiltered(typeFilter, false, "selector");
+            if (switcher) {
+                setElementFiltered(switcher, false, "selector");
+            }
+        }
+    }
+}
+
 function removeVideos(): void {
     const cfg = Config.config;
     if (
         !cfg ||
+        cfg.enableContentCleaner === false ||
         (cfg.cleanerFilterShortVideos === false &&
             cfg.cleanerFilterVideoTitles === false &&
-            cfg.cleanerFilterUploaders === false)
+            cfg.cleanerFilterUploaders === false &&
+            cfg.cleanerHideChargingVideos === false)
     ) {
         clearFilteredKind("video");
         return;
     }
 
-    const spaceOwnerName = getSpaceOwnerName();
+    const spaceOwner = getSpaceOwnerInfo();
     const cards = collectVideoCards();
 
     for (let i = 0; i < cards.length; i++) {
@@ -346,29 +643,224 @@ function removeVideos(): void {
         const durationStr = extractCardDuration(card);
         const title = extractCardTitle(card);
         const tagsText = extractCardTags(card);
-        const upName = extractCardUploader(card, spaceOwnerName);
+        const upId = extractCardUploaderId(card, spaceOwner.id);
+        const upName = extractCardUploader(card, spaceOwner.name);
+        const isCharging = isCardCharging(card);
 
-        if (!durationStr && !title && !tagsText && !upName) continue;
+        if (!durationStr && !title && !tagsText && !upName && !upId && !isCharging) continue;
 
-        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upName ?? ""}`;
+        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${isCharging ? "1" : "0"}`;
         if (processedVideoFingerprints.get(card) === fingerprint) continue;
         processedVideoFingerprints.set(card, fingerprint);
 
-        const decision = evaluateVideoCard({ durationStr, title, tagsText, upName }, compiledPatterns, cfg);
+        const hideTarget = resolveCardHideTarget(card);
+        const decision = evaluateVideoCard(
+            { durationStr, title, tagsText, upId, upName, isCharging },
+            compiledPatterns,
+            cfg
+        );
         if (decision.shouldRemove) {
             debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title, tagsText });
-            setElementFiltered(card, true, "video");
+            setElementFiltered(hideTarget, true, "video");
+            if (hideTarget !== card) {
+                setElementFiltered(card, false, "video");
+            }
         } else {
-            setElementFiltered(card, false, "video");
+            setElementFiltered(hideTarget, false, "video");
+            if (hideTarget !== card) {
+                setElementFiltered(card, false, "video");
+            }
         }
     }
 }
 
+function isExcludedSpaceInnerSearch(el: Element): boolean {
+    return Boolean(el.closest(EXCLUDED_SPACE_SEARCH_SELECTOR));
+}
+
+function isElementVisuallyShown(el: Element): boolean {
+    if (el.getAttribute(FILTERED_ATTR) === "on") return false;
+    if (el instanceof HTMLElement && (el.hidden || el.style.display === "none")) return false;
+    if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+        const display = window.getComputedStyle(el).display;
+        if (display === "none") return false;
+    }
+    return true;
+}
+
+let syncingSearchUi = false;
+
+function syncSearchPlaceholderInputs(): void {
+    const hidePlaceholder =
+        Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchPlaceholder !== false;
+    const inputs = queryAllInSearchRoots(SEARCH_INPUT_SELECTOR);
+    for (let i = 0; i < inputs.length; i++) {
+        const input = inputs[i];
+        if (isExcludedSpaceInnerSearch(input)) continue;
+
+        if (hidePlaceholder) {
+            if (input.getAttribute(PLACEHOLDER_HIDDEN_ATTR) !== "on") {
+                input.setAttribute(PLACEHOLDER_HIDDEN_ATTR, "on");
+            }
+            const attrPlaceholder = input.getAttribute("placeholder") ?? "";
+            const propPlaceholder = input instanceof HTMLInputElement ? input.placeholder : "";
+            const currentPlaceholder = attrPlaceholder || propPlaceholder;
+            if (currentPlaceholder) {
+                input.setAttribute(SAVED_PLACEHOLDER_ATTR, currentPlaceholder);
+                input.setAttribute("placeholder", "");
+                if (input instanceof HTMLInputElement) {
+                    input.placeholder = "";
+                }
+            }
+
+            if (input.hasAttribute("title")) {
+                const currentTitle = input.getAttribute("title") ?? "";
+                if (currentTitle) {
+                    input.setAttribute(SAVED_TITLE_ATTR, currentTitle);
+                }
+                input.removeAttribute("title");
+            }
+        } else {
+            if (input.hasAttribute(PLACEHOLDER_HIDDEN_ATTR)) {
+                input.removeAttribute(PLACEHOLDER_HIDDEN_ATTR);
+            }
+            if (input.hasAttribute(SAVED_PLACEHOLDER_ATTR)) {
+                const savedPlaceholder = input.getAttribute(SAVED_PLACEHOLDER_ATTR) ?? "";
+                const currentPlaceholder = input.getAttribute("placeholder") ?? "";
+                if (savedPlaceholder && !currentPlaceholder) {
+                    input.setAttribute("placeholder", savedPlaceholder);
+                    if (input instanceof HTMLInputElement) {
+                        input.placeholder = savedPlaceholder;
+                    }
+                }
+                input.removeAttribute(SAVED_PLACEHOLDER_ATTR);
+            }
+
+            if (input.hasAttribute(SAVED_TITLE_ATTR)) {
+                const savedTitle = input.getAttribute(SAVED_TITLE_ATTR);
+                if (savedTitle && !input.hasAttribute("title")) {
+                    input.setAttribute("title", savedTitle);
+                }
+                input.removeAttribute(SAVED_TITLE_ATTR);
+            }
+        }
+    }
+}
+
+function isTrendingSectionElement(section: Element): boolean {
+    if (section.matches(SEARCH_TRENDING_SELECTOR)) return true;
+    const hasKeptContent = Boolean(section.querySelector(".history, .history-item, .suggestions, .suggest-item"));
+    if (hasKeptContent) return false;
+    if (section.querySelector(SEARCH_TRENDING_SELECTOR)) return true;
+
+    const headings = section.querySelectorAll(SEARCH_TRENDING_HEADING_SELECTOR);
+    const limit = Math.min(headings.length, 6);
+    for (let i = 0; i < limit; i++) {
+        const text = headings[i].textContent?.trim() ?? "";
+        if (text && text.length <= 40 && SEARCH_TRENDING_TEXT_RE.test(text)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function hasVisibleSearchPanelContent(panel: Element): boolean {
+    const keptItems = panel.querySelectorAll(".history-item, .suggest-item");
+    for (let i = 0; i < keptItems.length; i++) {
+        const item = keptItems[i];
+        if (!isElementVisuallyShown(item)) continue;
+        const container = item.closest(".history, .suggestions");
+        if (container && !isElementVisuallyShown(container)) continue;
+        return true;
+    }
+
+    const children = panel.children;
+    for (let i = 0; i < children.length; i++) {
+        const child = children[i];
+        if (!isElementVisuallyShown(child)) continue;
+        if (child.classList.contains("history") && child.querySelectorAll(".history-item").length === 0) {
+            continue;
+        }
+        if ((child.textContent ?? "").trim().length > 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+function syncSearchPopoverTrending(): void {
+    const hideTrending =
+        Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchTrending !== false;
+    if (!hideTrending) {
+        clearFilteredKind("ui-trending");
+        return;
+    }
+
+    const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR);
+    for (let i = 0; i < panels.length; i++) {
+        const panel = panels[i];
+        if (isExcludedSpaceInnerSearch(panel)) continue;
+
+        const directChildren = panel.children;
+        for (let j = 0; j < directChildren.length; j++) {
+            const section = directChildren[j];
+            if (isTrendingSectionElement(section)) {
+                setElementFiltered(section, true, "ui-trending", true);
+            } else if (section.getAttribute(FILTERED_KIND_ATTR) === "ui-trending") {
+                setElementFiltered(section, false, "ui-trending", true);
+            }
+        }
+
+        const nestedTrending = panel.querySelectorAll(SEARCH_TRENDING_SELECTOR);
+        for (let j = 0; j < nestedTrending.length; j++) {
+            setElementFiltered(nestedTrending[j], true, "ui-trending", true);
+        }
+
+        const hasContent = hasVisibleSearchPanelContent(panel);
+        setElementFiltered(panel, !hasContent, "ui-trending", true);
+
+        const host = panel.closest(SEARCH_HOST_WRAPPER_SELECTOR);
+        if (host) {
+            if (!hasContent) {
+                if (host.getAttribute(EMPTY_PANEL_ATTR) !== "on") {
+                    host.setAttribute(EMPTY_PANEL_ATTR, "on");
+                }
+            } else if (host.hasAttribute(EMPTY_PANEL_ATTR)) {
+                host.removeAttribute(EMPTY_PANEL_ATTR);
+            }
+        }
+    }
+}
+
+function syncSearchUi(): void {
+    if (syncingSearchUi || !Config.config) return;
+    syncingSearchUi = true;
+    try {
+        syncSearchPlaceholderInputs();
+        syncSearchPopoverTrending();
+    } finally {
+        syncingSearchUi = false;
+    }
+}
+
+function safeRunSubCleaner(label: string, fn: () => void): void {
+    try {
+        fn();
+    } catch (error) {
+        debugLog(`cleaner step failed (${label})`, {
+            error: error instanceof Error ? error.message : String(error),
+        });
+    }
+}
+
 function runCleanerPass(): void {
-    if (!Config.config || Config.config.enableUiCleaner === false) return;
-    removeStatuses();
-    removeVideos();
-    removeComments();
+    if (!Config.config) return;
+    syncCssAttributes();
+    syncSearchUi();
+    safeRunSubCleaner("spaceChargingSelector", syncSpaceChargingSelector);
+    safeRunSubCleaner("statuses", removeStatuses);
+    safeRunSubCleaner("videos", removeVideos);
+    safeRunSubCleaner("comments", removeComments);
 }
 
 function scheduleCleanerPass(): void {
@@ -385,27 +877,36 @@ function scheduleCleanerPass(): void {
 
 function hasAnyDomFilterEnabled(): boolean {
     const cfg = Config.config;
-    if (!cfg || cfg.enableUiCleaner === false) return false;
-    return Boolean(
-        cfg.cleanerFilterComments ||
-            cfg.cleanerFilterStatuses ||
-            cfg.cleanerFilterShortVideos ||
-            cfg.cleanerFilterVideoTitles ||
-            cfg.cleanerFilterUploaders
-    );
+    if (!cfg) return false;
+    const uiDomActive =
+        cfg.enableUiCleaner !== false &&
+        (cfg.cleanerHideSearchPlaceholder !== false || cfg.cleanerHideSearchTrending !== false);
+    const contentDomActive =
+        cfg.enableContentCleaner !== false &&
+        Boolean(
+            cfg.cleanerFilterComments ||
+                cfg.cleanerFilterStatuses ||
+                cfg.cleanerFilterShortVideos ||
+                cfg.cleanerFilterVideoTitles ||
+                cfg.cleanerFilterUploaders ||
+                cfg.cleanerHideChargingVideos !== false
+        );
+    return uiDomActive || contentDomActive;
 }
 
 function syncCssAttributes(): void {
     const root = document.documentElement;
     if (!root) return;
     const cfg = Config.config;
-    const masterEnabled = cfg?.enableUiCleaner !== false;
+    const uiEnabled = cfg?.enableUiCleaner !== false;
 
     for (const [configKey, attrName] of CSS_FLAG_MAP) {
-        const active = masterEnabled && cfg?.[configKey] !== false;
+        const active = uiEnabled && cfg?.[configKey] !== false;
         if (active) {
-            root.setAttribute(attrName, "on");
-        } else {
+            if (root.getAttribute(attrName) !== "on") {
+                root.setAttribute(attrName, "on");
+            }
+        } else if (root.hasAttribute(attrName)) {
             root.removeAttribute(attrName);
         }
     }
@@ -431,7 +932,7 @@ function setupFrameStepper(): void {
     frameStepperBound = true;
 
     document.addEventListener("keydown", (e: KeyboardEvent) => {
-        if (Config.config?.cleanerFrameStepper === false) return;
+        if (Config.config?.disableSkipping || Config.config?.cleanerFrameStepper === false) return;
         if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
         if (isEditableTarget(e.target)) return;
 
@@ -441,8 +942,9 @@ function setupFrameStepper(): void {
         if (direction === 0) return;
 
         const wrap = document.querySelector("div.bpx-player-video-wrap");
-        const video = (wrap?.querySelector("video") ?? wrap?.children[0]) as FrameCallbackVideo | undefined;
-        if (!video || typeof video.pause !== "function") return;
+        const candidate: unknown = wrap?.querySelector("video") ?? wrap?.children[0];
+        if (!isFrameCallbackVideo(candidate)) return;
+        const video = candidate;
 
         e.preventDefault();
         cancelPendingFrameSeek();
@@ -487,32 +989,76 @@ function isPlayerInternalMutation(record: MutationRecord): boolean {
     return Boolean(el?.closest("#bilibili-player, .bpx-player-container"));
 }
 
+function isSearchMutationRecord(record: MutationRecord): boolean {
+    if (record.type === "attributes" && (record.attributeName === "placeholder" || record.attributeName === "title")) {
+        return true;
+    }
+    const targetEl = record.target instanceof Element ? record.target : record.target.parentElement;
+    if (targetEl?.closest(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
+        return true;
+    }
+    if (record.type === "childList") {
+        for (let i = 0; i < record.addedNodes.length; i++) {
+            const node = record.addedNodes[i];
+            if (!(node instanceof Element)) continue;
+            if (node.matches(SEARCH_MUTATION_CONTEXT_SELECTOR) || node.querySelector(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function ensureRootObserver(): void {
+    if (rootObserver || !document.documentElement) return;
+    rootObserver = new MutationObserver((records) => {
+        if (syncingSearchUi) return;
+        let touchedSearch = false;
+        let needsGeneralPass = false;
+        for (let i = 0; i < records.length; i++) {
+            const record = records[i];
+            if (!touchedSearch && isSearchMutationRecord(record)) {
+                touchedSearch = true;
+            }
+            if (!needsGeneralPass && !isPlayerInternalMutation(record)) {
+                needsGeneralPass = true;
+            }
+            if (touchedSearch && needsGeneralPass) break;
+        }
+        if (touchedSearch) {
+            syncCssAttributes();
+            syncSearchUi();
+        }
+        if (needsGeneralPass) {
+            scheduleCleanerPass();
+        }
+    });
+    rootObserver.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["title", "placeholder", "href", "class", "style"],
+    });
+}
+
 export function applyUiCleanerState(): void {
     syncCssAttributes();
+    syncSearchUi();
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
     resetMemoizedNodes();
 
     if (hasAnyDomFilterEnabled()) {
+        ensureRootObserver();
         runCleanerPass();
-        if (!rootObserver && document.documentElement) {
-            rootObserver = new MutationObserver((records) => {
-                if (records.some((r) => !isPlayerInternalMutation(r))) {
-                    scheduleCleanerPass();
-                }
-            });
-            rootObserver.observe(document.documentElement, {
-                childList: true,
-                subtree: true,
-                characterData: true,
-                attributes: true,
-                attributeFilter: ["title", "href"],
-            });
-        }
-        // Lightweight fallback solely for lazily hydrated deep Shadow DOM comment trees
         if (fallbackInterval === null) {
             fallbackInterval = window.setInterval(() => {
-                if (document.visibilityState === "visible") {
-                    removeComments();
+                if (document.visibilityState !== "visible") return;
+                ensureRootObserver();
+                syncCssAttributes();
+                syncSearchUi();
+                if (Config.config?.enableContentCleaner !== false) {
+                    safeRunSubCleaner("comments", removeComments);
                 }
             }, 2500);
         }
@@ -530,11 +1076,96 @@ export function applyUiCleanerState(): void {
             window.clearTimeout(scheduledTimer);
             scheduledTimer = null;
         }
+        clearSearchFollowUpTimers();
     }
+}
+
+let routeListenerBound = false;
+let searchUiListenersBound = false;
+let readinessListenersBound = false;
+const searchFollowUpTimers: number[] = [];
+
+function clearSearchFollowUpTimers(): void {
+    while (searchFollowUpTimers.length > 0) {
+        const id = searchFollowUpTimers.pop();
+        if (id !== undefined) {
+            window.clearTimeout(id);
+        }
+    }
+}
+
+function setupSearchUiListeners(): void {
+    if (searchUiListenersBound || typeof document === "undefined") return;
+    searchUiListenersBound = true;
+
+    const handleSearchInteraction = (event: Event) => {
+        if (!Config.config || Config.config.enableUiCleaner === false) return;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || isExcludedSpaceInnerSearch(target)) return;
+        if (!target.closest(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
+            return;
+        }
+        syncCssAttributes();
+        syncSearchUi();
+        Promise.resolve().then(() => syncSearchUi());
+        if (typeof window !== "undefined") {
+            if (typeof window.requestAnimationFrame === "function") {
+                window.requestAnimationFrame(() => syncSearchUi());
+            }
+            clearSearchFollowUpTimers();
+            searchFollowUpTimers.push(
+                window.setTimeout(() => syncSearchUi(), 80),
+                window.setTimeout(() => syncSearchUi(), 280)
+            );
+        }
+    };
+
+    document.addEventListener("focusin", handleSearchInteraction, true);
+    document.addEventListener("focusout", handleSearchInteraction, true);
+    document.addEventListener("mousedown", handleSearchInteraction, true);
+    document.addEventListener("input", handleSearchInteraction, true);
+}
+
+function setupReadinessListeners(): void {
+    if (readinessListenersBound || typeof document === "undefined") return;
+    readinessListenersBound = true;
+
+    const onDocumentReady = () => {
+        if (!Config.config) return;
+        applyUiCleanerState();
+    };
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", onDocumentReady, { once: true });
+    }
+    if (typeof window !== "undefined") {
+        window.addEventListener("load", onDocumentReady, { once: true });
+    }
+}
+
+function setupRouteListener(): void {
+    if (routeListenerBound || typeof window === "undefined") return;
+    routeListenerBound = true;
+
+    const onRouteChange = () => {
+        if (hasAnyDomFilterEnabled()) {
+            resetMemoizedNodes();
+            syncCssAttributes();
+            syncSearchUi();
+            scheduleCleanerPass();
+        }
+    };
+
+    window.addEventListener("popstate", onRouteChange);
+    window.addEventListener("hashchange", onRouteChange);
+    window.navigation?.addEventListener?.("navigate", onRouteChange);
 }
 
 export function setupUiCleaner(): void {
     setupFrameStepper();
+    setupRouteListener();
+    setupSearchUiListeners();
+    setupReadinessListeners();
     void Config.ready.then(() => {
         applyUiCleanerState();
         Config.configSyncListeners.push((changes) => {

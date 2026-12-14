@@ -5,6 +5,7 @@ import * as React from "react";
 import { getPlayerSurface } from "../player/PlayerSurface";
 import * as CompileConfig from "../../config.json";
 import Config from "../config";
+import { resolveCategoryBarColor } from "../config/categoryColors";
 import { ActionType, Category, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
 import Utils from "../utils";
 import { getAdvanceSkipText, getSkippingText } from "../utils/categoryUtils";
@@ -150,6 +151,12 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             {(this.isSpeedUpForCurrentSegment() || this.state.speedUpPaused) && this.getSpeedUpControlButton()}
         </>;
 
+        const logoFill = resolveCategoryBarColor(
+            Config.config.barTypes,
+            Config.syncDefaults.barTypes,
+            this.segments[0]?.category
+        );
+
         return (
             <StackNoticeComponent
                 noticeTitle={this.props.advanceSkipNotice
@@ -169,7 +176,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                 upcomingStart={this.props.advanceSkipNotice ? this.segments[0].segment[0] : undefined}
                 smaller={this.isSmallNotice()}
                 compact={this.state.compact}
-                logoFill={Config.config.barTypes[this.segments[0].category].color}
+                logoFill={logoFill}
                 firstColumn={firstColumn}
                 bottomRow={[...this.getMessageBoxes(), ...this.getBottomRow()]}
             ></StackNoticeComponent>

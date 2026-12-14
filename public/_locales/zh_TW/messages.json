@@ -1686,38 +1686,6 @@
     "bcToastReset": {
         "message": "已將清理偏好設定還原為預設值"
     },
-    "bcSearchPlaceholder": {
-        "message": "搜尋設定...（按 / 鍵）"
-    },
-    "bcSearchAria": {
-        "message": "搜尋 Bili-Cleaner 設定"
-    },
-    "bcClearSearch": {
-        "message": "清除搜尋"
-    },
-    "bcClear": {
-        "message": "清除"
-    },
-    "bcSearchResultsAria": {
-        "message": "搜尋結果"
-    },
-    "bcSearchFound": {
-        "message": "找到 $COUNT$ 項符合「$QUERY$」的設定",
-        "placeholders": {
-            "count": {
-                "content": "$1"
-            },
-            "query": {
-                "content": "$2"
-            }
-        }
-    },
-    "bcBackToTabs": {
-        "message": "返回設定"
-    },
-    "bcSearchEmpty": {
-        "message": "找不到符合的設定。請嘗試搜尋「廣告」、「留言」、「時長」、「創作者」或「逐幀」。"
-    },
     "bcTabUi": {
         "message": "介面清理"
     },
@@ -1737,7 +1705,7 @@
         "message": "瀏覽時自動隱藏不想看的留言、動態貼文與推薦影片。"
     },
     "bcPlayerSummary": {
-        "message": "即使暫停頁面與內容清理，逐幀播放功能仍可正常運作。"
+        "message": "在任意 Bilibili 影片頁面按下逗號（,）或句號（.）即可逐幀控制播放進度。"
     },
     "bcEnableAll": {
         "message": "全部啟用"
@@ -1786,6 +1754,12 @@
     },
     "bcHideSearchPlaceholderDesc": {
         "message": "隱藏搜尋輸入框內的推廣熱搜關鍵字。"
+    },
+    "bcHideSearchTrendingTitle": {
+        "message": "搜尋彈窗熱搜榜"
+    },
+    "bcHideSearchTrendingDesc": {
+        "message": "隱藏搜尋框下拉彈窗內的熱搜區塊，同時保留搜尋歷史與輸入建議。"
     },
     "bcUiGroupAdsTitle": {
         "message": "首頁與側邊欄廣告卡片"
@@ -2117,7 +2091,7 @@
         "message": "確認清除"
     },
     "bcNoCustomPatterns": {
-        "message": "「$GROUP$」尚未新增任何規則。請在上方輸入關鍵字或條件並即時測試。",
+        "message": "「$GROUP$」尚未新增任何規則。請在上方輸入關鍵字或條件。",
         "placeholders": {
             "group": {
                 "content": "$1"
@@ -2223,6 +2197,15 @@
     "optionsGroupSettings": {
         "message": "設定"
     },
+    "bcToggleUiCleaner": {
+        "message": "切換介面清理開關"
+    },
+    "bcToggleContentCleaner": {
+        "message": "切換內容清理開關"
+    },
+    "bcToggleVideoCleaner": {
+        "message": "切換影片清理開關"
+    },
     "optionsItemPageElements": {
         "message": "頁面元素"
     },
@@ -2264,5 +2247,225 @@
     },
     "optionsPlaybackSectionTitle": {
         "message": "播放行為"
+    },
+    "bcUiGroupSpaceTitle": {
+        "message": "創作者空間"
+    },
+    "bcUiGroupSpaceDesc": {
+        "message": "精簡創作者投稿頁面的篩選控制項。"
+    },
+    "bcSpaceExpandMoreTitle": {
+        "message": "並排展開投稿頁篩選選項"
+    },
+    "bcSpaceExpandMoreDesc": {
+        "message": "將創作者投稿頁的「更多篩選」按鈕替換為右側並排選項，並以垂直分隔線區隔。"
+    },
+    "bcChargingTitle": {
+        "message": "依創作者過濾充電專屬影片"
+    },
+    "bcChargingDesc": {
+        "message": "支援封鎖名單或允許名單模式，針對個別創作者隱藏充電專屬影片及其篩選選項。"
+    },
+    "bcBadgePerCreator": {
+        "message": "依創作者"
+    },
+    "bcChargingShortTitle": {
+        "message": "充電專屬過濾"
+    },
+    "bcChargingModeLabel": {
+        "message": "充電專屬名單模式"
+    },
+    "bcChargingModeBlocklist": {
+        "message": "封鎖名單"
+    },
+    "bcChargingModeAllowlist": {
+        "message": "允許名單"
+    },
+    "bcChargingBlocklistCount": {
+        "message": "封鎖名單（$COUNT$）",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingAllowlistCount": {
+        "message": "允許名單（$COUNT$）",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingBlocklistHint": {
+        "message": "僅隱藏下方名單內創作者的充電專屬影片與篩選選項。"
+    },
+    "bcChargingAllowlistHint": {
+        "message": "隱藏所有創作者的充電專屬影片與篩選選項，僅保留下方名單內的創作者。"
+    },
+    "bcChargingBlocklistEmpty": {
+        "message": "尚未加入任何創作者。您也可以直接從擴充功能彈窗快速切換目前頁面的創作者。"
+    },
+    "bcChargingAllowlistEmpty": {
+        "message": "已隱藏所有創作者的充電專屬影片。"
+    },
+    "bcChargingAddPlaceholder": {
+        "message": "創作者 UID、空間網址或名稱"
+    },
+    "bcChargingErrEmpty": {
+        "message": "請輸入創作者 UID、空間網址或名稱。"
+    },
+    "bcChargingErrDuplicate": {
+        "message": "此創作者已在名單中。"
+    },
+    "bcChargingToastAdded": {
+        "message": "已加入 $NAME$",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingToastRemoved": {
+        "message": "已移除 $NAME$",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingToastCleared": {
+        "message": "已清空充電專屬創作者名單"
+    },
+    "bcChargingToastMode": {
+        "message": "充電專屬模式：$MODE$",
+        "placeholders": {
+            "mode": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcPopupChargingAddBlock": {
+        "message": "隱藏充電專屬"
+    },
+    "bcPopupChargingRemoveBlock": {
+        "message": "從封鎖名單移除"
+    },
+    "bcPopupChargingAddAllow": {
+        "message": "允許充電專屬"
+    },
+    "bcPopupChargingRemoveAllow": {
+        "message": "從允許名單移除"
+    },
+    "bcAdd": {
+        "message": "新增"
+    },
+    "bcClearAll": {
+        "message": "全部清除"
+    },
+    "bcManageRules": {
+        "message": "設定"
+    },
+    "remove": {
+        "message": "移除"
+    },
+    "bcPopupChargingBlocklistEmpty": {
+        "message": "尚未加入任何創作者。"
+    },
+    "bcPopupChargingOff": {
+        "message": "充電專屬過濾已暫停。"
+    },
+    "optionsItemUiHeader": {
+        "message": "頂部導覽列圖示"
+    },
+    "optionsItemUiMain": {
+        "message": "首頁"
+    },
+    "optionsItemUiVideo": {
+        "message": "影片頁"
+    },
+    "optionsItemUiDynamic": {
+        "message": "動態頁"
+    },
+    "optionsItemUiSpace": {
+        "message": "創作者空間"
+    },
+    "optionsItemSkippingTips": {
+        "message": "跳過提示"
+    },
+    "optionsSubtitleSkippingTips": {
+        "message": "管理播放器上的跳過提示通知、顯示秒數與跳過前預告提醒。"
+    },
+    "optionsItemSkipControls": {
+        "message": "播放器與彈窗"
+    },
+    "bcUiGroupHomeAdsTitle": {
+        "message": "首頁推薦廣告與推廣卡片"
+    },
+    "bcUiGroupHomeAdsDesc": {
+        "message": "分別隱藏首頁推薦流中的廣告、付費課程與原生推廣卡片。"
+    },
+    "bcUiGroupPlayerElementsTitle": {
+        "message": "播放頁側欄與橫幅元素"
+    },
+    "bcUiGroupPlayerElementsDesc": {
+        "message": "分別隱藏播放頁側欄廣告卡片、推廣橫幅與多餘區塊。"
+    },
+    "bcPlayerControlsGroupDesc": {
+        "message": "自訂 Bilibili 播放器控制列上的擴充按鈕、扣除片段後的片長顯示與彈窗標題列。"
+    },
+    "bcCleanPopupDesc": {
+        "message": "隱藏擴充功能彈出視窗頂部控制列，使版面更加精簡。"
+    },
+    "bcSubtitleUiHeader": {
+        "message": "精簡頂部導覽列的推廣圖示、搜尋框熱搜佔位提示與熱搜排行榜。"
+    },
+    "bcSubtitleUiMain": {
+        "message": "隱藏 Bilibili 首頁推薦流中的廣告、付費課程與原生推廣卡片。"
+    },
+    "bcSubtitleUiVideo": {
+        "message": "隱藏影片播放頁的側欄廣告卡片、推廣橫幅與多餘區塊。"
+    },
+    "bcSubtitleUiDynamic": {
+        "message": "最佳化動態頁面閱讀寬度，並隱藏右側熱搜排行榜側欄。"
+    },
+    "bcSubtitleUiSpace": {
+        "message": "將創作者投稿頁面的篩選選項並排展開，加快瀏覽與篩選影片的速度。"
+    },
+    "bcSubtitleSkipControls": {
+        "message": "自訂 Bilibili 播放器控制列上的跳過器按鈕、扣除片段後的片長顯示與彈窗版面。"
+    },
+    "bcSubtitleFilters": {
+        "message": "依創作者過濾充電專屬影片，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
+    },
+    "bcSubtitlePatterns": {
+        "message": "新增適用於留言、動態貼文、影片標題與創作者的關鍵字或正規表示式規則。"
+    },
+    "bcSubtitleFrameStepping": {
+        "message": "透過鍵盤快捷鍵精準向前或向後逐幀檢視影片畫面。"
+    },
+    "bcTabTextRules": {
+        "message": "文字規則"
+    },
+    "bcTabAttributeRules": {
+        "message": "屬性規則"
+    },
+    "bcSubtitleTextRules": {
+        "message": "使用關鍵字或正規表示式過濾留言、動態貼文、影片標題與創作者。"
+    },
+    "bcSubtitleAttributeRules": {
+        "message": "依影片屬性過濾內容，例如充電專屬權限與最短影片時長。"
+    },
+    "bcTextRulesSummary": {
+        "message": "在同一頁面直接啟用各類文字過濾並管理對應的關鍵字或正規表示式規則。"
+    },
+    "bcAttributeRulesSummary": {
+        "message": "依據創作者充電專屬狀態與影片時長等屬性自動過濾影片。"
+    },
+    "bcBadgeShared": {
+        "message": "共用"
+    },
+    "bcCommonRulesTitle": {
+        "message": "通用規則"
     }
 }

@@ -4,10 +4,17 @@ import {
     compileAllCleanerPatterns,
     evaluateVideoCard,
     extractDurationFromCandidates,
+    extractSpaceUidFromUrl,
     findMatchingPattern,
     formatDurationLabel,
+    isUploaderInChargingList,
+    normalizeChargingListMode,
+    normalizeChargingUpList,
     parseDurationSeconds,
+    parseManualChargingEntry,
+    shouldHideChargingForUploader,
     testSampleAgainstGroup,
+    toggleUploaderInChargingList,
     validateRegexPattern,
 } from "../src/content/cleanerCore.ts";
 
@@ -21,19 +28,19 @@ test("parseDurationSeconds handles MM:SS, HH:MM:SS, and rejects non-durations", 
 });
 
 test("extractDurationFromCandidates picks the duration stat from multi-stat cover cards", () => {
-    assert.equal(extractDurationFromCandidates(["1.6w", "26", "23:42"]), "23:42");
+    assert.equal(extractDurationFromCandidates(["10k", "5", "08:15"]), "08:15");
     assert.equal(extractDurationFromCandidates(["120", "00:18"]), "00:18");
     assert.equal(extractDurationFromCandidates(["1.2k", "LIVE", ""]), null);
 });
 
 test("evaluateVideoCard also matches card badge tagsText against common and video rules", () => {
     const compiled = compileAllCleanerPatterns({
-        cleanerCustomCommonPatterns: ["ChargeExclusive"],
-        cleanerCustomVideoPatterns: ["CookingShow"],
+        cleanerCustomCommonPatterns: ["PromoBadge"],
+        cleanerCustomVideoPatterns: ["SampleTopic"],
     });
 
     const tagHit = evaluateVideoCard(
-        { durationStr: "23:42", title: "Normal Vlog", tagsText: "ChargeExclusive", upName: "ChefChannel" },
+        { durationStr: "08:15", title: "Normal Vlog", tagsText: "PromoBadge", upName: "SampleCreator" },
         compiled,
         { cleanerFilterShortVideos: true, cleanerMinVideoDuration: 30, cleanerFilterVideoTitles: true }
     );
@@ -41,11 +48,95 @@ test("evaluateVideoCard also matches card badge tagsText against common and vide
     assert.equal(tagHit.reason, "title");
 
     const titleOff = evaluateVideoCard(
-        { durationStr: "23:42", title: "Normal Vlog", tagsText: "ChargeExclusive", upName: "ChefChannel" },
+        { durationStr: "08:15", title: "Normal Vlog", tagsText: "PromoBadge", upName: "SampleCreator" },
         compiled,
         { cleanerFilterShortVideos: true, cleanerMinVideoDuration: 30, cleanerFilterVideoTitles: false }
     );
     assert.equal(titleOff.shouldRemove, false);
+});
+
+test("per-UP charge-only Blocklist and Allowlist modes evaluate and toggle accurately", () => {
+    assert.equal(extractSpaceUidFromUrl("https://space.bilibili.com/10001/upload/video"), "10001");
+    assert.equal(extractSpaceUidFromUrl("https://space.bilibili.com/en/20002/upload/video?tid=0"), "20002");
+    assert.equal(extractSpaceUidFromUrl("//space.bilibili.com/30003"), "30003");
+    assert.equal(extractSpaceUidFromUrl("/zh-Hans/40004/upload/video"), "40004");
+    assert.equal(extractSpaceUidFromUrl("https://www.bilibili.com/video/BV1xx411c7mD"), null);
+
+    assert.deepEqual(parseManualChargingEntry("10001"), { id: "10001", name: "UID 10001" });
+    assert.deepEqual(parseManualChargingEntry("UID 10001"), { id: "10001", name: "UID 10001" });
+    assert.deepEqual(parseManualChargingEntry("#10001"), { id: "10001", name: "UID 10001" });
+    assert.deepEqual(parseManualChargingEntry("https://space.bilibili.com/20002/upload/video"), {
+        id: "20002",
+        name: "UID 20002",
+    });
+    assert.deepEqual(parseManualChargingEntry("CreatorAlpha"), { id: "", name: "CreatorAlpha" });
+    assert.equal(parseManualChargingEntry("   "), null);
+
+    assert.equal(normalizeChargingListMode("allowlist"), "allowlist");
+    assert.equal(normalizeChargingListMode("blocklist"), "blocklist");
+    assert.equal(normalizeChargingListMode("invalid"), "blocklist");
+
+    const deduped = normalizeChargingUpList([
+        { id: "10001", name: "Alpha" },
+        { id: "10001", name: "AlphaDup" },
+        { id: "", name: "Beta" },
+        { id: "", name: "beta" },
+    ]);
+    assert.equal(deduped.length, 2);
+    assert.equal(isUploaderInChargingList({ id: "10001", name: "Other" }, deduped), true);
+    // Distinct UIDs must NOT match by stale/same display name during SPA transitions
+    assert.equal(isUploaderInChargingList({ id: "20002", name: "Alpha" }, deduped), false);
+    assert.equal(isUploaderInChargingList({ id: "99999", name: "BETA" }, deduped), true);
+    assert.equal(isUploaderInChargingList({ id: "99999", name: "Gamma" }, deduped), false);
+
+    // Blocklist mode: only listed UPs have charge-only videos/selectors hidden
+    const blockCfg = {
+        enableUiCleaner: true,
+        cleanerHideChargingVideos: true,
+        cleanerChargingListMode: "blocklist",
+        cleanerChargingUpList: deduped,
+    };
+    assert.equal(shouldHideChargingForUploader({ id: "10001", name: "Alpha" }, blockCfg), true);
+    assert.equal(shouldHideChargingForUploader({ id: "99999", name: "Gamma" }, blockCfg), false);
+
+    // Allowlist mode: all UPs except listed UPs have charge-only videos/selectors hidden
+    const allowCfg = {
+        ...blockCfg,
+        cleanerChargingListMode: "allowlist",
+    };
+    assert.equal(shouldHideChargingForUploader({ id: "10001", name: "Alpha" }, allowCfg), false);
+    assert.equal(shouldHideChargingForUploader({ id: "99999", name: "Gamma" }, allowCfg), true);
+
+    // Master or feature toggle off disables charging hiding
+    assert.equal(
+        shouldHideChargingForUploader({ id: "10001", name: "Alpha" }, { ...blockCfg, cleanerHideChargingVideos: false }),
+        false
+    );
+
+    // evaluateVideoCard hides charging cards according to mode & list
+    const compiled = compileAllCleanerPatterns({});
+    const blockedCard = evaluateVideoCard(
+        { durationStr: "10:00", title: "Episode 1", upId: "10001", upName: "Alpha", isCharging: true },
+        compiled,
+        blockCfg
+    );
+    assert.equal(blockedCard.shouldRemove, true);
+    assert.equal(blockedCard.reason, "charging");
+
+    const allowedRegularCard = evaluateVideoCard(
+        { durationStr: "10:00", title: "Episode 2", upId: "10001", upName: "Alpha", isCharging: false },
+        compiled,
+        blockCfg
+    );
+    assert.equal(allowedRegularCard.shouldRemove, false);
+
+    // Toggle helper adds and removes cleanly
+    const added = toggleUploaderInChargingList(deduped, { id: "50005", name: "Delta" });
+    assert.equal(added.added, true);
+    assert.equal(added.list.length, 3);
+    const removed = toggleUploaderInChargingList(added.list, { id: "50005", name: "Delta" });
+    assert.equal(removed.added, false);
+    assert.equal(removed.list.length, 2);
 });
 
 test("compileAllCleanerPatterns compiles user custom rules safely with empty defaults", () => {

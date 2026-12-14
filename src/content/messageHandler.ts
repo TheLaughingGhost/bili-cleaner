@@ -1,5 +1,5 @@
 import { getRuleRuntime, isRuleEngineEnabled } from "./skipRules/bridge";
-import { SponsorHideType } from "../types";
+import { PageType, SponsorHideType } from "../types";
 import Config from "../config";
 import { StorageChangesObject } from "../config/config";
 import { Message, MessageResponse } from "../messageTypes";
@@ -8,12 +8,14 @@ import Utils from "../utils";
 import { importTimes } from "../utils/exporter";
 import { getLogsSnapshot } from "../utils/logger";
 import { getBilibiliVideoID } from "../utils/parseVideoID";
-import { checkVideoIDChange, getChannelIDInfo, getVideo, getVideoID } from "../utils/video";
+import { checkVideoIDChange, getChannelIDInfo, getPageType, getVideo, getVideoID } from "../utils/video";
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
+import { extractSpaceUidFromUrl } from "./cleanerCore";
 import { handlePopupInfoRequest } from "./popupManager";
 import { contentState, syncContentStateStore } from "./state";
 import { refreshMinimumDuration } from "./segmentVisibility";
+import { getSpaceOwnerInfo } from "./uiCleaner";
 
 const utils = new Utils();
 
@@ -77,13 +79,13 @@ export function handleContentMessage(
             return true;
         case "getChannelID":
             sendResponse({
-                channelID: getChannelIDInfo().id,
+                channelID: getChannelIDInfo()?.id ?? "",
             });
 
             return;
         case "getChannelInfo":
             {
-                const channelID = getChannelIDInfo().id;
+                const channelID = getChannelIDInfo()?.id ?? "";
                 let channelName = chrome.i18n.getMessage("whitelistUnknownUploader") || "Unknown UP";
 
                 const upNameElement = document.querySelector("a.up-name");
@@ -94,6 +96,52 @@ export function handleContentMessage(
                 sendResponse({
                     channelID,
                     channelName,
+                });
+            }
+            return;
+        case "getPageUploaderInfo":
+            {
+                if (window !== window.top) return;
+
+                const spaceInfo = getSpaceOwnerInfo();
+                if (spaceInfo.isSpacePage) {
+                    sendResponse({
+                        channelID: spaceInfo.id ?? "",
+                        channelName: spaceInfo.name || (spaceInfo.id ? `UID ${spaceInfo.id}` : ""),
+                        isSpacePage: true,
+                    });
+                    return;
+                }
+
+                const playbackPages = [PageType.Video, PageType.List, PageType.Festival, PageType.Embed];
+                if (!playbackPages.includes(getPageType())) {
+                    sendResponse({
+                        channelID: "",
+                        channelName: "",
+                        isSpacePage: false,
+                    });
+                    return;
+                }
+
+                const headerRoot = document.querySelector(
+                    "#v_upinfo, .up-info-container, .membersinfo-upcard, .up-detail, .up-panel-container"
+                );
+                const upEl = (headerRoot ?? document).querySelector<HTMLElement>(
+                    "#v_upinfo a.up-name, .up-info-container a.up-name, .membersinfo-upcard a.staff-name, a.up-name"
+                );
+                const linkEl =
+                    (upEl instanceof HTMLAnchorElement ? upEl : null) ??
+                    headerRoot?.querySelector<HTMLAnchorElement>('a[href*="space.bilibili.com/"]') ??
+                    null;
+                const channelID =
+                    getChannelIDInfo()?.id ||
+                    extractSpaceUidFromUrl(linkEl?.getAttribute("href")) ||
+                    "";
+                const channelName = upEl?.textContent?.trim() || (channelID ? `UID ${channelID}` : "");
+                sendResponse({
+                    channelID,
+                    channelName,
+                    isSpacePage: false,
                 });
             }
             return;

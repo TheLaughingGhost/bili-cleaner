@@ -1217,9 +1217,85 @@ html[data-bc-hide-nav-game="on"] div.v-popover-wrap:has([href="//game.bilibili.c
 html[data-bc-hide-nav-location="on"] div.v-popover-wrap:has(.loc-entry) {
     display: none;
 }
-html[data-bc-hide-search-placeholder="on"] input.nav-search-input::placeholder,
-html[data-bc-hide-search-placeholder="on"] input.nav-search-content::placeholder {
-    color: transparent;
+/* Scope placeholder hiding strictly to the top navigation & search-page inputs so creator Space inner search tips stay intact */
+html[data-bc-hide-search-placeholder="on"] #nav-searchform input::placeholder,
+html[data-bc-hide-search-placeholder="on"] #nav_searchform input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .bili-header__bar .nav-search-content input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container.white-bg-bar input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search__bar input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content input.nav-search-input::placeholder,
+html[data-bc-hide-search-placeholder="on"] .search-input-wrap input.search-input-el::placeholder,
+html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::placeholder,
+input[data-bc-placeholder-hidden="on"]::placeholder {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    opacity: 0 !important;
+}
+html[data-bc-hide-search-placeholder="on"] #nav-searchform input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] #nav_searchform input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .bili-header__bar .nav-search-content input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container.white-bg-bar input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search__bar input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content input.nav-search-input::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .search-input-wrap input.search-input-el::-webkit-input-placeholder,
+html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::-webkit-input-placeholder,
+input[data-bc-placeholder-hidden="on"]::-webkit-input-placeholder {
+    color: transparent !important;
+    -webkit-text-fill-color: transparent !important;
+    opacity: 0 !important;
+}
+html[data-bc-hide-search-placeholder="on"] #nav-searchform input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] #nav_searchform input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .bili-header input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .bili-header__bar .nav-search-content input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search-container.white-bg-bar input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .center-search__bar input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .nav-search-content input.nav-search-input::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .search-input-wrap input.search-input-el::-moz-placeholder,
+html[data-bc-hide-search-placeholder="on"] .search-header input.search-input-el::-moz-placeholder,
+input[data-bc-placeholder-hidden="on"]::-moz-placeholder {
+    color: transparent !important;
+    opacity: 0 !important;
+}
+
+/* Search Popover Trending ("Hot Search") — hide trending list while preserving search history and live suggestions */
+html[data-bc-hide-search-trending="on"] .search-panel .trending,
+html[data-bc-hide-search-trending="on"] .search-panel .trendings-single,
+html[data-bc-hide-search-trending="on"] .search-panel .trendings-double,
+html[data-bc-hide-search-trending="on"] .search-panel .trendings-col,
+html[data-bc-hide-search-trending="on"] .search-panel .trending-wrap,
+html[data-bc-hide-search-trending="on"] .search-panel .trending-header,
+html[data-bc-hide-search-trending="on"] .search-panel .trending-item,
+html[data-bc-hide-search-trending="on"] .search-panel .hot-search,
+html[data-bc-hide-search-trending="on"] .search-panel [class*="trending"],
+html[data-bc-hide-search-trending="on"] .search-panel [class*="hot-search"],
+html[data-bc-hide-search-trending="on"] .search-panel [class*="hotSearch"],
+html[data-bc-hide-search-trending="on"] .center-search-container .search-panel .trending,
+html[data-bc-hide-search-trending="on"] .center-search-container .nav-search-panel .trending,
+html[data-bc-hide-search-trending="on"] .nav-search-panel .trending,
+html[data-bc-hide-search-trending="on"] .nav-search-panel [class*="trending"],
+html[data-bc-hide-search-trending="on"] .search-panel-popover .trending,
+html[data-bc-hide-search-trending="on"] .search-panel-popover [class*="trending"],
+html[data-bc-hide-search-trending="on"] .search-pannel .trending,
+html[data-bc-hide-search-trending="on"] .search-pannel [class*="trending"] {
+    display: none !important;
+}
+html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item)),
+html[data-bc-hide-search-trending="on"] .nav-search-panel:not(:has(.history-item, .suggest-item)),
+html[data-bc-hide-search-trending="on"] .search-panel-popover:not(:has(.history-item, .suggest-item)),
+html[data-bc-hide-search-trending="on"] .search-pannel:not(:has(.history-item, .suggest-item)) {
+    display: none !important;
+}
+html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item)) #nav-searchform,
+html[data-bc-hide-search-trending="on"] .center-search__bar[data-bc-empty-panel="on"] #nav-searchform,
+html[data-bc-hide-search-trending="on"] .center-search-container.white-bg-bar .center-search__bar[data-bc-empty-panel="on"] #nav-searchform.is-focus {
+    border-radius: 8px !important;
+    border-bottom: 1px solid var(--line_regular, #e3e5e7) !important;
 }
 
 /* Feed Ad & Promo Cards */
@@ -1269,11 +1345,57 @@ html[data-bc-dynamic-compact-width="on"] div.bili-dyn-home--member > aside .bili
 html[data-bc-dynamic-compact-width="on"] div.bili-dyn-home--member > main {
     width: 100%;
 }
-html[data-bc-dynamic-hide-trending="on"] div.bili-dyn-home--member > aside section:has(.bili-dyn-search-trendings) {
-    display: none;
+html[data-bc-dynamic-hide-trending="on"] div.bili-dyn-home--member > aside section:has(.bili-dyn-search-trendings),
+html[data-bc-dynamic-hide-trending="on"] .bili-dyn-search-trendings {
+    display: none !important;
+}
+
+/* Creator Space: replace "More" filter toggle with inline filter options and a vertical divider when >=2 options are visible */
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    row-gap: 12px;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) .video-type-filter-switcher {
+    display: none !important;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .breadcrumb {
+    display: contents;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .video-type-filter {
+    display: flex !important;
+    align-items: center;
+    margin-top: 0 !important;
+    order: 1;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .video-type-filter::before {
+    content: "";
+    display: block;
+    width: 1px;
+    height: 18px;
+    margin: 0 4px 0 16px;
+    background-color: var(--line_regular, rgba(128, 128, 128, 0.35));
+    flex-shrink: 0;
+}
+html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-type-filter:not([data-bc-filtered="on"]) .radio-filter__item:not([data-bc-filtered="on"]) ~ .radio-filter__item:not([data-bc-filtered="on"])) > .breadcrumb > .video-mode-switcher {
+    order: 2;
+    margin-left: auto;
+}
+.video-header__bottom:has(.video-type-filter[data-bc-filtered="on"]) .video-type-filter-switcher {
+    display: none !important;
 }
 
 /* Content Cleaner non-destructive filter hiding (safe for Vue/React SPA updates and live restore) */
-[data-bc-filtered="on"] {
+[data-bc-filtered="on"],
+.radio-filter__item[data-bc-filtered="on"],
+.video-type-filter[data-bc-filtered="on"],
+.video-type-filter-switcher[data-bc-filtered="on"],
+div.items__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+div.video-list__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.items > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.video-list > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.video-list__content > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]) {
     display: none !important;
 }

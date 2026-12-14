@@ -54,12 +54,14 @@ interface SBConfig {
     showTimeWithSkips: boolean;
     disableSkipping: boolean;
     enableUiCleaner: boolean;
+    enableContentCleaner: boolean;
     cleanerHideNavApp: boolean;
     cleanerHideNavMatch: boolean;
     cleanerHideNavShow: boolean;
     cleanerHideNavGame: boolean;
     cleanerHideNavLocation: boolean;
     cleanerHideSearchPlaceholder: boolean;
+    cleanerHideSearchTrending: boolean;
     cleanerHideFeedAd: boolean;
     cleanerHideFeedCheese: boolean;
     cleanerHideFeedAdCreative: boolean;
@@ -72,6 +74,10 @@ interface SBConfig {
     cleanerHideVideoPortButton: boolean;
     cleanerDynamicCompactWidth: boolean;
     cleanerDynamicHideTrending: boolean;
+    cleanerSpaceExpandMoreFilter: boolean;
+    cleanerHideChargingVideos: boolean;
+    cleanerChargingListMode: "blocklist" | "allowlist";
+    cleanerChargingUpList: Array<{ id: string; name: string }>;
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -219,6 +225,10 @@ interface SBConfig {
         "preview-poi_highlight": PreviewBarOption;
         "filler": PreviewBarOption;
         "preview-filler": PreviewBarOption;
+        "jumpscare": PreviewBarOption;
+        "preview-jumpscare": PreviewBarOption;
+        "padding": PreviewBarOption;
+        "preview-padding": PreviewBarOption;
     };
 
 
@@ -456,10 +466,10 @@ function getKnownSponsorAlternatives(): Set<string> {
     return alternatives;
 }
 
-const syncDefaults = {
+const syncDefaults: SBConfig = {
     userID: null,
     usernameSet: false,
-    language: "auto" as LanguagePreference,
+    language: "auto",
     isVip: false,
     permissions: {},
     paddingCategoryMigrated: false,
@@ -474,12 +484,14 @@ const syncDefaults = {
     showTimeWithSkips: true,
     disableSkipping: false,
     enableUiCleaner: true,
+    enableContentCleaner: true,
     cleanerHideNavApp: true,
     cleanerHideNavMatch: true,
     cleanerHideNavShow: true,
     cleanerHideNavGame: true,
     cleanerHideNavLocation: true,
     cleanerHideSearchPlaceholder: true,
+    cleanerHideSearchTrending: true,
     cleanerHideFeedAd: true,
     cleanerHideFeedCheese: true,
     cleanerHideFeedAdCreative: true,
@@ -492,27 +504,31 @@ const syncDefaults = {
     cleanerHideVideoPortButton: true,
     cleanerDynamicCompactWidth: true,
     cleanerDynamicHideTrending: true,
+    cleanerSpaceExpandMoreFilter: true,
+    cleanerHideChargingVideos: true,
+    cleanerChargingListMode: "blocklist",
+    cleanerChargingUpList: [],
     cleanerFilterComments: true,
     cleanerFilterStatuses: true,
     cleanerFilterShortVideos: true,
     cleanerMinVideoDuration: 30,
     cleanerFilterVideoTitles: true,
     cleanerFilterUploaders: true,
-    cleanerCustomCommonPatterns: [] as string[],
-    cleanerCustomStatusPatterns: [] as string[],
-    cleanerCustomCommentPatterns: [] as string[],
-    cleanerCustomVideoPatterns: [] as string[],
-    cleanerCustomUpPatterns: [] as string[],
+    cleanerCustomCommonPatterns: [],
+    cleanerCustomStatusPatterns: [],
+    cleanerCustomCommentPatterns: [],
+    cleanerCustomVideoPatterns: [],
+    cleanerCustomUpPatterns: [],
     cleanerFrameStepper: true,
     cleanerFrameStepFps: 60,
     cleanerDebugLog: false,
     enableSpeedUp: false,
-    skipEngineMode: "legacy" as const,
-    skipRulesRollout: "pending" as SkipRulesRollout,
-    skipRulesNotice: "unseen" as SkipRulesNotice,
+    skipEngineMode: "legacy",
+    skipRulesRollout: "pending",
+    skipRulesNotice: "unseen",
     previewIncludeOtherSegments: false,
-    skipResumeAction: 'continue' as const,
-    speedUpResumeAction: 'continue' as const,
+    skipResumeAction: "continue",
+    speedUpResumeAction: "continue",
     speedUpPlaybackRate: 2,
 
     // danmaku skip
@@ -544,7 +560,7 @@ const syncDefaults = {
     invidiousInstances: ["invidious.snopyta.org"], // leave as default
     serverAddress: CompileConfig.serverAddress,
     mirrorServerAddresses: CompileConfig.mirrorServerAddresses,
-    serverPreferences: { migratedFrom: "0.16.0" as const, primary: null, followOfficial: true, excludedIds: [], added: [] },
+    serverPreferences: { migratedFrom: "0.16.0", primary: null, followOfficial: true, excludedIds: [], added: [] },
     minDuration: 0,
     skipNoticeDuration: 4,
     skipNoticeDurationBefore: 3,
@@ -566,7 +582,7 @@ const syncDefaults = {
     categoryPillUpdate: false,
     showChapterInfoMessage: true,
     darkMode: true,
-    themeMode: "system" as "system" | "light" | "dark",
+    themeMode: "system",
     showCategoryGuidelines: true,
     showShortcutPopover: true,
     showCategoryWithoutPermission: false,

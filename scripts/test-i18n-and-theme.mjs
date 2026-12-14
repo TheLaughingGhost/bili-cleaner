@@ -123,3 +123,220 @@ test("popup.css scopes body and form font rules to #sponsorBlockPopupBody", () =
     assert.equal(/(^|\})\s*body\s*\{/m.test(stripped), false, "popup.css must not style bare body");
     assert.equal(/(^|\})\s*input\s*,/m.test(stripped), false, "popup.css must not style bare input/button/select");
 });
+
+test("content.css and uiCleaner.ts clean search bar placeholders reversibly while protecting creator Space inner search", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    const blocks = [...css.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+        .map((m) => ({ selector: m[1].trim(), body: m[2].trim() }))
+        .filter((b) => b.selector.includes('data-bc-hide-search-placeholder="on"'));
+
+    assert.equal(blocks.length, 3, "must split ::placeholder, ::-webkit-input-placeholder, and ::-moz-placeholder into 3 separate blocks");
+    const hasStandard = blocks.some(
+        (b) => b.selector.includes("::placeholder") && !b.selector.includes("::-webkit-") && !b.selector.includes("::-moz-")
+    );
+    const hasWebkit = blocks.some(
+        (b) => b.selector.includes("::-webkit-input-placeholder") && !b.selector.includes("::placeholder") && !b.selector.includes("::-moz-")
+    );
+    const hasMoz = blocks.some(
+        (b) => b.selector.includes("::-moz-placeholder") && !b.selector.includes("::placeholder") && !b.selector.includes("::-webkit-")
+    );
+    assert.equal(hasStandard, true, "standard ::placeholder block required");
+    assert.equal(hasWebkit, true, "separate ::-webkit-input-placeholder block required");
+    assert.equal(hasMoz, true, "separate ::-moz-placeholder block required");
+
+    for (const block of blocks) {
+        assert.match(block.body, /color:\s*transparent\s*!important/);
+        assert.match(block.body, /opacity:\s*0\s*!important/);
+        assert.ok(block.selector.includes("#nav-searchform input"));
+        assert.ok(block.selector.includes(".bili-header input.nav-search-input"));
+        assert.ok(block.selector.includes(".center-search-container input.nav-search-input"));
+        assert.ok(block.selector.includes(".search-input-wrap input.search-input-el"));
+        // Must never target unscoped input.nav-search-input (which would hide creator Space's inner search tip placeholder)
+        assert.equal(
+            /data-bc-hide-search-placeholder="on"\]\s+input\.nav-search-input/.test(block.selector),
+            false,
+            "must not target unscoped input.nav-search-input outside the top main header search bar"
+        );
+    }
+
+    const cleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
+    const searchSelMatch = cleanerTs.match(/const SEARCH_INPUT_SELECTOR\s*=\s*([\s\S]*?);/);
+    assert.ok(searchSelMatch, "SEARCH_INPUT_SELECTOR must exist in uiCleaner.ts");
+    assert.equal(
+        /(?:^|,\s*)input\.nav-search-input/.test(searchSelMatch[1]),
+        false,
+        "SEARCH_INPUT_SELECTOR must scope input.nav-search-input to top header containers"
+    );
+    assert.ok(searchSelMatch[1].includes(".search-input-wrap input.search-input-el"), "SEARCH_INPUT_SELECTOR must cover search.bilibili.com");
+    assert.ok(cleanerTs.includes("SAVED_PLACEHOLDER_ATTR"), "uiCleaner.ts must reversibly clear and restore placeholder attributes");
+    assert.ok(cleanerTs.includes("PLACEHOLDER_HIDDEN_ATTR"), "uiCleaner.ts must mark cleaned search inputs for fallback CSS placeholder hiding");
+    assert.ok(cleanerTs.includes("EXCLUDED_SPACE_SEARCH_SELECTOR"), "uiCleaner.ts must explicitly exclude creator Space inner search inputs");
+    assert.ok(cleanerTs.includes('"placeholder"'), "MutationObserver must watch placeholder attribute updates");
+    assert.ok(css.includes(".center-search-container.white-bg-bar input.nav-search-input"), "content.css must cover white-bg-bar header search inputs");
+    assert.ok(css.includes('input[data-bc-placeholder-hidden="on"]'), "content.css must hide placeholders on marked search inputs");
+});
+
+test("content.css collapses filtered video card grid-item wrappers to avoid blank grid holes", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    for (const expected of [
+        'div.items__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        'div.video-list__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        '.items > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        '.video-list > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"])',
+        '.video-header__bottom:has(.video-type-filter[data-bc-filtered="on"]) .video-type-filter-switcher',
+    ]) {
+        assert.ok(css.includes(expected), `content.css missing expected selector: ${expected}`);
+    }
+});
+
+test("content.css and uiCleaner.ts hide search popover trending (single & double column) and collapse empty popovers cleanly", () => {
+    const css = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    const cleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
+    const contentTs = fs.readFileSync(path.join(REPO_ROOT, "src/content.ts"), "utf8");
+
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel .trending'),
+        "content.css must hide .trending inside .search-panel"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel .trendings-single'),
+        "content.css must hide single-column .trendings-single inside .search-panel"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search-container .nav-search-panel .trending'),
+        "content.css must hide .trending inside .center-search-container .nav-search-panel"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item))'),
+        "content.css must collapse empty .search-panel when only trending (or hidden empty history) is present"
+    );
+    assert.ok(
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item)) #nav-searchform'),
+        "content.css must restore #nav-searchform border-radius via valid non-nested :has() when empty search panel is collapsed"
+    );
+    assert.ok(
+        css.includes("border-bottom: 1px solid var(--line_regular"),
+        "content.css must restore #nav-searchform.is-focus bottom border when empty search panel is collapsed"
+    );
+    assert.ok(
+        cleanerTs.includes("syncSearchPopoverTrending"),
+        "uiCleaner.ts must actively hide trending search popover sections and collapse empty panels"
+    );
+    assert.ok(
+        cleanerTs.includes("applyInlineHiddenState"),
+        "uiCleaner.ts must apply reversible inline display hiding to trending popovers"
+    );
+    assert.ok(
+        cleanerTs.includes("isSearchMutationRecord"),
+        "uiCleaner.ts must react synchronously to search input and popover DOM mutations"
+    );
+    assert.ok(
+        cleanerTs.includes("setupReadinessListeners"),
+        "uiCleaner.ts must re-sync on DOMContentLoaded/load after document_start"
+    );
+    assert.ok(
+        cleanerTs.includes("setupSearchUiListeners"),
+        "uiCleaner.ts must react immediately to search box focus/click/input interactions"
+    );
+    assert.ok(
+        contentTs.indexOf("setupUiCleaner();") < contentTs.indexOf("createContentApp();"),
+        "content.ts must initialize UI cleaner before video skipper bootstrap"
+    );
+});
+
+test("options sidebar splits UI Cleaner pages, moves skipper popup controls to Video Cleaner, keeps Text Rules horizontal tabs, and removes search box & native extension guide", () => {
+    const html = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.html"), "utf8");
+    const optionsCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.css"), "utf8");
+    const cleanerCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/cleaner.css"), "utf8");
+    const prefsTsx = fs.readFileSync(path.join(REPO_ROOT, "src/options/cleaner/CleanerPreferences.tsx"), "utf8");
+    const popupMenuTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ControlMenu.tsx"), "utf8");
+
+    for (const group of ["ui-cleaner", "content-cleaner", "video-cleaner"]) {
+        assert.ok(
+            html.includes(`data-module-toggle="${group}"`),
+            `options.html must provide a sidebar module toggle for ${group}`
+        );
+    }
+    assert.equal(
+        html.includes('data-module-toggle="settings"'),
+        false,
+        "Settings group must not have a cleaner disable switch"
+    );
+
+    // Split UI Cleaner items: Title Bar Icons, Main Page, Video Page, Dynamic Page, Creator Space
+    for (const tabId of ["ui-header", "ui-main", "ui-video", "ui-dynamic", "ui-space"]) {
+        assert.ok(
+            html.includes(`data-tab-id="${tabId}"`),
+            `options.html must contain split UI Cleaner tab ${tabId}`
+        );
+    }
+
+    // Skipper Player & Popup controls live under Video Cleaner (not UI Cleaner)
+    const videoGroupMatch = html.match(/data-nav-group="video-cleaner"[\s\S]*?data-nav-group="settings"/);
+    assert.ok(videoGroupMatch, "video-cleaner nav group must exist before settings");
+    assert.ok(
+        videoGroupMatch[0].includes('data-tab-id="skip-controls"'),
+        "skip-controls (Player & Popup) must be inside the video-cleaner group"
+    );
+
+    // Horizontal tabs restored in Text Rules
+    assert.ok(prefsTsx.includes('className="bc-subtabs"'), "CleanerPreferences.tsx must render horizontal .bc-subtabs in Text Rules");
+    assert.ok(cleanerCss.includes(".bc-subtabs"), "cleaner.css must style horizontal .bc-subtabs");
+
+    // Sidebar menu groups are cardified with distinct surface, border, active-group highlight, and disabled states
+    assert.ok(optionsCss.includes("--nav-card-bg:"), "options.css must define --nav-card-bg surface token for sidebar group cards");
+    assert.ok(
+        optionsCss.includes(".bc-nav-group:has(.tab-heading.selected:not(:disabled))"),
+        "options.css must highlight the active sidebar group card"
+    );
+    assert.ok(
+        optionsCss.includes(".bc-nav-group.is-disabled"),
+        "options.css must style disabled sidebar group cards cleanly"
+    );
+
+    // Removed setting search box & native browser extension toggler guide
+    assert.equal(prefsTsx.includes("bc-search-input"), false, "setting item search box must be removed from Options");
+    assert.equal(prefsTsx.includes("bc-ext-guide-bar"), false, "native extension toggler guide must be removed from Options");
+    assert.equal(popupMenuTsx.includes("sbControlsMenu-guide"), false, "native extension toggler guide must be removed from Popup");
+    assert.equal(cleanerCss.includes(".bc-search-input"), false, "unused .bc-search-input CSS must be removed");
+    assert.equal(cleanerCss.includes(".bc-ext-guide-bar"), false, "unused .bc-ext-guide-bar CSS must be removed");
+
+    assert.ok(optionsCss.includes(".bc-nav-switch"), "options.css must style .bc-nav-switch");
+    assert.ok(optionsCss.includes(".bc-nav-group.is-disabled .tab-heading"), "options.css must style disabled group menu items");
+});
+
+test("decodeBarColors preserves default colors on null slots and resolveCategoryBarColor guards missing category barTypes", async () => {
+    const {
+        DEFAULT_CATEGORY_BAR_COLOR,
+        decodeBarColors,
+        encodeBarColors,
+        resolveCategoryBarColor,
+    } = await import("../src/config/categoryColors.ts");
+    const defaults = {
+        sponsor: { color: "#00d400", opacity: "0.7" },
+        "preview-sponsor": { color: "#007800", opacity: "0.7" },
+        "preview-chooseACategory": { color: "#ffffff", opacity: "0.7" },
+        exclusive_access: { color: "#008a5c", opacity: "0.7" },
+    };
+
+    const decoded = decodeBarColors({ sponsor: [null, "#123456"], custom_removed: [null, null] }, defaults);
+    assert.deepEqual(decoded.sponsor, { color: "#00d400", opacity: "0.7" }, "null slot must never delete a default category color");
+    assert.deepEqual(decoded["preview-sponsor"], { color: "#123456", opacity: "0.7" });
+    assert.equal("custom_removed" in decoded, false);
+
+    const encoded = encodeBarColors({ ...decoded, broken: undefined });
+    assert.deepEqual(encoded.sponsor, ["#00d400", "#123456"]);
+
+    assert.equal(resolveCategoryBarColor(decoded, defaults, "sponsor"), "#00d400");
+    assert.equal(resolveCategoryBarColor({}, defaults, "sponsor"), "#00d400");
+    assert.equal(resolveCategoryBarColor(decoded, defaults, "chooseACategory"), "#ffffff");
+    assert.equal(resolveCategoryBarColor(decoded, defaults, "unknown_server_category"), DEFAULT_CATEGORY_BAR_COLOR);
+    assert.equal(resolveCategoryBarColor(undefined, undefined, undefined), DEFAULT_CATEGORY_BAR_COLOR);
+
+    const skipNoticeTsx = fs.readFileSync(path.join(REPO_ROOT, "src/components/SkipNoticeComponent.tsx"), "utf8");
+    assert.equal(
+        /barTypes\[this\.segments\[0\]\.category\]\.color/.test(skipNoticeTsx),
+        false,
+        "SkipNoticeComponent must guard barTypes[category]?.color with a safe fallback"
+    );
+});
