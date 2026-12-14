@@ -216,7 +216,7 @@ test("content.css hides search popover trending section and collapses empty sear
         "content.css must collapse empty .search-panel when only trending was present"
     );
     assert.ok(
-        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:has(> .search-panel:not(:has(.history-item, .suggest-item, .history .header))) #nav-searchform'),
-        "content.css must restore #nav-searchform border-radius when empty search panel is collapsed"
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item, .search-panel .history .header)) #nav-searchform'),
+        "content.css must restore #nav-searchform border-radius via valid non-nested :has() when empty search panel is collapsed"
     );
 });
