@@ -4,7 +4,9 @@ export function getSkippingText(segments: SponsorTime[], autoSkip: boolean): str
     const categoryName =
         chrome.i18n.getMessage(
             segments.length > 1 ? "multipleSegments" : "category_" + segments[0].category + "_short"
-        ) || chrome.i18n.getMessage("category_" + segments[0].category);
+        ) ||
+        chrome.i18n.getMessage("category_" + segments[0].category) ||
+        segments[0].category;
     if (autoSkip) {
         let messageId = "";
         switch (segments[0].actionType) {
@@ -42,7 +44,9 @@ export function getAdvanceSkipText(segments: SponsorTime[], autoSkip: boolean): 
     const categoryName =
         chrome.i18n.getMessage(
             segments.length > 1 ? "multipleSegments" : "category_" + segments[0].category + "_short"
-        ) || chrome.i18n.getMessage("category_" + segments[0].category);
+        ) ||
+        chrome.i18n.getMessage("category_" + segments[0].category) ||
+        segments[0].category;
     if (autoSkip) {
         let messageId = "";
         switch (segments[0].actionType) {

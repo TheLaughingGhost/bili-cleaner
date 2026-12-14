@@ -150,6 +150,14 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             {(this.isSpeedUpForCurrentSegment() || this.state.speedUpPaused) && this.getSpeedUpControlButton()}
         </>;
 
+        const primaryCategory = this.segments[0]?.category;
+        const logoFill =
+            (primaryCategory &&
+                (Config.config.barTypes?.[primaryCategory]?.color ??
+                    Config.syncDefaults.barTypes[primaryCategory]?.color ??
+                    Config.config.barTypes?.[`preview-${primaryCategory}`]?.color)) ||
+            "#00a1d6";
+
         return (
             <StackNoticeComponent
                 noticeTitle={this.props.advanceSkipNotice
@@ -169,7 +177,7 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
                 upcomingStart={this.props.advanceSkipNotice ? this.segments[0].segment[0] : undefined}
                 smaller={this.isSmallNotice()}
                 compact={this.state.compact}
-                logoFill={Config.config.barTypes[this.segments[0].category].color}
+                logoFill={logoFill}
                 firstColumn={firstColumn}
                 bottomRow={[...this.getMessageBoxes(), ...this.getBottomRow()]}
             ></StackNoticeComponent>

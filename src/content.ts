@@ -262,7 +262,11 @@ async function channelIDChange(channelIDInfo: ChannelIDInfo) {
 
 function setCategoryColorCSSVariables() {
     let css = ":root {";
-    for (const [category, config] of Object.entries(Config.config.barTypes).concat(Object.entries(Config.config.dynamicSponsorTypes))) {
+    const entries = Object.entries(Config.config.barTypes ?? {}).concat(
+        Object.entries(Config.config.dynamicSponsorTypes ?? {})
+    );
+    for (const [category, config] of entries) {
+        if (!config || typeof config.color !== "string") continue;
         css += `--sb-category-${category}: ${config.color};`;
         css += `--darkreader-bg--sb-category-${category}: ${config.color};`;
 
