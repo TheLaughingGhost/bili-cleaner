@@ -5,6 +5,7 @@ import * as React from "react";
 import { getPlayerSurface } from "../player/PlayerSurface";
 import CompileConfig from "../../config.json";
 import Config from "../config";
+import { resolveCategoryBarColor } from "../config/categoryColors";
 import { ActionType, Category, SegmentUUID, SponsorSourceType, SponsorTime } from "../types";
 import Utils from "../utils";
 import { getAdvanceSkipText, getSkippingText } from "../utils/categoryUtils";
@@ -150,13 +151,11 @@ class SkipNoticeComponent extends React.Component<SkipNoticeProps, SkipNoticeSta
             {(this.isSpeedUpForCurrentSegment() || this.state.speedUpPaused) && this.getSpeedUpControlButton()}
         </>;
 
-        const primaryCategory = this.segments[0]?.category;
-        const logoFill =
-            (primaryCategory &&
-                (Config.config.barTypes?.[primaryCategory]?.color ??
-                    Config.syncDefaults.barTypes[primaryCategory]?.color ??
-                    Config.config.barTypes?.[`preview-${primaryCategory}`]?.color)) ||
-            "#00a1d6";
+        const logoFill = resolveCategoryBarColor(
+            Config.config.barTypes,
+            Config.syncDefaults.barTypes,
+            this.segments[0]?.category
+        );
 
         return (
             <StackNoticeComponent
