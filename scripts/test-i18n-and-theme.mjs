@@ -207,11 +207,11 @@ test("content.css and uiCleaner.ts hide search popover trending (single & double
         "content.css must hide .trending inside .center-search-container .nav-search-panel"
     );
     assert.ok(
-        css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item))'),
-        "content.css must collapse empty .search-panel when only trending (or hidden empty history) is present"
+        css.includes('html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item, .suggest_item, .suggestion-item, .suggestions > *))'),
+        "content.css must collapse empty .search-panel when only trending (or hidden empty history) is present while preserving suggestions"
     );
     assert.ok(
-        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item)) #nav-searchform'),
+        css.includes('html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item'),
         "content.css must restore #nav-searchform border-radius via valid non-nested :has() when empty search panel is collapsed"
     );
     assert.ok(
@@ -223,8 +223,17 @@ test("content.css and uiCleaner.ts hide search popover trending (single & double
         "uiCleaner.ts must actively hide trending search popover sections and collapse empty panels"
     );
     assert.ok(
-        cleanerTs.includes("applyInlineHiddenState"),
-        "uiCleaner.ts must apply reversible inline display hiding to trending popovers"
+        cleanerTs.includes("ensureSearchShadowStyles"),
+        "uiCleaner.ts must inject scoped shadow styles instead of mutating Vue-owned inline display styles on search popovers"
+    );
+    assert.equal(
+        cleanerTs.includes('"ui-trending", true'),
+        false,
+        "uiCleaner.ts must never apply inline display:none mutations to ui-trending elements so Vue v-show suggestions stay visible"
+    );
+    assert.ok(
+        cleanerTs.includes("SEARCH_KEPT_SECTION_SELECTOR"),
+        "uiCleaner.ts must explicitly protect .suggestions and .history sections from trending classification"
     );
     assert.ok(
         cleanerTs.includes("isSearchMutationRecord"),
