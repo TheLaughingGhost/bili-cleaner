@@ -37,6 +37,10 @@ const SEARCH_INPUT_SELECTOR =
     "#nav-searchform input, #nav_searchform input, .bili-header input.nav-search-input, .bili-header__bar input.nav-search-input, .center-search-container input.nav-search-input, .center-search__bar input.nav-search-input, .nav-search-content input.nav-search-input, .search-input-wrap input.search-input-el, .search-header input.search-input-el";
 const EXCLUDED_SPACE_SEARCH_SELECTOR = ".space-navbar, .nav-bar-search, .space-search";
 const SEARCH_PANEL_SELECTOR = ".search-panel, .nav-search-panel, .search-panel-popover, .search-pannel";
+const SEARCH_KEPT_SECTION_SELECTOR = ".history, .suggestions, .search-history, .search-suggestions";
+const SEARCH_KEPT_ITEM_SELECTOR = ".history-item, .suggest-item, .suggest_item, .suggestion-item, .suggestions > *";
+const SEARCH_KEPT_CONTENT_SELECTOR =
+    ".history, .history-item, .suggestions, .suggest-item, .suggest_item, .suggestion-item";
 const SEARCH_TRENDING_SELECTOR =
     '.trending, .trendings-single, .trendings-double, .trendings-col, .trending-wrap, .trending-header, .trending-item, .hot-search, [class*="trending"], [class*="hot-search"], [class*="hotSearch"]';
 const SEARCH_TRENDING_HEADING_SELECTOR = ".header, .title, h1, h2, h3, h4, span, div";
@@ -45,12 +49,13 @@ const SEARCH_TRENDING_TEXT_RE = /\u70ed\u641c|\u71b1\u641c|trending/i;
 const SEARCH_HOST_WRAPPER_SELECTOR =
     ".center-search__bar, .center-search-container, .search-input-wrap, .search-header, .search-bar-ctnr";
 const SEARCH_MUTATION_CONTEXT_SELECTOR =
-    "#nav-searchform, #nav_searchform, .bili-header, .center-search-container, .center-search__bar, .nav-search-content, .nav-search-input, .search-panel, .nav-search-panel, .search-panel-popover, .search-pannel, .trending, .trendings-single, .trendings-double, .search-input-wrap, .search-header";
+    "#nav-searchform, #nav_searchform, .bili-header, .center-search-container, .center-search__bar, .nav-search-content, .nav-search-input, .search-panel, .nav-search-panel, .search-panel-popover, .search-pannel, .trending, .trendings-single, .trendings-double, .suggestions, .suggest-item, .history, .history-item, .search-input-wrap, .search-header";
 const SAVED_TITLE_ATTR = "data-bc-saved-title";
 const SAVED_PLACEHOLDER_ATTR = "data-bc-saved-placeholder";
 const PLACEHOLDER_HIDDEN_ATTR = "data-bc-placeholder-hidden";
 const EMPTY_PANEL_ATTR = "data-bc-empty-panel";
 const SAVED_INLINE_DISPLAY_ATTR = "data-bc-saved-display";
+const SHADOW_STYLE_ATTR = "data-bc-shadow-style";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -167,6 +172,22 @@ type FilteredKind = "video" | "status" | "comment" | "selector" | "ui-trending";
 
 const HEADER_SHADOW_HOST_SELECTOR = "header, #biliMainHeader, #bili-header-container, #app, bili-header";
 
+function ensureSearchShadowStyles(shadowRoot: ShadowRoot): void {
+    if (shadowRoot.querySelector(`style[${SHADOW_STYLE_ATTR}="on"]`)) return;
+    const style = document.createElement("style");
+    style.setAttribute(SHADOW_STYLE_ATTR, "on");
+    style.textContent =
+        `[${FILTERED_ATTR}="on"] { display: none !important; }\n` +
+        `input[${PLACEHOLDER_HIDDEN_ATTR}="on"]::placeholder,\n` +
+        `input[${PLACEHOLDER_HIDDEN_ATTR}="on"]::-webkit-input-placeholder,\n` +
+        `input[${PLACEHOLDER_HIDDEN_ATTR}="on"]::-moz-placeholder {\n` +
+        `  color: transparent !important;\n` +
+        `  -webkit-text-fill-color: transparent !important;\n` +
+        `  opacity: 0 !important;\n` +
+        `}\n`;
+    shadowRoot.appendChild(style);
+}
+
 function collectSearchRoots(): Array<Document | ShadowRoot> {
     const roots: Array<Document | ShadowRoot> = [document];
     const seen = new Set<Document | ShadowRoot>(roots);
@@ -177,6 +198,7 @@ function collectSearchRoots(): Array<Document | ShadowRoot> {
         if (sr && !seen.has(sr)) {
             seen.add(sr);
             roots.push(sr);
+            ensureSearchShadowStyles(sr);
             observeShadowRoot(sr, true);
             const nested = sr.querySelectorAll(HEADER_SHADOW_HOST_SELECTOR);
             for (let i = 0; i < nested.length; i++) {
@@ -221,7 +243,9 @@ function applyInlineHiddenState(el: Element, hidden: boolean): void {
         if (!el.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
             const prevDisplay = el.style.getPropertyValue("display");
             const prevPriority = el.style.getPropertyPriority("display");
-            el.setAttribute(SAVED_INLINE_DISPLAY_ATTR, prevDisplay ? `${prevDisplay}|${prevPriority}` : "");
+            // Never capture an existing "none" (e.g. framework v-show state) so unhiding never clobbers visibility.
+            const saved = prevDisplay && prevDisplay !== "none" ? `${prevDisplay}|${prevPriority}` : "";
+            el.setAttribute(SAVED_INLINE_DISPLAY_ATTR, saved);
         }
         el.hidden = true;
         el.style.setProperty("display", "none", "important");
@@ -234,7 +258,11 @@ function applyInlineHiddenState(el: Element, hidden: boolean): void {
                 const sep = saved.indexOf("|");
                 const val = sep >= 0 ? saved.slice(0, sep) : saved;
                 const prio = sep >= 0 ? saved.slice(sep + 1) : "";
-                el.style.setProperty("display", val, prio);
+                if (val && val !== "none") {
+                    el.style.setProperty("display", val, prio);
+                } else {
+                    el.style.removeProperty("display");
+                }
             } else {
                 el.style.removeProperty("display");
             }
@@ -279,7 +307,7 @@ function clearFilteredKind(kind: FilteredKind): void {
     if (kind === "ui-trending") {
         const marked = queryAllInSearchRoots(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`);
         for (let i = 0; i < marked.length; i++) {
-            setElementFiltered(marked[i], false, "ui-trending", true);
+            setElementFiltered(marked[i], false, "ui-trending", false);
         }
         const emptyHosts = queryAllInSearchRoots(`[${EMPTY_PANEL_ATTR}="on"]`);
         for (let i = 0; i < emptyHosts.length; i++) {
@@ -748,9 +776,13 @@ function syncSearchPlaceholderInputs(): void {
 }
 
 function isTrendingSectionElement(section: Element): boolean {
+    if (section.matches(SEARCH_KEPT_SECTION_SELECTOR) || section.matches(SEARCH_KEPT_ITEM_SELECTOR)) {
+        return false;
+    }
+    if (section.querySelector(SEARCH_KEPT_CONTENT_SELECTOR)) {
+        return false;
+    }
     if (section.matches(SEARCH_TRENDING_SELECTOR)) return true;
-    const hasKeptContent = Boolean(section.querySelector(".history, .history-item, .suggestions, .suggest-item"));
-    if (hasKeptContent) return false;
     if (section.querySelector(SEARCH_TRENDING_SELECTOR)) return true;
 
     const headings = section.querySelectorAll(SEARCH_TRENDING_HEADING_SELECTOR);
@@ -765,11 +797,11 @@ function isTrendingSectionElement(section: Element): boolean {
 }
 
 function hasVisibleSearchPanelContent(panel: Element): boolean {
-    const keptItems = panel.querySelectorAll(".history-item, .suggest-item");
+    const keptItems = panel.querySelectorAll(SEARCH_KEPT_ITEM_SELECTOR);
     for (let i = 0; i < keptItems.length; i++) {
         const item = keptItems[i];
         if (!isElementVisuallyShown(item)) continue;
-        const container = item.closest(".history, .suggestions");
+        const container = item.closest(SEARCH_KEPT_SECTION_SELECTOR);
         if (container && !isElementVisuallyShown(container)) continue;
         return true;
     }
@@ -779,6 +811,9 @@ function hasVisibleSearchPanelContent(panel: Element): boolean {
         const child = children[i];
         if (!isElementVisuallyShown(child)) continue;
         if (child.classList.contains("history") && child.querySelectorAll(".history-item").length === 0) {
+            continue;
+        }
+        if (child.classList.contains("suggestions") && child.children.length === 0) {
             continue;
         }
         if ((child.textContent ?? "").trim().length > 0) {
@@ -801,23 +836,35 @@ function syncSearchPopoverTrending(): void {
         const panel = panels[i];
         if (isExcludedSpaceInnerSearch(panel)) continue;
 
+        // Protect kept suggestion/history nodes if Vue reuses a previously filtered DOM element.
+        const keptNodes = panel.querySelectorAll(`${SEARCH_KEPT_SECTION_SELECTOR}, ${SEARCH_KEPT_ITEM_SELECTOR}`);
+        for (let j = 0; j < keptNodes.length; j++) {
+            const kept = keptNodes[j];
+            if (kept.getAttribute(FILTERED_KIND_ATTR) === "ui-trending") {
+                setElementFiltered(kept, false, "ui-trending", false);
+            }
+        }
+
         const directChildren = panel.children;
         for (let j = 0; j < directChildren.length; j++) {
             const section = directChildren[j];
             if (isTrendingSectionElement(section)) {
-                setElementFiltered(section, true, "ui-trending", true);
+                setElementFiltered(section, true, "ui-trending", false);
             } else if (section.getAttribute(FILTERED_KIND_ATTR) === "ui-trending") {
-                setElementFiltered(section, false, "ui-trending", true);
+                setElementFiltered(section, false, "ui-trending", false);
             }
         }
 
         const nestedTrending = panel.querySelectorAll(SEARCH_TRENDING_SELECTOR);
         for (let j = 0; j < nestedTrending.length; j++) {
-            setElementFiltered(nestedTrending[j], true, "ui-trending", true);
+            const trendingEl = nestedTrending[j];
+            if (trendingEl.closest(SEARCH_KEPT_SECTION_SELECTOR)) continue;
+            setElementFiltered(trendingEl, true, "ui-trending", false);
         }
 
         const hasContent = hasVisibleSearchPanelContent(panel);
-        setElementFiltered(panel, !hasContent, "ui-trending", true);
+        // Never mutate inline style.display on panel so Vue's v-show controls open/close cleanly.
+        setElementFiltered(panel, !hasContent, "ui-trending", false);
 
         const host = panel.closest(SEARCH_HOST_WRAPPER_SELECTOR);
         if (host) {

@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Preserve Live Search Suggestions in `.search-panel.nav-search-panel`**: Stopped mutating Vue-owned `style.display` / `hidden` on search popovers (switching `ui-trending` hiding strictly to `[data-bc-filtered="on"]` CSS plus scoped shadow-root `<style>` injection) so saving/restoring Vue's initial unfocused `display: none` (`v-show`) never hides `.suggestions` / `.suggest-item` after typing, and explicitly protected `.suggestions` / `.history` containers against trending classification or Vue node reuse.
+
 ## [1.1.0] - 2026-12-14
 
 ### Added

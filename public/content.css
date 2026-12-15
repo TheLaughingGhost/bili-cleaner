@@ -1285,14 +1285,15 @@ html[data-bc-hide-search-trending="on"] .search-pannel .trending,
 html[data-bc-hide-search-trending="on"] .search-pannel [class*="trending"] {
     display: none !important;
 }
-html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item)),
-html[data-bc-hide-search-trending="on"] .nav-search-panel:not(:has(.history-item, .suggest-item)),
-html[data-bc-hide-search-trending="on"] .search-panel-popover:not(:has(.history-item, .suggest-item)),
-html[data-bc-hide-search-trending="on"] .search-pannel:not(:has(.history-item, .suggest-item)) {
+html[data-bc-hide-search-trending="on"] .search-panel:not(:has(.history-item, .suggest-item, .suggest_item, .suggestion-item, .suggestions > *)),
+html[data-bc-hide-search-trending="on"] .nav-search-panel:not(:has(.history-item, .suggest-item, .suggest_item, .suggestion-item, .suggestions > *)),
+html[data-bc-hide-search-trending="on"] .search-panel-popover:not(:has(.history-item, .suggest-item, .suggest_item, .suggestion-item, .suggestions > *)),
+html[data-bc-hide-search-trending="on"] .search-pannel:not(:has(.history-item, .suggest-item, .suggest_item, .suggestion-item, .suggestions > *)) {
     display: none !important;
 }
-html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item)) #nav-searchform,
+html[data-bc-hide-search-trending="on"] .center-search__bar:not(:has(.search-panel .history-item, .search-panel .suggest-item, .search-panel .suggest_item, .search-panel .suggestion-item, .search-panel .suggestions > *, .nav-search-panel .history-item, .nav-search-panel .suggest-item, .nav-search-panel .suggest_item, .nav-search-panel .suggestion-item, .nav-search-panel .suggestions > *)) #nav-searchform,
 html[data-bc-hide-search-trending="on"] .center-search__bar[data-bc-empty-panel="on"] #nav-searchform,
+html[data-bc-hide-search-trending="on"] .center-search-container .center-search__bar[data-bc-empty-panel="on"] #nav-searchform.is-focus,
 html[data-bc-hide-search-trending="on"] .center-search-container.white-bg-bar .center-search__bar[data-bc-empty-panel="on"] #nav-searchform.is-focus {
     border-radius: 8px !important;
     border-bottom: 1px solid var(--line_regular, #e3e5e7) !important;
