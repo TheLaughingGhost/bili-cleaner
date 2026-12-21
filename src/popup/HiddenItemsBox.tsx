@@ -3,7 +3,9 @@ import Config from "../config";
 import type { StorageChangesObject } from "../config/config";
 import {
     assertNever,
+    buildBilibiliSpaceUrl,
     ChargingListMode,
+    formatBilibiliOriginHostPath,
     groupHiddenPageItems,
     HIDDEN_CLEANER_GROUPS,
     HiddenCleanerGroup,
@@ -11,6 +13,7 @@ import {
     HiddenItemReason,
     HiddenPageItem,
     HiddenRuleSource,
+    isUiIconReason,
     normalizeHiddenPageItems,
     VideoSegmentAction,
 } from "../content/cleanerCore";
@@ -136,6 +139,216 @@ function renderCleanerGroupIcon(group: HiddenCleanerGroup): JSX.Element {
         default:
             return assertNever(group);
     }
+}
+
+type UiIconTone = "nav" | "search" | "trend" | "warn";
+
+function getUiIconTone(reason: HiddenItemReason): UiIconTone {
+    switch (reason) {
+        case "ui-nav-app":
+        case "ui-nav-match":
+        case "ui-nav-show":
+        case "ui-nav-game":
+        case "ui-nav-location":
+            return "nav";
+        case "ui-search-placeholder":
+        case "ui-video-note":
+        case "ui-video-port-button":
+        case "ui-video-resource-list":
+            return "search";
+        case "ui-search-trending":
+        case "ui-dynamic-trending":
+        case "ui-video-vip-entry":
+            return "trend";
+        case "ui-video-copyright":
+            return "warn";
+        case "ui-feed-ad":
+        case "ui-feed-cheese":
+        case "ui-feed-ad-creative":
+        case "ui-video-ad-small":
+        case "ui-video-game-small":
+        case "content-charging":
+        case "content-charging-selector":
+        case "content-duration":
+        case "content-title":
+        case "content-uploader":
+        case "content-status":
+        case "content-comment":
+        case "sponsor-dynamic":
+        case "sponsor-comment":
+        case "video-segment":
+            return "nav";
+        default:
+            return assertNever(reason);
+    }
+}
+
+function renderUiReasonGlyph(reason: HiddenItemReason): JSX.Element {
+    switch (reason) {
+        case "ui-nav-app":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <rect x="5.2" y="2.5" width="9.6" height="15" rx="2" stroke="currentColor" strokeWidth="1.55" />
+                    <path d="M10 6.5v5M7.8 9.6L10 11.8l2.2-2.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M8.5 14.8h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-nav-match":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M6.2 3.5h7.6v4.3a3.8 3.8 0 0 1-7.6 0V3.5Z" stroke="currentColor" strokeWidth="1.55" />
+                    <path d="M6.2 5.2H4.1a1.4 1.4 0 0 0-1.4 1.4v.5a2.4 2.4 0 0 0 2.4 2.4h1.1M13.8 5.2h2.1a1.4 1.4 0 0 1 1.4 1.4v.5a2.4 2.4 0 0 1-2.4 2.4h-1.1" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" />
+                    <path d="M10 11.8v3.4M7.2 16.5h5.6" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-nav-show":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M4.2 6.8h11.6l-.9 9.2a1.5 1.5 0 0 1-1.5 1.3H6.6a1.5 1.5 0 0 1-1.5-1.3l-.9-9.2Z" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" />
+                    <path d="M7.3 6.8V5.6a2.7 2.7 0 0 1 5.4 0v1.2" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-nav-game":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M4.8 6.5h10.4a2.8 2.8 0 0 1 2.7 3.3l-.7 3.7a2.1 2.1 0 0 1-3.5 1.1l-1.5-1.4H7.8l-1.5 1.4a2.1 2.1 0 0 1-3.5-1.1l-.7-3.7a2.8 2.8 0 0 1 2.7-3.3Z" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" />
+                    <path d="M6.8 9.2v2.6M5.5 10.5h2.6" stroke="currentColor" strokeWidth="1.45" strokeLinecap="round" />
+                    <circle cx="13.1" cy="9.7" r="0.9" fill="currentColor" />
+                    <circle cx="14.7" cy="11.3" r="0.9" fill="currentColor" />
+                </svg>
+            );
+        case "ui-nav-location":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M10 2.7l1.9 4.5 4.9.5-3.7 3.2 1.1 4.8L10 13.2l-4.2 2.5 1.1-4.8-3.7-3.2 4.9-.5L10 2.7Z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                </svg>
+            );
+        case "ui-search-placeholder":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <circle cx="8.8" cy="8.8" r="5.3" stroke="currentColor" strokeWidth="1.6" />
+                    <path d="M12.9 12.9l3.8 3.8M6.6 8.8h4.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-search-trending":
+        case "ui-dynamic-trending":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M10.4 2.7c.4 2.5-1.5 3.8-1.5 5.6 0 1.1.8 1.9 1.8 1.9 1.2 0 2.1-1.1 2.2-2.7 1.8 1.4 2.8 3.3 2.8 5.4a5.7 5.7 0 0 1-11.4 0c0-3.3 2.3-5.8 4.4-7.8.6-.6 1.2-1.4 1.7-2.4Z" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" />
+                </svg>
+            );
+        case "ui-video-copyright":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <circle cx="10" cy="10" r="6.8" stroke="currentColor" strokeWidth="1.6" />
+                    <path d="M5.4 5.4l9.2 9.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-video-vip-entry":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M3.2 14.5L4.5 6.4l3.6 3.1L10 5l1.9 4.5 3.6-3.1 1.3 8.1H3.2Z" stroke="currentColor" strokeWidth="1.55" strokeLinejoin="round" />
+                    <path d="M4.2 16.8h11.6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-video-note":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <rect x="3.8" y="3" width="12.4" height="14" rx="2" stroke="currentColor" strokeWidth="1.55" />
+                    <path d="M6.8 7.2h6.4M6.8 10.3h6.4M6.8 13.4h4.1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-video-port-button":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <path d="M11 4h5v5M16 4l-6.5 6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                    <path d="M14.5 11.6v3.1a1.5 1.5 0 0 1-1.5 1.5H5.3a1.5 1.5 0 0 1-1.5-1.5V7a1.5 1.5 0 0 1 1.5-1.5h3.1" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-video-resource-list":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <rect x="3.2" y="3.5" width="13.6" height="13" rx="2" stroke="currentColor" strokeWidth="1.55" />
+                    <path d="M6.5 7.4h7M6.5 10.4h7M6.5 13.4h4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+            );
+        case "ui-feed-ad":
+        case "ui-feed-cheese":
+        case "ui-feed-ad-creative":
+        case "ui-video-ad-small":
+        case "ui-video-game-small":
+        case "content-charging":
+        case "content-charging-selector":
+        case "content-duration":
+        case "content-title":
+        case "content-uploader":
+        case "content-status":
+        case "content-comment":
+        case "sponsor-dynamic":
+        case "sponsor-comment":
+        case "video-segment":
+            return (
+                <svg viewBox="0 0 20 20" width="16" height="16" fill="none" aria-hidden="true">
+                    <rect x="3" y="4.2" width="14" height="11.6" rx="2" stroke="currentColor" strokeWidth="1.55" />
+                    <path d="M3 8.2h14" stroke="currentColor" strokeWidth="1.5" />
+                </svg>
+            );
+        default:
+            return assertNever(reason);
+    }
+}
+
+const UiOriginIconTile: React.FC<{ reason: HiddenItemReason; iconUrl?: string; title?: string }> = ({
+    reason,
+    iconUrl,
+    title,
+}) => {
+    const [imgFailed, setImgFailed] = React.useState(false);
+
+    React.useEffect(() => {
+        setImgFailed(false);
+    }, [iconUrl]);
+
+    const tone = getUiIconTone(reason);
+    return (
+        <span className={`sbHiddenIconTile sbHiddenIconTile-tone-${tone}`} title={title} aria-hidden="true">
+            {iconUrl && !imgFailed ? (
+                <img
+                    className="sbHiddenIconTile-img"
+                    src={iconUrl}
+                    alt=""
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgFailed(true)}
+                />
+            ) : (
+                renderUiReasonGlyph(reason)
+            )}
+        </span>
+    );
+};
+
+function renderExternalLinkIcon(): JSX.Element {
+    return (
+        <svg className="sbHiddenItem-linkIcon" viewBox="0 0 12 12" width="11" height="11" fill="none" aria-hidden="true">
+            <path
+                d="M7 2.25h2.75V5M9.75 2.25L5.5 6.5M8.75 7.25v1.5a1 1 0 0 1-1 1h-4.5a1 1 0 0 1-1-1v-4.5a1 1 0 0 1 1-1h1.5"
+                stroke="currentColor"
+                strokeWidth="1.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+        </svg>
+    );
+}
+
+function renderPlayStatIcon(): JSX.Element {
+    return (
+        <svg viewBox="0 0 14 14" width="11" height="11" fill="none" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="11" height="9" rx="2" stroke="currentColor" strokeWidth="1.25" />
+            <path d="M5.75 5.15l3.2 1.85-3.2 1.85V5.15Z" fill="currentColor" />
+        </svg>
+    );
 }
 
 function getKindLabel(kind: HiddenItemKind): string {
@@ -356,27 +569,59 @@ function formatCreatorSummary(name?: string, id?: string, fallbackDetail?: strin
     return fallbackDetail?.trim() ?? "";
 }
 
+function hasOriginMetadataStrip(item: HiddenPageItem): boolean {
+    if (isUiIconReason(item.reason)) return false;
+    return Boolean(item.creatorName || item.creatorId || item.viewsText || item.publishText);
+}
+
 interface HiddenItemDisplay {
+    isIconRow: boolean;
     kindLabel: string;
     primaryText: string;
     reasonTitle: string;
     ruleChip?: string;
     reasonDetail?: string;
+    originHostPath?: string;
+    originCountText?: string;
 }
 
 function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
     const kindLabel = getKindLabel(item.kind);
+    const hasOriginStrip = hasOriginMetadataStrip(item);
     const uiCopy = getUiReasonCopy(item.reason);
     if (uiCopy) {
+        if (isUiIconReason(item.reason)) {
+            const primaryText = item.label || uiCopy.title;
+            const showRuleInReason = Boolean(item.label && item.label !== uiCopy.title);
+            const reasonTitle = showRuleInReason
+                ? `${uiCopy.title} \u00b7 ${uiCopy.section}`
+                : uiCopy.section;
+            const originHostPath = item.url ? formatBilibiliOriginHostPath(item.url) : undefined;
+            const originCountText =
+                item.originCount !== undefined && item.originCount > 0
+                    ? t("bcHiddenOriginItemsCount", `${item.originCount} items`, [String(item.originCount)])
+                    : undefined;
+            const reasonDetail = item.detail || (!item.label && !item.url ? uiCopy.desc : undefined);
+            return {
+                isIconRow: true,
+                kindLabel,
+                primaryText,
+                reasonTitle,
+                reasonDetail,
+                originHostPath: originHostPath || undefined,
+                originCountText,
+            };
+        }
         if (item.label) {
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label,
-                reasonTitle: uiCopy.section,
-                reasonDetail: uiCopy.title,
+                reasonTitle: `${uiCopy.title} \u00b7 ${uiCopy.section}`,
             };
         }
         return {
+            isIconRow: false,
             kindLabel,
             primaryText: uiCopy.title,
             reasonTitle: uiCopy.section,
@@ -395,13 +640,14 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             const modeTag = getChargingModeReasonTag(item.chargingMode);
             const creator = formatCreatorSummary(item.creatorName, item.creatorId, item.detail);
             const detailParts: string[] = [];
-            if (creator) {
+            if (!hasOriginStrip && creator) {
                 detailParts.push(`${t("bcHiddenDetailCreator", "Creator")}: ${creator}`);
             }
             if (item.isRepostOrigin) {
                 detailParts.push(t("bcHiddenDetailRepostOrigin", "Reposted creator"));
             }
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || baseReason,
                 reasonTitle: modeTag ? `${baseReason} \u00b7 ${modeTag}` : baseReason,
@@ -415,16 +661,17 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
                 item.durationText && item.minDurationText
                     ? t(
                           "bcHiddenDetailDuration",
-                          `Duration ${item.durationText} < ${item.minDurationText} min`,
+                          `Duration ${item.durationText} (min ${item.minDurationText})`,
                           [item.durationText, item.minDurationText]
                       )
                     : item.detail;
             const detailParts: string[] = [];
             if (durationDetail) detailParts.push(durationDetail);
-            if (item.creatorName) {
+            if (!hasOriginStrip && item.creatorName) {
                 detailParts.push(`${t("bcHiddenDetailCreator", "Creator")}: ${item.creatorName}`);
             }
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || baseReason,
                 reasonTitle: `${baseReason} \u00b7 ${attrGroup}`,
@@ -439,10 +686,11 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             if (item.matchField === "tag") {
                 detailParts.push(t("bcHiddenDetailMatchedTag", "Matched tag"));
             }
-            if (item.creatorName) {
+            if (!hasOriginStrip && item.creatorName) {
                 detailParts.push(`${t("bcHiddenDetailCreator", "Creator")}: ${item.creatorName}`);
             }
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || baseReason,
                 reasonTitle: `${baseReason} \u00b7 ${groupLabel}`,
@@ -456,11 +704,12 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             const pattern = item.rulePattern || item.detail;
             const creator = formatCreatorSummary(item.creatorName, item.creatorId);
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || creator || baseReason,
                 reasonTitle: `${baseReason} \u00b7 ${groupLabel}`,
                 ruleChip: pattern ? `${t("bcHiddenDetailRule", "Rule")}: /${pattern}/` : undefined,
-                reasonDetail: creator ? `${t("bcHiddenDetailCreator", "Creator")}: ${creator}` : undefined,
+                reasonDetail: !hasOriginStrip && creator ? `${t("bcHiddenDetailCreator", "Creator")}: ${creator}` : undefined,
             };
         }
         case "content-status": {
@@ -469,11 +718,12 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             const pattern = item.rulePattern || item.detail;
             const creator = formatCreatorSummary(item.creatorName, item.creatorId);
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || baseReason,
                 reasonTitle: `${baseReason} \u00b7 ${groupLabel}`,
                 ruleChip: pattern ? `${t("bcHiddenDetailRule", "Rule")}: /${pattern}/` : undefined,
-                reasonDetail: creator ? `${t("bcHiddenDetailCreator", "Creator")}: ${creator}` : undefined,
+                reasonDetail: !hasOriginStrip && creator ? `${t("bcHiddenDetailCreator", "Creator")}: ${creator}` : undefined,
             };
         }
         case "content-comment": {
@@ -481,6 +731,7 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             const groupLabel = getRuleGroupLabel(item.ruleSource, t("bcGroupComment", "Comments"));
             const pattern = item.rulePattern || item.detail;
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || baseReason,
                 reasonTitle: `${baseReason} \u00b7 ${groupLabel}`,
@@ -504,6 +755,7 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
                     : t("category_dynamicSponsor_suspicion_sponsor_description", "Suspected promotional post");
             }
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || title,
                 reasonTitle: `${title} \u00b7 ${sponsorGroup}`,
@@ -514,6 +766,7 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             const sponsorGroup = t("bcHiddenSourceSponsorBlock", "Sponsor Block");
             const title = t("bcHiddenReasonSponsorComment", "Sponsored comment");
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: item.label || title,
                 reasonTitle: `${title} \u00b7 ${sponsorGroup}`,
@@ -526,6 +779,7 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
             const actionLabel = getVideoSegmentActionLabel(item.segmentAction);
             const rangeText = item.segmentTimeRange || item.label || "";
             return {
+                isIconRow: false,
                 kindLabel,
                 primaryText: categoryLabel,
                 reasonTitle: actionLabel,
@@ -551,6 +805,7 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
         case "ui-video-port-button":
         case "ui-dynamic-trending":
             return {
+                isIconRow: isUiIconReason(reason),
                 kindLabel,
                 primaryText: item.label || kindLabel,
                 reasonTitle: t("optionsGroupUiCleaner", "UI Cleaner"),
@@ -558,6 +813,87 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
         default:
             return assertNever(reason);
     }
+}
+
+function renderPrimaryLabel(primaryText: string, url: string | undefined): JSX.Element {
+    if (url) {
+        const openHint = t("bcHiddenOriginOpenLink", "Open on Bilibili");
+        return (
+            <a
+                className="sbHiddenItem-label sbHiddenItem-link"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={`${primaryText} — ${openHint}`}
+            >
+                <span className="sbHiddenItem-linkText">{primaryText}</span>
+                {renderExternalLinkIcon()}
+            </a>
+        );
+    }
+    return (
+        <span className="sbHiddenItem-label" title={primaryText}>
+            {primaryText}
+        </span>
+    );
+}
+
+function renderOriginMetadataRow(item: HiddenPageItem): JSX.Element | null {
+    if (!hasOriginMetadataStrip(item)) return null;
+
+    const upBadgeLabel = t("bcHiddenOriginUp", "UP");
+    const cleanName = item.creatorName?.trim() ?? "";
+    const cleanId = item.creatorId?.trim() ?? "";
+    const displayName = cleanName || (cleanId ? `UID ${cleanId}` : "");
+    const spaceUrl = buildBilibiliSpaceUrl(cleanId);
+    const showInlineUid = Boolean(
+        cleanId &&
+            cleanName &&
+            cleanName !== `UID ${cleanId}` &&
+            (item.reason === "content-charging" ||
+                item.reason === "content-charging-selector" ||
+                item.reason === "content-uploader")
+    );
+    const creatorTooltip = formatCreatorSummary(cleanName, cleanId);
+
+    return (
+        <div className="sbHiddenOriginMeta">
+            {displayName && (
+                <span className="sbHiddenOriginUp" title={creatorTooltip || displayName}>
+                    <span className="sbHiddenUpTag">{upBadgeLabel}</span>
+                    {spaceUrl ? (
+                        <a
+                            className="sbHiddenOriginUpName"
+                            href={spaceUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {displayName}
+                        </a>
+                    ) : (
+                        <span className="sbHiddenOriginUpName">{displayName}</span>
+                    )}
+                    {showInlineUid && <span className="sbHiddenOriginUid">UID {cleanId}</span>}
+                </span>
+            )}
+            {item.viewsText && (
+                <span className="sbHiddenOriginStat">
+                    {renderPlayStatIcon()}
+                    <span>{item.viewsText}</span>
+                </span>
+            )}
+            {item.publishText && (
+                <span className="sbHiddenOriginStat">
+                    {(displayName || item.viewsText) && (
+                        <span className="sbHiddenOriginDot" aria-hidden="true">
+                            {"\u00b7"}
+                        </span>
+                    )}
+                    <span>{item.publishText}</span>
+                </span>
+            )}
+        </div>
+    );
 }
 
 export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItemsBoxProps>(
@@ -704,34 +1040,102 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                                     ) : (
                                         <ul className="sbHiddenList">
                                             {groupItems.map((item) => {
-                                                const { kindLabel, primaryText, reasonTitle, ruleChip, reasonDetail } =
-                                                    formatHiddenItemDisplay(item);
+                                                const display = formatHiddenItemDisplay(item);
+                                                if (display.isIconRow) {
+                                                    return (
+                                                        <li
+                                                            key={item.id}
+                                                            className="sbHiddenItem sbHiddenItem-iconRow"
+                                                            data-hidden-reason={item.reason}
+                                                        >
+                                                            <UiOriginIconTile
+                                                                reason={item.reason}
+                                                                iconUrl={item.originIconUrl}
+                                                                title={display.primaryText}
+                                                            />
+                                                            <div className="sbHiddenIconBody">
+                                                                <div className="sbHiddenItem-top">
+                                                                    {renderPrimaryLabel(display.primaryText, item.url)}
+                                                                    {display.originCountText && (
+                                                                        <span className="sbHiddenOriginCount">
+                                                                            {display.originCountText}
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                                <div
+                                                                    className="sbHiddenItem-reason"
+                                                                    title={display.reasonTitle}
+                                                                >
+                                                                    {display.reasonTitle}
+                                                                </div>
+                                                                {(display.originHostPath || display.reasonDetail) && (
+                                                                    <div className="sbHiddenItem-meta">
+                                                                        {display.originHostPath && item.url && (
+                                                                            <a
+                                                                                className="sbHiddenOriginHost"
+                                                                                href={item.url}
+                                                                                target="_blank"
+                                                                                rel="noopener noreferrer"
+                                                                                title={item.url}
+                                                                            >
+                                                                                {display.originHostPath}
+                                                                            </a>
+                                                                        )}
+                                                                        {display.reasonDetail && (
+                                                                            <span
+                                                                                className="sbHiddenItem-detail"
+                                                                                title={display.reasonDetail}
+                                                                            >
+                                                                                {display.reasonDetail}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        </li>
+                                                    );
+                                                }
+
                                                 return (
-                                                    <li key={item.id} className="sbHiddenItem">
+                                                    <li
+                                                        key={item.id}
+                                                        className="sbHiddenItem"
+                                                        data-hidden-reason={item.reason}
+                                                    >
                                                         <div className="sbHiddenItem-top">
                                                             <span className={`sbHiddenKind sbHiddenKind-${item.kind}`}>
-                                                                {kindLabel}
+                                                                {display.kindLabel}
                                                             </span>
-                                                            <span className="sbHiddenItem-label" title={primaryText}>
-                                                                {primaryText}
-                                                            </span>
+                                                            {renderPrimaryLabel(display.primaryText, item.url)}
+                                                            {item.durationText && (
+                                                                <span className="sbHiddenDuration">
+                                                                    {item.durationText}
+                                                                </span>
+                                                            )}
                                                         </div>
-                                                        <div className="sbHiddenItem-reason" title={reasonTitle}>
-                                                            {reasonTitle}
+                                                        {renderOriginMetadataRow(item)}
+                                                        <div
+                                                            className="sbHiddenItem-reason"
+                                                            title={display.reasonTitle}
+                                                        >
+                                                            {display.reasonTitle}
                                                         </div>
-                                                        {(ruleChip || reasonDetail) && (
+                                                        {(display.ruleChip || display.reasonDetail) && (
                                                             <div className="sbHiddenItem-meta">
-                                                                {ruleChip && (
-                                                                    <span className="sbHiddenItem-rule" title={ruleChip}>
-                                                                        {ruleChip}
+                                                                {display.ruleChip && (
+                                                                    <span
+                                                                        className="sbHiddenItem-rule"
+                                                                        title={display.ruleChip}
+                                                                    >
+                                                                        {display.ruleChip}
                                                                     </span>
                                                                 )}
-                                                                {reasonDetail && (
+                                                                {display.reasonDetail && (
                                                                     <span
                                                                         className="sbHiddenItem-detail"
-                                                                        title={reasonDetail}
+                                                                        title={display.reasonDetail}
                                                                     >
-                                                                        {reasonDetail}
+                                                                        {display.reasonDetail}
                                                                     </span>
                                                                 )}
                                                             </div>

@@ -34,27 +34,44 @@ void Config.ready
     .then(() => checkSponsorRegexConfigUpdate())
     .catch((error) => console.warn("[BSB] OTA config check failed", error));
 
-if (chrome.runtime.getManifest().manifest_version === 3) {
+async function ensureMainWorldDocumentScript(): Promise<void> {
+    if (chrome.runtime.getManifest().manifest_version !== 3) return;
     // Dynamic MAIN-world injection supports Chromium 102+, unlike the static manifest entry (111+).
-    void (async () => {
-        const script: chrome.scripting.RegisteredContentScript = {
-            id: "bsb-document-main",
-            js: ["js/document.js"],
-            matches: ["https://*.bilibili.com/*"],
-            excludeMatches: ["https://live.bilibili.com/*"],
-            allFrames: true,
-            runAt: "document_start",
-            world: "MAIN",
-            persistAcrossSessions: true,
-        };
-        const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [script.id] });
-        if (existing.length) {
-            await chrome.scripting.updateContentScripts([script]);
-        } else {
-            await chrome.scripting.registerContentScripts([script]);
-        }
-    })().catch((error) => console.error("[BSB] Failed to register page script", error));
+    const script: chrome.scripting.RegisteredContentScript = {
+        id: "bsb-document-main",
+        js: ["js/document.js"],
+        matches: ["https://*.bilibili.com/*"],
+        excludeMatches: ["https://live.bilibili.com/*"],
+        allFrames: true,
+        runAt: "document_start",
+        world: "MAIN",
+        persistAcrossSessions: true,
+    };
+    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [script.id] });
+    if (existing.length) {
+        await chrome.scripting.updateContentScripts([script]);
+    } else {
+        await chrome.scripting.registerContentScripts([script]);
+    }
 }
+
+async function injectMainWorldIntoOpenTabs(): Promise<void> {
+    if (chrome.runtime.getManifest().manifest_version !== 3 || !chrome.scripting?.executeScript) return;
+    const tabs = await chromeP.tabs.query({ url: ["https://*.bilibili.com/*"] }).catch(() => []);
+    for (const tab of tabs) {
+        if (tab.id === undefined || !tab.url) continue;
+        if (tab.url.startsWith("https://live.bilibili.com/")) continue;
+        await chrome.scripting
+            .executeScript({
+                target: { tabId: tab.id, allFrames: true },
+                files: ["js/document.js"],
+                world: "MAIN",
+            })
+            .catch(() => undefined);
+    }
+}
+
+void ensureMainWorldDocumentScript().catch((error) => console.error("[BSB] Failed to register page script", error));
 
 chrome.runtime.onMessage.addListener(function (request, sender, callback) {
     switch (request.message) {
@@ -139,6 +156,10 @@ chrome.runtime.onConnect.addListener((port) => {
 
 //add help page on install
 chrome.runtime.onInstalled.addListener(function () {
+    void ensureMainWorldDocumentScript()
+        .then(() => injectMainWorldIntoOpenTabs())
+        .catch((error) => console.error("[BSB] Failed to initialize page script on install", error));
+
     // This let's the config sync to run fully before checking.
     // This is required on Firefox
     setTimeout(async () => {

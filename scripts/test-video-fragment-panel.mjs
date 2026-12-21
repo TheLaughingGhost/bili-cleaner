@@ -8,13 +8,18 @@ import {
     shouldShowVideoFragmentPanel,
     sortCommunitySegments,
 } from "../src/content/videoFragmentPanelCore.ts";
+import { isPageMountReady, readPageMountState } from "../src/document/pageMount.ts";
+import { resolveSettledPageReadyReason } from "../src/content/pageReadinessCore.ts";
+import { stripBilibiliLocalePrefix } from "../src/content/cleanerCore.ts";
 
 class FakeElement {
-    constructor(tagName, { id = "", classes = [], attrs = {} } = {}) {
+    constructor(tagName, { id = "", classes = [], attrs = {}, hidden = false, style = {} } = {}) {
         this.tagName = tagName;
         this.id = id;
         this._classes = new Set(classes);
         this._attrs = new Map(Object.entries(attrs));
+        this.hidden = hidden;
+        this.style = { display: "", visibility: "", ...style };
         this.children = [];
         this.parentElement = null;
         this.parentNode = null;
@@ -55,7 +60,7 @@ class FakeElement {
     }
 }
 
-function createMockDoc({ screen = "normal", withRcmdTab = true, useDanmakuFallback = false } = {}) {
+function createMockDoc({ screen = "normal", withRcmdTab = true, useDanmakuFallback = false, withHiddenDuplicate = false } = {}) {
     const player = new FakeElement("div", {
         classes: ["bpx-player-container"],
         attrs: screen ? { "data-screen": screen } : {},
@@ -65,26 +70,39 @@ function createMockDoc({ screen = "normal", withRcmdTab = true, useDanmakuFallba
         const parent = new FakeElement("div", { classes: ["custom-sidebar"] });
         const danmaku = parent.append(new FakeElement("div", { id: "danmukuBox" }));
         const map = new Map([
-            [".bpx-player-container", player],
-            ["#danmukuBox", danmaku],
+            [".bpx-player-container", [player]],
+            ["#danmukuBox", [danmaku]],
         ]);
         return {
-            doc: { querySelector: (sel) => map.get(sel) ?? null },
+            doc: {
+                querySelector: (sel) => map.get(sel)?.[0] ?? null,
+                querySelectorAll: (sel) => map.get(sel) ?? [],
+            },
             parent,
             danmaku,
         };
     }
 
+    const hiddenInner = withHiddenDuplicate
+        ? new FakeElement("div", {
+              classes: ["right-container-inner"],
+              style: { display: "none" },
+          })
+        : null;
     const inner = new FakeElement("div", { classes: ["right-container-inner", "scroll-sticky"] });
     const upPanel = inner.append(new FakeElement("div", { classes: ["up-panel-container"] }));
     const aboveModules = inner.append(new FakeElement("div", { classes: ["video-pod-above-modules"] }));
     const rcmdTab = withRcmdTab ? inner.append(new FakeElement("div", { classes: ["rcmd-tab"] })) : null;
     const map = new Map([
-        [".bpx-player-container", player],
-        [".right-container-inner", inner],
+        [".bpx-player-container", [player]],
+        [".right-container-inner", hiddenInner ? [hiddenInner, inner] : [inner]],
     ]);
     return {
-        doc: { querySelector: (sel) => map.get(sel) ?? null },
+        doc: {
+            querySelector: (sel) => map.get(sel)?.[0] ?? null,
+            querySelectorAll: (sel) => map.get(sel) ?? [],
+        },
+        hiddenInner,
         inner,
         upPanel,
         aboveModules,
@@ -100,6 +118,20 @@ test("resolveSidebarMountTarget mounts at top of right sidebar in normal mode", 
         const target = resolveSidebarMountTarget(doc);
         assert.ok(target);
         assert.equal(target.mode, "normal");
+        assert.equal(target.container, inner);
+        assert.equal(target.referenceNode, upPanel);
+    } finally {
+        globalThis.HTMLElement = prevHtmlElement;
+    }
+});
+
+test("resolveSidebarMountTarget skips hidden duplicate sidebar containers", () => {
+    const prevHtmlElement = globalThis.HTMLElement;
+    globalThis.HTMLElement = FakeElement;
+    try {
+        const { doc, inner, upPanel } = createMockDoc({ screen: "normal", withHiddenDuplicate: true });
+        const target = resolveSidebarMountTarget(doc);
+        assert.ok(target);
         assert.equal(target.container, inner);
         assert.equal(target.referenceNode, upPanel);
     } finally {
@@ -141,6 +173,109 @@ test("resolveSidebarMountTarget falls back to #danmukuBox parent when standard s
     } finally {
         globalThis.HTMLElement = prevHtmlElement;
     }
+});
+
+test("readPageMountState and isPageMountReady detect #app, [data-v-app], and hydrated Bilibili player", () => {
+    const prevDoc = globalThis.document;
+    const prevWin = globalThis.window;
+    try {
+        // Case 1: #app has no __vue__/__vue_app__, but child [data-v-app] has __vue_app__ (live Bilibili header pattern)
+        const appNoVue = new FakeElement("div", { id: "app", classes: ["app-v1"] });
+        const headerVue3 = new FakeElement("div", { id: "biliMainHeader", attrs: { "data-v-app": "" } });
+        headerVue3.__vue_app__ = { version: "3" };
+        globalThis.document = {
+            querySelector: (sel) => (sel === "#app" ? appNoVue : null),
+            querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3] : []),
+        };
+        globalThis.window = {};
+        const stateVue3Child = readPageMountState();
+        assert.equal(stateVue3Child.vue3, true);
+        assert.equal(isPageMountReady(stateVue3Child), true);
+
+        // Case 2: #app has neither Vue marker, but window.player.getManifest and .bpx-player-container are live
+        const playerNode = new FakeElement("div", { classes: ["bpx-player-container"] });
+        globalThis.document = {
+            querySelector: (sel) => {
+                if (sel === "#app") return appNoVue;
+                if (sel === ".bpx-player-container") return playerNode;
+                return null;
+            },
+            querySelectorAll: () => [],
+        };
+        globalThis.window = { player: { getManifest: () => ({ bvid: "BV1demo000001" }) } };
+        const statePlayer = readPageMountState();
+        assert.equal(statePlayer.playerMounted, true);
+        assert.equal(isPageMountReady(statePlayer), true);
+
+        // Case 3: Next.js SSR page before hydration stays unready even if player exists
+        const nextRoot = new FakeElement("div", { id: "__next" });
+        globalThis.document = {
+            querySelector: (sel) => {
+                if (sel === "#__next") return nextRoot;
+                if (sel === ".bpx-player-container") return playerNode;
+                return null;
+            },
+            querySelectorAll: () => [],
+        };
+        const stateNextDehydrated = readPageMountState();
+        assert.equal(stateNextDehydrated.next, true);
+        assert.equal(stateNextDehydrated.reactHydrated, false);
+        assert.equal(isPageMountReady(stateNextDehydrated), false);
+    } finally {
+        globalThis.document = prevDoc;
+        globalThis.window = prevWin;
+    }
+});
+
+test("resolveSettledPageReadyReason resolves safely when MAIN-world signal is absent", () => {
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 400,
+            completeElapsedMs: 400,
+            readyState: "complete",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+        }),
+        null
+    );
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 2000,
+            completeElapsedMs: 1250,
+            readyState: "complete",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+        }),
+        "settled-dom fallback: document complete"
+    );
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 3600,
+            completeElapsedMs: null,
+            readyState: "interactive",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+        }),
+        "settled-dom fallback: rendered app surface"
+    );
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 3600,
+            completeElapsedMs: null,
+            readyState: "loading",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+        }),
+        null
+    );
+});
+
+test("stripBilibiliLocalePrefix normalizes localized watch and list paths", () => {
+    assert.equal(stripBilibiliLocalePrefix("/zh-Hans/video/BV1Demo123456/"), "/video/BV1Demo123456/");
+    assert.equal(stripBilibiliLocalePrefix("/zh-Hant/video/BV1Demo123456/"), "/video/BV1Demo123456/");
+    assert.equal(stripBilibiliLocalePrefix("/en/list/watchlater"), "/list/watchlater");
+    assert.equal(stripBilibiliLocalePrefix("/video/BV1Demo123456/"), "/video/BV1Demo123456/");
+    assert.equal(stripBilibiliLocalePrefix("/english/video/BV1Demo123456/"), "/english/video/BV1Demo123456/");
 });
 
 test("detectPageThemeFromColor classifies opaque dark and light colors and ignores transparent", () => {

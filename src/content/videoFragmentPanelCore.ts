@@ -59,9 +59,41 @@ function findDirectChildBySelector(container: HTMLElement, selector: string): HT
     return null;
 }
 
-function queryFirstHtmlElement(doc: Document, selector: string): HTMLElement | null {
-    const el = doc.querySelector(selector);
-    return el && typeof HTMLElement !== "undefined" && el instanceof HTMLElement ? el : null;
+function isCandidateVisible(doc: Document, el: HTMLElement): boolean {
+    if (el.hidden) return false;
+    if (el.style.display === "none" || el.style.visibility === "hidden") return false;
+    const view = doc.defaultView;
+    if (view && typeof view.getComputedStyle === "function") {
+        try {
+            const style = view.getComputedStyle(el);
+            if (style.display === "none" || style.visibility === "hidden") {
+                return false;
+            }
+        } catch {
+            // Ignore computed style failures in synthetic DOMs
+        }
+    }
+    return true;
+}
+
+function queryVisibleHtmlElement(doc: Document, selector: string): HTMLElement | null {
+    const matches: ArrayLike<Element> =
+        typeof doc.querySelectorAll === "function"
+            ? doc.querySelectorAll(selector)
+            : (() => {
+                  const single = doc.querySelector(selector);
+                  return single ? [single] : [];
+              })();
+    let fallback: HTMLElement | null = null;
+    for (let i = 0; i < matches.length; i++) {
+        const el = matches[i];
+        if (typeof HTMLElement === "undefined" || !(el instanceof HTMLElement)) continue;
+        if (!fallback) fallback = el;
+        if (isCandidateVisible(doc, el)) {
+            return el;
+        }
+    }
+    return fallback;
 }
 
 export function resolveSidebarMountTarget(doc: Document): SidebarMountTarget | null {
@@ -70,7 +102,7 @@ export function resolveSidebarMountTarget(doc: Document): SidebarMountTarget | n
 
     let container: HTMLElement | null = null;
     for (const selector of SIDEBAR_CONTAINER_SELECTORS) {
-        const match = queryFirstHtmlElement(doc, selector);
+        const match = queryVisibleHtmlElement(doc, selector);
         if (match) {
             container = match;
             break;
@@ -78,7 +110,7 @@ export function resolveSidebarMountTarget(doc: Document): SidebarMountTarget | n
     }
 
     if (!container) {
-        const danmakuBox = queryFirstHtmlElement(doc, "#danmukuBox");
+        const danmakuBox = queryVisibleHtmlElement(doc, "#danmukuBox");
         if (danmakuBox?.parentElement && danmakuBox.parentElement instanceof HTMLElement) {
             return {
                 container: danmakuBox.parentElement,

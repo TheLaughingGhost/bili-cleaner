@@ -220,6 +220,14 @@ export class VideoFragmentPanel {
                 this.scheduleEnsureMounted();
                 this.renderPanel();
             }),
+            app.bus.on(CONTENT_EVENTS.PLAYER_UI_READY, () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED, () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
             subscribeSystemTheme((prefersDark) => {
                 this.systemPrefersDark = prefersDark;
                 this.renderPanel();
@@ -237,8 +245,9 @@ export class VideoFragmentPanel {
             this.mutationObserver = new MutationObserver(() => {
                 this.scheduleEnsureMounted();
             });
-            if (document.body) {
-                this.mutationObserver.observe(document.body, {
+            const observeRoot = document.documentElement ?? document.body;
+            if (observeRoot) {
+                this.mutationObserver.observe(observeRoot, {
                     childList: true,
                     subtree: true,
                     attributes: true,
@@ -256,6 +265,24 @@ export class VideoFragmentPanel {
                     attributes: true,
                     attributeFilter: ["href"],
                 });
+            }
+
+            const onPageLoad = () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            };
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", onPageLoad, { once: true });
+                this.unsubscribers.push(() => document.removeEventListener("DOMContentLoaded", onPageLoad));
+            }
+            if (document.readyState !== "complete") {
+                window.addEventListener("load", onPageLoad, { once: true });
+                this.unsubscribers.push(() => window.removeEventListener("load", onPageLoad));
+            }
+
+            const currentVideoId = getVideoID();
+            if (currentVideoId && this.loadedFragmentsVideoId !== currentVideoId) {
+                void this.loadBuiltinFragments(currentVideoId);
             }
 
             this.ensureMounted();
@@ -302,6 +329,7 @@ export class VideoFragmentPanel {
         const target = resolveSidebarMountTarget(document);
         if (!target) return;
 
+        let createdHost = false;
         if (!this.hostElement) {
             const host = document.createElement("div");
             host.id = VIDEO_FRAGMENT_PANEL_ID;
@@ -311,9 +339,10 @@ export class VideoFragmentPanel {
             shadowRoot.appendChild(mountNode);
             this.hostElement = host;
             this.root = createRoot(mountNode);
-            this.renderPanel();
+            createdHost = true;
         }
 
+        const wasHidden = this.hostElement.style.display === "none";
         this.hostElement.style.display = "block";
         this.hostElement.setAttribute("data-bc-layout-mode", target.mode);
 
@@ -335,6 +364,8 @@ export class VideoFragmentPanel {
                 mode: target.mode,
                 container: target.container,
             });
+            this.renderPanel();
+        } else if (createdHost || wasHidden) {
             this.renderPanel();
         }
     }

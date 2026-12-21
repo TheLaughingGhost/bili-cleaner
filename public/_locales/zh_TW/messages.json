@@ -2628,5 +2628,14 @@
     },
     "bcPopupModuleOff": {
         "message": "已停用"
+    },
+    "bcHiddenOriginUp": {
+        "message": "UP主"
+    },
+    "bcHiddenOriginOpenLink": {
+        "message": "在 Bilibili 開啟"
+    },
+    "bcHiddenOriginItemsCount": {
+        "message": "$1 項"
     }
 }

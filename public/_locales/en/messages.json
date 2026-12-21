@@ -2554,7 +2554,7 @@
         "message": "Not in Allowlist"
     },
     "bcHiddenDetailDuration": {
-        "message": "Duration $ACTUAL$ < $MIN$ min",
+        "message": "Duration $ACTUAL$ (min $MIN$)",
         "placeholders": {
             "actual": {
                 "content": "$1"
@@ -2628,5 +2628,14 @@
     },
     "bcPopupModuleOff": {
         "message": "Off"
+    },
+    "bcHiddenOriginUp": {
+        "message": "UP"
+    },
+    "bcHiddenOriginOpenLink": {
+        "message": "Open on Bilibili"
+    },
+    "bcHiddenOriginItemsCount": {
+        "message": "$1 items"
     }
 }

@@ -2,12 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     assertNever,
+    buildBilibiliSpaceUrl,
     compileAllCleanerPatterns,
     evaluateStatusCard,
     evaluateVideoCard,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
     findMatchingPattern,
+    formatBilibiliOriginHostPath,
     formatDurationLabel,
     formatVideoSegmentTimeRange,
     getHiddenItemCleanerGroup,
@@ -15,8 +17,12 @@ import {
     HIDDEN_CLEANER_GROUPS,
     isHiddenItemKind,
     isHiddenItemReason,
+    isUiIconReason,
     isUploaderInChargingList,
     isVideoSegmentAction,
+    normalizeBilibiliImageUrl,
+    normalizeBilibiliOriginUrl,
+    normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
     normalizeChargingUpList,
     normalizeHiddenPageItems,
@@ -960,6 +966,121 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         grouped.video.map((item) => item.id),
         ["v1", "v2"]
     );
+});
+
+test("normalizeBilibiliVideoUrl, normalizeBilibiliOriginUrl, and normalizeBilibiliImageUrl enforce strict Bilibili allowlists", () => {
+    assert.equal(
+        normalizeBilibiliVideoUrl("//www.bilibili.com/video/BV1Demo123456/?spm_id_from=333.1007&vd_source=abc"),
+        "https://www.bilibili.com/video/BV1Demo123456/"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("https://www.bilibili.com/zh-Hans/video/BV1Demo123456/?p=3&from=search"),
+        "https://www.bilibili.com/video/BV1Demo123456/?p=3"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("/video/av123456/?p=1&spm_id_from=1"),
+        "https://www.bilibili.com/video/av123456/"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("https://www.bilibili.com/list/watchlater?bvid=BV1Demo123456&p=2"),
+        "https://www.bilibili.com/video/BV1Demo123456/?p=2"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("https://www.bilibili.com/bangumi/play/ep12345?from=main"),
+        "https://www.bilibili.com/bangumi/play/ep12345"
+    );
+    assert.equal(normalizeBilibiliVideoUrl("javascript:alert(1)"), undefined);
+    assert.equal(normalizeBilibiliVideoUrl("https://evil.example.com/video/BV1Demo123456/"), undefined);
+
+    assert.equal(
+        normalizeBilibiliOriginUrl("//app.bilibili.com/?spm_id_from=333.1007"),
+        "https://app.bilibili.com/"
+    );
+    assert.equal(
+        normalizeBilibiliOriginUrl("//show.bilibili.com/platform/home.html?msource=pc_web&city=1"),
+        "https://show.bilibili.com/platform/home.html?city=1"
+    );
+    assert.equal(normalizeBilibiliOriginUrl("https://evil.example.com/app"), undefined);
+    assert.equal(normalizeBilibiliOriginUrl("javascript:void(0)"), undefined);
+
+    assert.equal(
+        normalizeBilibiliImageUrl("//i0.hdslb.com/bfs/activity-plat/static/demo.png"),
+        "https://i0.hdslb.com/bfs/activity-plat/static/demo.png"
+    );
+    assert.equal(normalizeBilibiliImageUrl("data:image/svg+xml,<svg/>"), undefined);
+    assert.equal(normalizeBilibiliImageUrl("https://cdn.example.com/icon.png"), undefined);
+
+    assert.equal(buildBilibiliSpaceUrl("123456"), "https://space.bilibili.com/123456");
+    assert.equal(buildBilibiliSpaceUrl("not-a-uid"), undefined);
+    assert.equal(formatBilibiliOriginHostPath("https://game.bilibili.com/platform/"), "game.bilibili.com/platform");
+    assert.equal(formatBilibiliOriginHostPath("https://app.bilibili.com/"), "app.bilibili.com");
+
+    assert.equal(isUiIconReason("ui-nav-app"), true);
+    assert.equal(isUiIconReason("ui-video-copyright"), true);
+    assert.equal(isUiIconReason("ui-search-trending"), true);
+    assert.equal(isUiIconReason("ui-feed-ad"), false);
+    assert.equal(isUiIconReason("content-title"), false);
+});
+
+test("normalizeHiddenPageItems preserves rich video & UI icon origin fields while stripping unsafe URLs", () => {
+    const items = normalizeHiddenPageItems([
+        {
+            id: "vid-1",
+            kind: "video",
+            reason: "content-title",
+            label: "Demo Filtered Video",
+            url: "//www.bilibili.com/video/BV1Demo123456/?spm_id_from=333",
+            creatorName: "DemoCreator",
+            creatorId: "889900",
+            durationText: "8:20",
+            viewsText: "12.5K",
+            publishText: "3-15",
+            ruleSource: "custom",
+            matchField: "title",
+            rulePattern: "Demo",
+        },
+        {
+            id: "vid-unsafe",
+            kind: "video",
+            reason: "content-uploader",
+            label: "Unsafe Link Video",
+            url: "https://app.bilibili.com/",
+        },
+        {
+            id: "ui-icon-1",
+            kind: "ui",
+            reason: "ui-nav-location",
+            label: "Spring Event",
+            url: "//www.bilibili.com/blackboard/activity-demo.html?spm_id_from=1",
+            originIconUrl: "//i0.hdslb.com/bfs/activity-plat/static/promo.png",
+        },
+        {
+            id: "ui-trend-1",
+            kind: "ui",
+            reason: "ui-search-trending",
+            label: "Trending Search",
+            detail: "Topic A \u00b7 Topic B",
+            originCount: 10,
+            originIconUrl: "https://evil.example.com/bad.png",
+        },
+    ]);
+
+    assert.equal(items.length, 4);
+    assert.equal(items[0].url, "https://www.bilibili.com/video/BV1Demo123456/");
+    assert.equal(items[0].creatorName, "DemoCreator");
+    assert.equal(items[0].creatorId, "889900");
+    assert.equal(items[0].durationText, "8:20");
+    assert.equal(items[0].viewsText, "12.5K");
+    assert.equal(items[0].publishText, "3-15");
+
+    // Non-video Bilibili URLs must not attach to video items
+    assert.equal(items[1].url, undefined);
+
+    assert.equal(items[2].url, "https://www.bilibili.com/blackboard/activity-demo.html");
+    assert.equal(items[2].originIconUrl, "https://i0.hdslb.com/bfs/activity-plat/static/promo.png");
+
+    assert.equal(items[3].originCount, 10);
+    assert.equal(items[3].originIconUrl, undefined);
 });
 
 

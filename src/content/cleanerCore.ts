@@ -605,6 +605,7 @@ export interface HiddenPageItem {
     kind: HiddenItemKind;
     reason: HiddenItemReason;
     label: string;
+    url?: string;
     detail?: string;
     ruleSource?: HiddenRuleSource;
     matchField?: HiddenMatchField;
@@ -615,6 +616,10 @@ export interface HiddenPageItem {
     isRepostOrigin?: boolean;
     durationText?: string;
     minDurationText?: string;
+    viewsText?: string;
+    publishText?: string;
+    originIconUrl?: string;
+    originCount?: number;
     sponsorCategory?: string;
     sponsorMatches?: string;
     segmentCategory?: string;
@@ -772,6 +777,215 @@ export function formatVideoSegmentTimeRange(
     return `${formatSegmentClockSeconds(start)} \u2013 ${formatSegmentClockSeconds(segment[1])}`;
 }
 
+const ALLOWED_BILIBILI_VIDEO_HOSTS = new Set<string>([
+    "www.bilibili.com",
+    "bilibili.com",
+    "m.bilibili.com",
+    "space.bilibili.com",
+    "search.bilibili.com",
+    "t.bilibili.com",
+]);
+
+function readPositivePageParam(params: URLSearchParams): string {
+    const rawPage = params.get("p")?.trim() ?? "";
+    if (!/^[1-9]\d{0,4}$/.test(rawPage) || rawPage === "1") return "";
+    return `?p=${rawPage}`;
+}
+
+const BILIBILI_LOCALE_PREFIX_RE = /^\/(?:zh-(?:hans|hant)|en)(?=\/)/i;
+
+export function stripBilibiliLocalePrefix(pathname: string): string {
+    return pathname.replace(BILIBILI_LOCALE_PREFIX_RE, "");
+}
+
+/**
+ * Strictly normalize a Bilibili video link (BV/av, list bvid, bangumi, or cheese)
+ * into a clean, canonical HTTPS URL with tracking parameters stripped.
+ * Returns undefined for any non-Bilibili, non-video, or unsafe URL.
+ */
+export function normalizeBilibiliVideoUrl(rawHref: string | null | undefined): string | undefined {
+    if (!rawHref || typeof rawHref !== "string") return undefined;
+    const trimmed = rawHref.trim();
+    if (!trimmed) return undefined;
+
+    let parsed: URL;
+    try {
+        if (trimmed.startsWith("//")) {
+            parsed = new URL(`https:${trimmed}`);
+        } else if (trimmed.startsWith("/")) {
+            parsed = new URL(trimmed, "https://www.bilibili.com");
+        } else {
+            parsed = new URL(trimmed);
+        }
+    } catch {
+        return undefined;
+    }
+
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+        return undefined;
+    }
+    if (!ALLOWED_BILIBILI_VIDEO_HOSTS.has(parsed.hostname.toLowerCase())) {
+        return undefined;
+    }
+
+    const videoMatch = parsed.pathname.match(/\/video\/(BV[0-9A-Za-z]{10,12}|av\d+)(?:\/|$)/i);
+    if (videoMatch) {
+        const rawId = videoMatch[1];
+        const canonicalId = rawId.toLowerCase().startsWith("av") ? rawId.toLowerCase() : `BV${rawId.slice(2)}`;
+        const pageSuffix = readPositivePageParam(parsed.searchParams);
+        return `https://www.bilibili.com/video/${canonicalId}/${pageSuffix}`;
+    }
+
+    const queryBvid = parsed.searchParams.get("bvid")?.trim() ?? "";
+    if (/^BV[0-9A-Za-z]{10,12}$/i.test(queryBvid)) {
+        const canonicalId = `BV${queryBvid.slice(2)}`;
+        const pageSuffix = readPositivePageParam(parsed.searchParams);
+        return `https://www.bilibili.com/video/${canonicalId}/${pageSuffix}`;
+    }
+
+    const bangumiMatch = parsed.pathname.match(/\/(bangumi|cheese)\/play\/((?:ep|ss)\d+)(?:\/|$)/i);
+    if (bangumiMatch) {
+        return `https://www.bilibili.com/${bangumiMatch[1].toLowerCase()}/play/${bangumiMatch[2].toLowerCase()}`;
+    }
+
+    return undefined;
+}
+
+const TRACKING_QUERY_PARAMS = new Set<string>([
+    "spm_id_from",
+    "from_source",
+    "msource",
+    "vd_source",
+    "buvid",
+    "trackid",
+    "from",
+    "seid",
+    "search_source",
+    "broadcast_type",
+    "is_room_feed",
+    "csource",
+    "bsource",
+]);
+
+function isAllowedHostSuffix(hostname: string, domain: string): boolean {
+    const lower = hostname.toLowerCase();
+    return lower === domain || lower.endsWith(`.${domain}`);
+}
+
+function parseRawHttpUrl(rawHref: string | null | undefined, baseOrigin: string): URL | null {
+    if (!rawHref || typeof rawHref !== "string") return null;
+    const trimmed = rawHref.trim();
+    if (!trimmed) return null;
+    try {
+        if (trimmed.startsWith("//")) {
+            return new URL(`https:${trimmed}`);
+        }
+        if (trimmed.startsWith("/")) {
+            return new URL(trimmed, baseOrigin);
+        }
+        return new URL(trimmed);
+    } catch {
+        return null;
+    }
+}
+
+/**
+ * Strictly normalize any safe Bilibili destination URL (e.g. nav icon links like
+ * app.bilibili.com, game.bilibili.com, show.bilibili.com, event entries) into HTTPS
+ * with tracking parameters removed.
+ */
+export function normalizeBilibiliOriginUrl(rawHref: string | null | undefined): string | undefined {
+    const parsed = parseRawHttpUrl(rawHref, "https://www.bilibili.com");
+    if (!parsed) return undefined;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return undefined;
+    if (parsed.username || parsed.password) return undefined;
+    if (!isAllowedHostSuffix(parsed.hostname, "bilibili.com")) return undefined;
+
+    parsed.protocol = "https:";
+    const keptParams = new URLSearchParams();
+    parsed.searchParams.forEach((value, key) => {
+        const lowerKey = key.toLowerCase();
+        if (TRACKING_QUERY_PARAMS.has(lowerKey) || lowerKey.startsWith("utm_")) return;
+        keptParams.append(key, value);
+    });
+    const query = keptParams.toString();
+    const cleaned = `https://${parsed.hostname.toLowerCase()}${parsed.pathname}${query ? `?${query}` : ""}`;
+    return cleaned.length <= 320 ? cleaned : undefined;
+}
+
+/**
+ * Strictly normalize a Bilibili CDN image URL (hdslb.com / bilibili.com) for
+ * displaying original UI icon graphics inside the popup overview.
+ */
+export function normalizeBilibiliImageUrl(rawSrc: string | null | undefined): string | undefined {
+    const parsed = parseRawHttpUrl(rawSrc, "https://i0.hdslb.com");
+    if (!parsed) return undefined;
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return undefined;
+    if (parsed.username || parsed.password) return undefined;
+    if (
+        !isAllowedHostSuffix(parsed.hostname, "hdslb.com") &&
+        !isAllowedHostSuffix(parsed.hostname, "bilibili.com")
+    ) {
+        return undefined;
+    }
+    parsed.protocol = "https:";
+    const normalized = parsed.toString();
+    return normalized.length <= 360 ? normalized : undefined;
+}
+
+export function buildBilibiliSpaceUrl(creatorId: string | null | undefined): string | undefined {
+    const trimmed = creatorId?.trim() ?? "";
+    if (!/^[1-9]\d{0,15}$/.test(trimmed)) return undefined;
+    return `https://space.bilibili.com/${trimmed}`;
+}
+
+export function formatBilibiliOriginHostPath(url: string | null | undefined): string {
+    const parsed = parseRawHttpUrl(url, "https://www.bilibili.com");
+    if (!parsed) return "";
+    const host = parsed.hostname.toLowerCase();
+    const trimmedPath = parsed.pathname.replace(/\/+$/, "");
+    if (!trimmedPath || trimmedPath === "/") return host;
+    const compact = `${host}${trimmedPath}`;
+    return truncateHiddenLabel(compact, 42);
+}
+
+export function isUiIconReason(reason: HiddenItemReason): boolean {
+    switch (reason) {
+        case "ui-nav-app":
+        case "ui-nav-match":
+        case "ui-nav-show":
+        case "ui-nav-game":
+        case "ui-nav-location":
+        case "ui-search-placeholder":
+        case "ui-search-trending":
+        case "ui-video-resource-list":
+        case "ui-video-copyright":
+        case "ui-video-vip-entry":
+        case "ui-video-note":
+        case "ui-video-port-button":
+        case "ui-dynamic-trending":
+            return true;
+        case "ui-feed-ad":
+        case "ui-feed-cheese":
+        case "ui-feed-ad-creative":
+        case "ui-video-ad-small":
+        case "ui-video-game-small":
+        case "content-charging":
+        case "content-charging-selector":
+        case "content-duration":
+        case "content-title":
+        case "content-uploader":
+        case "content-status":
+        case "content-comment":
+        case "sponsor-dynamic":
+        case "sponsor-comment":
+        case "video-segment":
+            return false;
+        default:
+            return assertNever(reason);
+    }
+}
+
 export function truncateHiddenLabel(text: string | null | undefined, maxLen = 72): string {
     if (!text) return "";
     const compact = text.replace(/\s+/g, " ").trim();
@@ -809,6 +1023,13 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
                 : "";
         const item: HiddenPageItem = { id, kind, reason, label };
 
+        const rawUrl = "url" in entry && typeof entry.url === "string" ? entry.url : undefined;
+        const safeUrl =
+            kind === "ui"
+                ? normalizeBilibiliVideoUrl(rawUrl) ?? normalizeBilibiliOriginUrl(rawUrl)
+                : normalizeBilibiliVideoUrl(rawUrl);
+        if (safeUrl) item.url = safeUrl;
+
         const detail = readOptionalTrimmedString(entry, "detail", 80);
         if (detail) item.detail = detail;
 
@@ -838,6 +1059,24 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
 
         const minDurationText = readOptionalTrimmedString(entry, "minDurationText", 16);
         if (minDurationText) item.minDurationText = minDurationText;
+
+        const viewsText = readOptionalTrimmedString(entry, "viewsText", 24);
+        if (viewsText) item.viewsText = viewsText;
+
+        const publishText = readOptionalTrimmedString(entry, "publishText", 32);
+        if (publishText) item.publishText = publishText;
+
+        const rawIconUrl =
+            "originIconUrl" in entry && typeof entry.originIconUrl === "string" ? entry.originIconUrl : undefined;
+        const safeIconUrl = normalizeBilibiliImageUrl(rawIconUrl);
+        if (safeIconUrl) item.originIconUrl = safeIconUrl;
+
+        if ("originCount" in entry && typeof entry.originCount === "number" && Number.isFinite(entry.originCount)) {
+            const count = Math.floor(entry.originCount);
+            if (count > 0 && count <= 999) {
+                item.originCount = count;
+            }
+        }
 
         const sponsorCategory = readOptionalTrimmedString(entry, "sponsorCategory", 60);
         if (sponsorCategory) item.sponsorCategory = sponsorCategory;

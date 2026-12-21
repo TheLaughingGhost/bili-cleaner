@@ -11,7 +11,11 @@ import {
     findMatchingPatternWithSource,
     HiddenItemReason,
     HiddenPageItem,
+    normalizeBilibiliImageUrl,
+    normalizeBilibiliOriginUrl,
+    normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
+    parseDurationSeconds,
     shouldHideChargingForUploader,
     truncateHiddenLabel,
 } from "./cleanerCore";
@@ -26,9 +30,16 @@ const CARD_GRID_CONTAINER_SELECTOR =
     ".video-list, .video-list__content, .video-list-box, .items, .container, .bili-grid, .feed-list, .video-body, .section-wrap__content, .lists-content, main, section";
 const KNOWN_CARD_WRAPPER_SELECTOR = ".items__item, .video-list__item, .feed-card, .bili-feed-card";
 
-const DIRECT_DURATION_SELECTOR = "span.duration, .bili-video-card__stats__duration, span.length, .duration";
+const DIRECT_DURATION_SELECTOR = "span.duration, .bili-video-card__stats__duration, span.length, .duration, .duration-time";
 const COVER_STAT_SELECTOR = ".bili-cover-card__stat";
-const TITLE_SELECTOR = ".bili-video-card__title, .bili-video-card__info--tit, p.title, a.title, .title";
+const VIDEO_LINK_SELECTOR =
+    'a[href*="/video/"], a[href*="/bangumi/play/"], a[href*="/cheese/play/"], a[href*="bvid="]';
+const VIEW_STAT_SELECTOR =
+    ".bili-video-card__stats--item, .bili-cover-card__stat, .bili-dyn-card-video__stat__item, .video-page-card-small .playinfo, .playinfo";
+const PUBLISH_DATE_SELECTOR =
+    ".bili-video-card__info--date, .bili-video-card__subtitle, .bili-dyn-time, span.time, .pubdate";
+const TITLE_SELECTOR =
+    ".bili-video-card__title, .bili-video-card__info--tit, .bili-dyn-card-video__title, p.title, a.title, .title";
 const TAG_SELECTOR = ".bili-cover-card__tag, .bili-video-card__info--icon-text, .charge-tag";
 const CHARGING_CARD_SELECTOR =
     '.charge-tag, .sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="charge-tag"], .upower-tag, .charging-tag';
@@ -37,6 +48,8 @@ const CHARGING_FILTER_ICON_SELECTOR =
 // ASCII-escaped Unicode matchers for Bilibili charge-only ("powered-only") labels (keeps source code 0-CJK).
 const CHARGING_CARD_TEXT_RE = /\u5145\u7535\u4e13\u5c5e|\u5145\u96fb\u5c08\u5c6c|\u5145\u7535\u62a2\u5148|\u5145\u96fb\u6436\u5148/i;
 const CHARGING_FILTER_TEXT_RE = /\u5145\u7535|\u5145\u96fb|upower|charging/i;
+// Compact numeric view counts such as "12.5w" (10k unit), "856", "3.2K"
+const VIEW_COUNT_TEXT_RE = /^\d[\d.,]*\s*(?:[\u4e07\u842c\u4ebf\u5104kKmM]\+?)?(?:\u64ad\u653e|\u6b21)?$/;
 
 const STATUS_ITEM_SELECTOR = "div.bili-dyn-list__item";
 const STATUS_INNER_SELECTOR = ".bili-dyn-item";
@@ -64,7 +77,8 @@ const STATUS_ORIG_USERID_ATTR = "data-bc-orig-userid";
 const STATUS_CHARGING_ATTR = "data-bc-dyn-charging";
 const LEGACY_USERID_ATTR = "bilisponsor-userid";
 
-const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
+const UPLOADER_SELECTOR =
+    "span.bili-video-card__info--author, .bili-video-card__author, .bili-video-card__info--owner, .upname .name, .upname a, span.name, .up-name, .author";
 const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
 const SEARCH_INPUT_SELECTOR =
@@ -699,10 +713,15 @@ function removeStatuses(): void {
                 decision.reason === "charging"
                     ? formatChargingDetail(creatorName ?? null, creatorId ?? null)
                     : decision.detail;
+            const statusVideoUrl = extractCardVideoUrl(status);
+            const statusDurationText = normalizeClockDurationText(extractCardDuration(status));
+            const statusViewsText = extractCardViews(status);
+            const statusPublishText = extractCardPublishDate(status, creatorName ?? null);
             setElementFiltered(status, true, "status", false, {
                 kind: "status",
                 reason,
                 label: extractStatusSummaryLabel(status, upName, origUpName, isRepost, text),
+                url: statusVideoUrl,
                 detail,
                 ruleSource: decision.ruleSource,
                 matchField: decision.matchField,
@@ -711,6 +730,9 @@ function removeStatuses(): void {
                 creatorName,
                 creatorId,
                 isRepostOrigin: matchedOrigCharging || undefined,
+                durationText: statusDurationText,
+                viewsText: statusViewsText,
+                publishText: statusPublishText,
             });
         } else {
             setElementFiltered(status, false, "status");
@@ -741,6 +763,74 @@ function collectVideoCards(): Element[] {
     }
 
     return cards;
+}
+
+function normalizeClockDurationText(durationStr: string | null | undefined): string | undefined {
+    const secs = parseDurationSeconds(durationStr);
+    if (secs === null) return undefined;
+    return formatClockDuration(secs);
+}
+
+function extractCardVideoUrl(card: Element): string | undefined {
+    if (card instanceof HTMLAnchorElement) {
+        const direct = normalizeBilibiliVideoUrl(card.getAttribute("href"));
+        if (direct) return direct;
+    }
+
+    const links = card.querySelectorAll(VIDEO_LINK_SELECTOR);
+    for (let i = 0; i < links.length; i++) {
+        const normalized = normalizeBilibiliVideoUrl(links[i].getAttribute("href"));
+        if (normalized) return normalized;
+    }
+
+    const attrCandidates = [card, ...Array.from(card.querySelectorAll("[data-bvid], [data-bsb-bvid], [data-aid]"))];
+    for (let i = 0; i < attrCandidates.length; i++) {
+        const node = attrCandidates[i];
+        const bvid = node.getAttribute("data-bvid")?.trim() || node.getAttribute("data-bsb-bvid")?.trim();
+        if (bvid && /^BV[0-9A-Za-z]{10,12}$/i.test(bvid)) {
+            const normalized = normalizeBilibiliVideoUrl(`https://www.bilibili.com/video/${bvid}/`);
+            if (normalized) return normalized;
+        }
+        const aid = node.getAttribute("data-aid")?.trim();
+        if (aid && /^\d+$/.test(aid)) {
+            const normalized = normalizeBilibiliVideoUrl(`https://www.bilibili.com/video/av${aid}/`);
+            if (normalized) return normalized;
+        }
+    }
+
+    return undefined;
+}
+
+function extractCardViews(card: Element): string | undefined {
+    const statNodes = card.querySelectorAll(VIEW_STAT_SELECTOR);
+    for (let i = 0; i < statNodes.length; i++) {
+        const node = statNodes[i];
+        if (node.classList.contains("danmaku")) continue;
+        const text = (node.textContent ?? "").replace(/\s+/g, " ").trim();
+        if (!text || text.length > 24) continue;
+        if (parseDurationSeconds(text) !== null) continue;
+        if (VIEW_COUNT_TEXT_RE.test(text)) {
+            return text;
+        }
+    }
+    return undefined;
+}
+
+function extractCardPublishDate(card: Element, creatorName: string | null): string | undefined {
+    const nodes = card.querySelectorAll(PUBLISH_DATE_SELECTOR);
+    const cleanCreator = creatorName?.trim() ?? "";
+    for (let i = 0; i < nodes.length; i++) {
+        const raw = (nodes[i].textContent ?? "").replace(/\s+/g, " ").trim();
+        if (!raw) continue;
+        // Strip leading middle-dot separators (e.g. "· 3-15") and dynamic action suffixes ("11h ago · posted video").
+        const withoutLead = raw.replace(/^[\u00b7\u2022\-\s]+/, "").trim();
+        const firstSegment = withoutLead.split(/\s*[\u00b7\u2022]\s*/)[0]?.trim() ?? "";
+        if (!firstSegment || firstSegment.length > 28) continue;
+        if (cleanCreator && firstSegment === cleanCreator) continue;
+        if (parseDurationSeconds(firstSegment) !== null) continue;
+        return firstSegment;
+    }
+    return undefined;
 }
 
 function extractCardDuration(card: Element): string | null {
@@ -973,11 +1063,12 @@ function removeVideos(): void {
         const tagsText = extractCardTags(card);
         const upId = extractCardUploaderId(card, spaceOwner.id);
         const upName = extractCardUploader(card, spaceOwner.name);
+        const videoUrl = extractCardVideoUrl(card);
         const isCharging = isCardCharging(card);
 
         if (!durationStr && !title && !tagsText && !upName && !upId && !isCharging) continue;
 
-        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${isCharging ? "1" : "0"}`;
+        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${videoUrl ?? ""}\0${isCharging ? "1" : "0"}`;
         if (processedVideoFingerprints.get(card) === fingerprint) continue;
         processedVideoFingerprints.set(card, fingerprint);
 
@@ -1002,15 +1093,18 @@ function removeVideos(): void {
             const durationText =
                 decision.reason === "duration" && decision.durationSeconds !== undefined
                     ? formatClockDuration(decision.durationSeconds)
-                    : undefined;
+                    : normalizeClockDurationText(durationStr);
             const minDurationText =
                 decision.reason === "duration" && decision.minDurationSeconds !== undefined
                     ? formatClockDuration(decision.minDurationSeconds)
                     : undefined;
+            const viewsText = extractCardViews(card);
+            const publishText = extractCardPublishDate(card, upName);
             setElementFiltered(hideTarget, true, "video", false, {
                 kind: "video",
                 reason,
                 label: truncateHiddenLabel(title || upName || tagsText || "", 72),
+                url: videoUrl,
                 detail,
                 ruleSource: decision.ruleSource,
                 matchField: decision.matchField,
@@ -1021,6 +1115,8 @@ function removeVideos(): void {
                 creatorId: upId?.trim() || undefined,
                 durationText,
                 minDurationText,
+                viewsText,
+                publishText,
             });
             if (hideTarget !== card) {
                 setElementFiltered(card, false, "video");
@@ -1232,8 +1328,100 @@ function queryMatchesSafe(root: ParentNode, selector: string): Element[] {
     }
 }
 
-function extractUiElementLabel(el: Element, reason: HiddenItemReason): string {
+function findDirectPopoverTrigger(el: Element): Element {
+    const directChildren = el.children;
+    for (let i = 0; i < directChildren.length; i++) {
+        const child = directChildren[i];
+        if (child.classList.contains("v-popover") || child.classList.contains("v-popover-content")) {
+            continue;
+        }
+        return child;
+    }
+    return el;
+}
+
+function extractOriginAnchorUrl(el: Element, excludePopover = false): string | undefined {
+    const scope = excludePopover ? findDirectPopoverTrigger(el) : el;
+    if (scope instanceof HTMLAnchorElement) {
+        const direct = normalizeBilibiliOriginUrl(scope.getAttribute("href"));
+        if (direct) return direct;
+    }
+    const anchors = scope.querySelectorAll("a[href]");
+    for (let i = 0; i < anchors.length; i++) {
+        const anchor = anchors[i];
+        if (excludePopover && anchor.closest(".v-popover, .v-popover-content")) continue;
+        const normalized = normalizeBilibiliOriginUrl(anchor.getAttribute("href"));
+        if (normalized) return normalized;
+    }
+    return undefined;
+}
+
+function extractOriginIconImageUrl(el: Element, excludePopover = false): string | undefined {
+    const scope = excludePopover ? findDirectPopoverTrigger(el) : el;
+    const imgs = scope.querySelectorAll("img[src]");
+    for (let i = 0; i < imgs.length; i++) {
+        const img = imgs[i];
+        if (excludePopover && img.closest(".v-popover, .v-popover-content")) continue;
+        const normalized = normalizeBilibiliImageUrl(img.getAttribute("src"));
+        if (normalized) return normalized;
+    }
+    return undefined;
+}
+
+function extractCompactTriggerText(el: Element, excludePopover = false): string {
+    const scope = excludePopover ? findDirectPopoverTrigger(el) : el;
+    const candidates: Array<string | null | undefined> = [
+        scope.querySelector(".loc-mc-box__text, .entry-title, .title, .label, span")?.textContent,
+        scope.getAttribute("title"),
+        scope.getAttribute("aria-label"),
+        scope.querySelector("a[title]")?.getAttribute("title"),
+        scope.querySelector("a[aria-label]")?.getAttribute("aria-label"),
+        scope.querySelector("img[alt]")?.getAttribute("alt"),
+        scope.querySelector("img[title]")?.getAttribute("title"),
+        scope.textContent,
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+        const cleaned = truncateHiddenLabel(candidates[i], 72);
+        if (cleaned) return cleaned;
+    }
+    return "";
+}
+
+function extractTrendingSummary(
+    root: Element,
+    headingSelector: string,
+    itemSelector: string,
+    textSelector?: string
+): { label: string; detail?: string; originCount?: number } {
+    const heading = truncateHiddenLabel(root.querySelector(headingSelector)?.textContent, 48);
+    const items = root.querySelectorAll(itemSelector);
+    const previews: string[] = [];
+    for (let i = 0; i < items.length && previews.length < 3; i++) {
+        const node = textSelector ? items[i].querySelector(textSelector) ?? items[i] : items[i];
+        const text = truncateHiddenLabel(node.textContent, 24);
+        if (text) previews.push(text);
+    }
+    return {
+        label: heading,
+        detail: previews.length > 0 ? truncateHiddenLabel(previews.join(" \u00b7 "), 80) : undefined,
+        originCount: items.length > 0 ? items.length : undefined,
+    };
+}
+
+function extractUiElementMeta(el: Element, reason: HiddenItemReason): HiddenItemMeta {
     switch (reason) {
+        case "ui-nav-app":
+        case "ui-nav-match":
+        case "ui-nav-show":
+        case "ui-nav-game":
+        case "ui-nav-location":
+            return {
+                kind: "ui",
+                reason,
+                label: extractCompactTriggerText(el, true),
+                url: extractOriginAnchorUrl(el, true),
+                originIconUrl: extractOriginIconImageUrl(el, true),
+            };
         case "ui-feed-ad":
         case "ui-feed-cheese":
         case "ui-feed-ad-creative":
@@ -1244,10 +1432,63 @@ function extractUiElementLabel(el: Element, reason: HiddenItemReason): string {
                 el.querySelector("a[title]")?.getAttribute("title") ||
                 el.querySelector(".title, .info-title, .ad-title")?.textContent ||
                 "";
-            return truncateHiddenLabel(title, 72);
+            const upName = extractCardUploader(el, null);
+            const upId = extractCardUploaderId(el, null);
+            return {
+                kind: "ui",
+                reason,
+                label: truncateHiddenLabel(title, 72),
+                url: extractCardVideoUrl(el) ?? extractOriginAnchorUrl(el),
+                creatorName: upName?.trim() || undefined,
+                creatorId: upId?.trim() || undefined,
+                durationText: normalizeClockDurationText(extractCardDuration(el)),
+                viewsText: extractCardViews(el),
+                publishText: extractCardPublishDate(el, upName),
+            };
+        }
+        case "ui-video-copyright":
+        case "ui-video-vip-entry":
+        case "ui-video-note":
+        case "ui-video-port-button":
+            return {
+                kind: "ui",
+                reason,
+                label: extractCompactTriggerText(el),
+                url: extractCardVideoUrl(el) ?? extractOriginAnchorUrl(el),
+                originIconUrl: extractOriginIconImageUrl(el),
+            };
+        case "ui-video-resource-list": {
+            const resourceItems = el.querySelectorAll("li, .resource-item, .item, a[href]");
+            return {
+                kind: "ui",
+                reason,
+                label: extractCompactTriggerText(el),
+                url: extractOriginAnchorUrl(el),
+                originIconUrl: extractOriginIconImageUrl(el),
+                originCount: resourceItems.length > 0 ? resourceItems.length : undefined,
+            };
+        }
+        case "ui-dynamic-trending": {
+            const summary = extractTrendingSummary(
+                el,
+                ".bili-dyn-search-trendings__title, .header .title, .title",
+                ".bili-dyn-search-trendings__item, .trending-item",
+                ".bili-dyn-search-trendings__item__text, .trending-text"
+            );
+            return {
+                kind: "ui",
+                reason,
+                label: summary.label,
+                detail: summary.detail,
+                originCount: summary.originCount,
+            };
         }
         default:
-            return "";
+            return {
+                kind: "ui",
+                reason,
+                label: "",
+            };
     }
 }
 
@@ -1275,10 +1516,18 @@ function resolveFilteredLightMeta(el: Element): HiddenItemMeta {
     if (stored) return stored;
     const kind = el.getAttribute(FILTERED_KIND_ATTR);
     if (kind === "status") {
+        const upName = extractStatusUploader(el, null);
+        const upId = extractStatusUploaderId(el, null);
         return {
             kind: "status",
             reason: "content-status",
-            label: extractStatusSummaryLabel(el, null, null, false, el.textContent ?? ""),
+            label: extractStatusSummaryLabel(el, upName, null, false, el.textContent ?? ""),
+            url: extractCardVideoUrl(el),
+            creatorName: upName?.trim() || undefined,
+            creatorId: upId?.trim() || undefined,
+            durationText: normalizeClockDurationText(extractCardDuration(el)),
+            viewsText: extractCardViews(el),
+            publishText: extractCardPublishDate(el, upName),
         };
     }
     if (kind === "selector") {
@@ -1288,10 +1537,18 @@ function resolveFilteredLightMeta(el: Element): HiddenItemMeta {
             label: truncateHiddenLabel(el.textContent, 48),
         };
     }
+    const upName = extractCardUploader(el, null);
+    const upId = extractCardUploaderId(el, null);
     return {
         kind: "video",
         reason: "content-title",
         label: truncateHiddenLabel(extractCardTitle(el) || "", 72),
+        url: extractCardVideoUrl(el),
+        creatorName: upName?.trim() || undefined,
+        creatorId: upId?.trim() || undefined,
+        durationText: normalizeClockDurationText(extractCardDuration(el)),
+        viewsText: extractCardViews(el),
+        publishText: extractCardPublishDate(el, upName),
     };
 }
 
@@ -1309,11 +1566,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
             for (let j = 0; j < matches.length; j++) {
                 const matchEl = matches[j];
                 if (!hiddenLightEntries.has(matchEl)) {
-                    hiddenLightEntries.set(matchEl, {
-                        kind: "ui",
-                        reason,
-                        label: extractUiElementLabel(matchEl, reason),
-                    });
+                    hiddenLightEntries.set(matchEl, extractUiElementMeta(matchEl, reason));
                 }
             }
         }
@@ -1341,6 +1594,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
                 kind: "sponsor",
                 reason: "sponsor-dynamic",
                 label: extractSponsorDynamicLabel(el),
+                url: extractCardVideoUrl(el),
                 detail: category,
                 sponsorCategory: category,
                 sponsorMatches: matches,
@@ -1400,11 +1654,13 @@ function collectHiddenPageItems(): HiddenPageItem[] {
                 const input = placeholderInputs[i];
                 if (isExcludedSpaceInnerSearch(input)) continue;
                 const saved = input.getAttribute(SAVED_PLACEHOLDER_ATTR)?.trim() ?? "";
+                const savedTitle = input.getAttribute(SAVED_TITLE_ATTR)?.trim() ?? "";
                 if (saved) {
                     collectedMeta.push({
                         kind: "ui",
                         reason: "ui-search-placeholder",
                         label: truncateHiddenLabel(saved, 72),
+                        detail: savedTitle && savedTitle !== saved ? truncateHiddenLabel(savedTitle, 72) : undefined,
                     });
                 }
             }
@@ -1415,14 +1671,22 @@ function collectHiddenPageItems(): HiddenPageItem[] {
             for (let i = 0; i < panels.length; i++) {
                 const panel = panels[i];
                 if (isExcludedSpaceInnerSearch(panel)) continue;
-                if (
-                    panel.querySelector(SEARCH_TRENDING_SELECTOR) ||
-                    panel.querySelector(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`)
-                ) {
+                const trendingRoot =
+                    panel.querySelector(SEARCH_TRENDING_SELECTOR) ??
+                    panel.querySelector(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`);
+                if (trendingRoot) {
+                    const summary = extractTrendingSummary(
+                        panel,
+                        ".trending .header .title, .trending .title, .hot-search .title",
+                        ".trending-item",
+                        ".trending-text"
+                    );
                     collectedMeta.push({
                         kind: "ui",
                         reason: "ui-search-trending",
-                        label: "",
+                        label: summary.label,
+                        detail: summary.detail,
+                        originCount: summary.originCount,
                     });
                 }
             }
@@ -1436,6 +1700,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
             reason: meta.reason,
             label: truncateHiddenLabel(meta.label, 72),
         };
+        if (meta.url) item.url = meta.url;
         if (meta.detail) item.detail = truncateHiddenLabel(meta.detail, 80);
         if (meta.ruleSource) item.ruleSource = meta.ruleSource;
         if (meta.matchField) item.matchField = meta.matchField;
@@ -1446,6 +1711,10 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         if (meta.isRepostOrigin) item.isRepostOrigin = true;
         if (meta.durationText) item.durationText = meta.durationText;
         if (meta.minDurationText) item.minDurationText = meta.minDurationText;
+        if (meta.viewsText) item.viewsText = truncateHiddenLabel(meta.viewsText, 24);
+        if (meta.publishText) item.publishText = truncateHiddenLabel(meta.publishText, 32);
+        if (meta.originIconUrl) item.originIconUrl = meta.originIconUrl;
+        if (meta.originCount !== undefined && meta.originCount > 0) item.originCount = meta.originCount;
         if (meta.sponsorCategory) item.sponsorCategory = truncateHiddenLabel(meta.sponsorCategory, 60);
         if (meta.sponsorMatches) item.sponsorMatches = truncateHiddenLabel(meta.sponsorMatches, 80);
         return item;
@@ -1488,6 +1757,7 @@ function buildHiddenItemsSignature(items: readonly HiddenPageItem[]): string {
             item.kind,
             item.reason,
             item.label,
+            item.url ?? "",
             item.detail ?? "",
             item.ruleSource ?? "",
             item.matchField ?? "",
@@ -1498,6 +1768,10 @@ function buildHiddenItemsSignature(items: readonly HiddenPageItem[]): string {
             item.isRepostOrigin ? "1" : "",
             item.durationText ?? "",
             item.minDurationText ?? "",
+            item.viewsText ?? "",
+            item.publishText ?? "",
+            item.originIconUrl ?? "",
+            item.originCount !== undefined ? String(item.originCount) : "",
             item.sponsorCategory ?? "",
             item.sponsorMatches ?? "",
             item.segmentCategory ?? "",
