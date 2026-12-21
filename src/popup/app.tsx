@@ -19,7 +19,6 @@ import HiddenItemsBox, { HiddenItemsBoxHandle } from "./HiddenItemsBox";
 import PopupFooter from "./PopupFooter";
 import { MessageHandler } from "./PopupMessageHandler";
 import SubmitBox from "./SubmitBox";
-import UserWork from "./UserWork";
 import VideoInfo from "./VideoInfo/VideoInfo";
 
 function app() {
@@ -300,65 +299,83 @@ function app() {
         >
             {messageContextHolder}
             <div id="sponsorblockPopup" className="sponsorBlockPageBody sb-preload">
-                <button
-                    title={chrome.i18n.getMessage("closePopup")}
-                    className={"sbCloseButton" + (isEmbed ? "" : " hidden")}
-                    onClick={() => sendTabMessage({ message: "closePopup" })}
-                >
-                    <img src="icons/close.png" width="15" height="15" alt="Close icon" />
-                </button>
+                <header className={"sbPopupHeader" + (Config.config.cleanPopup ? " is-compact" : "")}>
+                    {!Config.config.cleanPopup ? (
+                        <div className="sbPopupBrand">
+                            <img
+                                src="icons/IconSponsorBlocker.svg"
+                                alt="Bili-Cleaner"
+                                width="24"
+                                height="24"
+                                id="sponsorBlockPopupLogo"
+                            />
+                            <h1 className="u-mZ sbPopupBrandTitle">{chrome.i18n.getMessage("fullName")}</h1>
+                        </div>
+                    ) : (
+                        <span className="sbPopupBrandSpacer" />
+                    )}
 
-                {!Config.config.cleanPopup && (
-                    <header className={"sbPopupLogo"}>
-                        <img
-                            src="icons/IconSponsorBlocker.svg"
-                            alt="Bili-Cleaner"
-                            width="40"
-                            height="40"
-                            id="sponsorBlockPopupLogo"
+                    <div className="sbPopupHeaderActions">
+                        <ControlMenu
+                            ref={controlMenuRef}
+                            messageApi={messageApi}
+                            openOptionsAt={openOptionsAt}
+                            sendTabMessage={sendTabMessage}
+                            sendTabMessageAsync={sendTabMessageAsync}
                         />
-                        <p className="u-mZ">{chrome.i18n.getMessage("fullName")}</p>
-                    </header>
-                )}
+                        {isEmbed && (
+                            <button
+                                type="button"
+                                title={chrome.i18n.getMessage("closePopup")}
+                                aria-label={chrome.i18n.getMessage("closePopup")}
+                                className="sbHeaderIconBtn sbCloseButton"
+                                onClick={() => sendTabMessage({ message: "closePopup" })}
+                            >
+                                <svg
+                                    viewBox="0 0 16 16"
+                                    width="13"
+                                    height="13"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.8"
+                                    strokeLinecap="round"
+                                    aria-hidden="true"
+                                >
+                                    <path d="M4 4l8 8M12 4l-8 8" />
+                                </svg>
+                            </button>
+                        )}
+                    </div>
+                </header>
 
-                <VideoInfo
-                    ref={videoInfoRef}
-                    messageApi={messageApi}
-                    sendTabMessage={sendTabMessage}
-                    sendTabMessageAsync={sendTabMessageAsync}
-                    copyToClipboard={copyToClipboard}
-                />
+                <main className="sbPopupContent">
+                    <HiddenItemsBox ref={hiddenItemsRef} sendTabMessage={sendTabMessage} />
 
-                <ControlMenu
-                    ref={controlMenuRef}
-                    messageApi={messageApi}
-                    openOptionsAt={openOptionsAt}
-                    sendTabMessage={sendTabMessage}
-                    sendTabMessageAsync={sendTabMessageAsync}
-                />
+                    <ChargingFilterBox
+                        ref={chargingFilterRef}
+                        sendTabMessage={sendTabMessage}
+                        openOptionsAt={openOptionsAt}
+                    />
 
-                <HiddenItemsBox ref={hiddenItemsRef} sendTabMessage={sendTabMessage} />
+                    <VideoInfo
+                        ref={videoInfoRef}
+                        messageApi={messageApi}
+                        sendTabMessage={sendTabMessage}
+                        sendTabMessageAsync={sendTabMessageAsync}
+                        copyToClipboard={copyToClipboard}
+                    />
 
-                <ChargingFilterBox
-                    ref={chargingFilterRef}
-                    sendTabMessage={sendTabMessage}
-                    openOptionsAt={openOptionsAt}
-                />
-
-                {/* <!-- Submit box --> */}
-                {!Config.config.cleanPopup && (
-                    <>
+                    {/* <!-- Submit box --> */}
+                    {!Config.config.cleanPopup && (
                         <SubmitBox
                             ref={submitBoxRef}
                             sendTabMessage={sendTabMessage}
                             sendTabMessageAsync={sendTabMessageAsync}
                         />
+                    )}
+                </main>
 
-                        <UserWork messageApi={messageApi} copyToClipboard={copyToClipboard} />
-
-                        <PopupFooter />
-                    </>
-                )}
+                {!Config.config.cleanPopup && <PopupFooter />}
             </div>
         </ConfigProvider>
     );

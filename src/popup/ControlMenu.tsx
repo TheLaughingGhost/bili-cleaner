@@ -105,46 +105,59 @@ class ControlMenu extends React.Component<ControlMenuProps, ControlMenuState> {
     }
 
     render() {
+        const whitelistLabel = chrome.i18n.getMessage(
+            this.state.hasWhiteListed ? "removeFromWhitelist" : "whitelistChannel"
+        );
+        const optionsLabel = chrome.i18n.getMessage("optionsInfo") || chrome.i18n.getMessage("Options");
+
         return (
             <div className="sbControlsMenu">
+                {this.state.hasVideo && (
+                    <button
+                        type="button"
+                        className={
+                            "sbHeaderActionBtn" + (this.state.hasWhiteListed ? " is-active" : "")
+                        }
+                        title={whitelistLabel}
+                        aria-label={whitelistLabel}
+                        onClick={this.toggleWhiteList.bind(this)}
+                    >
+                        <svg
+                            viewBox="0 0 24 24"
+                            width="12"
+                            height="12"
+                            aria-hidden="true"
+                            className={
+                                "SBWhitelistIcon" + (this.state.hasWhiteListed ? " rotated" : "")
+                            }
+                        >
+                            <path d="M24 10H14V0h-4v10H0v4h10v10h4V14h10z" />
+                        </svg>
+                        <span>{whitelistLabel}</span>
+                    </button>
+                )}
+
                 <button
                     type="button"
-                    className={"sbControlsMenu-item" + (this.state.hasVideo ? "" : " hidden")}
-                    onClick={this.toggleWhiteList.bind(this)}
+                    className="sbHeaderIconBtn sbSettingsIconBtn"
+                    title={optionsLabel}
+                    aria-label={optionsLabel}
+                    onClick={() => this.props.openOptionsAt("cleaner")}
                 >
                     <svg
                         viewBox="0 0 24 24"
-                        width="23"
-                        height="23"
-                        className={
-                            "SBWhitelistIcon sbControlsMenu-itemIcon" +
-                            (this.state.hasWhiteListed ? " rotated" : "")
-                        }
+                        width="15"
+                        height="15"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
                     >
-                        <path d="M24 10H14V0h-4v10H0v4h10v10h4V14h10z" />
+                        <circle cx="12" cy="12" r="3.2" />
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
                     </svg>
-
-                    <span>
-                        {chrome.i18n.getMessage(
-                            this.state.hasWhiteListed ? "removeFromWhitelist" : "whitelistChannel"
-                        )}
-                    </span>
-                </button>
-
-                <button
-                    type="button"
-                    className="sbControlsMenu-item"
-                    title={chrome.i18n.getMessage("optionsInfo")}
-                    onClick={() => this.props.openOptionsAt("cleaner")}
-                >
-                    <img
-                        src="/icons/settings.svg"
-                        alt="Settings icon"
-                        width="23"
-                        height="23"
-                        className="sbControlsMenu-itemIcon"
-                    />
-                    {chrome.i18n.getMessage("Options")}
                 </button>
             </div>
         );

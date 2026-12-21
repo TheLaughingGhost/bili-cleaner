@@ -73,7 +73,9 @@ function DynamicListener() {
 
                 const bodyElement = element.querySelector<HTMLElement>('.bili-dyn-content');
                 const actionButton = element.querySelectorAll<HTMLElement>('.bili-dyn-item__action')[2];
-                if (bodyElement && actionButton) hideSponsorContent(bodyElement, actionButton, false, category);
+                if (bodyElement && actionButton) {
+                    hideSponsorContent(bodyElement, actionButton, false, category, dynamicSponsorMatch);
+                }
             }
         }
     };
@@ -189,16 +191,28 @@ function getCategorySelection(category: string): DynamicSponsorSelection {
     return { name: category, option: DynamicSponsorOption.Disabled } as DynamicSponsorSelection;
 }
 
-function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRoot?: boolean, category?: string) {
+function hideSponsorContent(
+    content: HTMLElement,
+    button: HTMLElement,
+    inShadeRoot?: boolean,
+    category?: string,
+    matchedKeywords?: string[]
+) {
     if (inShadeRoot) {
         shadowRootStyle(button);
         insertSBIconDefinition(button);
     }
 
+    const joinedMatches =
+        Array.isArray(matchedKeywords) && matchedKeywords.length > 0 ? matchedKeywords.join(", ") : "";
+
     content.style.display = 'none';
     content.setAttribute('data-bc-sponsor-hidden', 'on');
     if (category) {
         content.setAttribute('data-bc-sponsor-category', category);
+    }
+    if (joinedMatches) {
+        content.setAttribute('data-bc-sponsor-matches', joinedMatches);
     }
     scheduleHiddenCountUpdate();
 
@@ -211,6 +225,7 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
         if (isHidden) {
             content.removeAttribute('data-bc-sponsor-hidden');
             content.removeAttribute('data-bc-sponsor-category');
+            content.removeAttribute('data-bc-sponsor-matches');
             content.style.display = 'block';
             content.style.overflow = 'hidden';
             content.style.height = '0px';
@@ -223,6 +238,9 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
             content.setAttribute('data-bc-sponsor-hidden', 'on');
             if (category) {
                 content.setAttribute('data-bc-sponsor-category', category);
+            }
+            if (joinedMatches) {
+                content.setAttribute('data-bc-sponsor-matches', joinedMatches);
             }
             const targetHeight = content.scrollHeight;
             content.style.height = `${targetHeight}px`;

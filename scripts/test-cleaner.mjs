@@ -761,7 +761,7 @@ test("isHiddenItemKind and isHiddenItemReason validate known values and reject i
     assert.equal(isHiddenItemReason(123), false);
 });
 
-test("normalizeHiddenPageItems filters malformed entries and preserves valid simplified items", () => {
+test("normalizeHiddenPageItems filters malformed entries and preserves structured rule metadata", () => {
     assert.deepEqual(normalizeHiddenPageItems(null), []);
     assert.deepEqual(normalizeHiddenPageItems("not-an-array"), []);
 
@@ -775,12 +775,26 @@ test("normalizeHiddenPageItems filters malformed entries and preserves valid sim
             reason: "content-charging",
             label: "  Sample   Exclusive Video  ",
             detail: "  CreatorAlpha  ",
+            chargingMode: "blocklist",
+            creatorName: "CreatorAlpha",
+            creatorId: "10001",
+        },
+        {
+            id: "item-2",
+            kind: "video",
+            reason: "content-title",
+            label: "Demo Clickbait Video",
+            ruleSource: "common",
+            matchField: "title",
+            rulePattern: "Clickbait|Promo",
         },
         {
             kind: "ui",
             reason: "ui-search-trending",
             label: "   ",
             detail: "",
+            ruleSource: "bad-source",
+            matchField: "bad-field",
         },
     ]);
 
@@ -791,15 +805,75 @@ test("normalizeHiddenPageItems filters malformed entries and preserves valid sim
             reason: "content-charging",
             label: "Sample Exclusive Video",
             detail: "CreatorAlpha",
+            chargingMode: "blocklist",
+            creatorName: "CreatorAlpha",
+            creatorId: "10001",
         },
         {
-            id: "ui-ui-search-trending-4",
+            id: "item-2",
+            kind: "video",
+            reason: "content-title",
+            label: "Demo Clickbait Video",
+            ruleSource: "common",
+            matchField: "title",
+            rulePattern: "Clickbait|Promo",
+        },
+        {
+            id: "ui-ui-search-trending-5",
             kind: "ui",
             reason: "ui-search-trending",
             label: "",
         },
     ]);
 });
+
+test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, chargingMode, and duration details", () => {
+    const compiled = compileAllCleanerPatterns({
+        cleanerCustomCommonPatterns: ["GlobalSpam"],
+        cleanerCustomVideoPatterns: ["TitleOnly"],
+        cleanerCustomStatusPatterns: ["StatusOnly"],
+    });
+
+    const commonTitleHit = evaluateVideoCard(
+        { title: "Contains GlobalSpam here", durationStr: "05:00" },
+        compiled,
+        { cleanerFilterVideoTitles: true }
+    );
+    assert.equal(commonTitleHit.shouldRemove, true);
+    assert.equal(commonTitleHit.ruleSource, "common");
+    assert.equal(commonTitleHit.matchField, "title");
+    assert.equal(commonTitleHit.detail, "GlobalSpam");
+
+    const customTagHit = evaluateVideoCard(
+        { title: "Clean title", tagsText: "TitleOnly badge", durationStr: "05:00" },
+        compiled,
+        { cleanerFilterVideoTitles: true }
+    );
+    assert.equal(customTagHit.shouldRemove, true);
+    assert.equal(customTagHit.ruleSource, "custom");
+    assert.equal(customTagHit.matchField, "tag");
+    assert.equal(customTagHit.detail, "TitleOnly");
+
+    const shortHit = evaluateVideoCard(
+        { title: "Clip", durationStr: "0:12" },
+        compiled,
+        { cleanerFilterShortVideos: true, cleanerMinVideoDuration: 30 }
+    );
+    assert.equal(shortHit.shouldRemove, true);
+    assert.equal(shortHit.durationSeconds, 12);
+    assert.equal(shortHit.minDurationSeconds, 30);
+
+    const statusHit = evaluateStatusCard(
+        { text: "A StatusOnly dynamic post" },
+        compiled,
+        { cleanerFilterStatuses: true }
+    );
+    assert.equal(statusHit.shouldRemove, true);
+    assert.equal(statusHit.ruleSource, "custom");
+    assert.equal(statusHit.matchField, "status");
+    assert.equal(statusHit.detail, "StatusOnly");
+});
+
 
 
 

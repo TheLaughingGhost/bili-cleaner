@@ -3,7 +3,7 @@ import { MessageInstance } from "antd/es/message/interface";
 import * as React from "react";
 import { RefreshIcon } from "../../components/icon/refresh";
 import Config from "../../config";
-import { Message, RefreshSegmentsResponse } from "../../messageTypes";
+import { Message } from "../../messageTypes";
 import { SponsorTime } from "../../types";
 import { exportTimes } from "../../utils/exporter";
 import PopupSegment from "./PopupSegment";
@@ -77,11 +77,13 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
 
     async refreshSegments() {
         this.startLoading();
-        const response = (await this.props.sendTabMessageAsync({
+        const raw = await this.props.sendTabMessageAsync({
             message: "refreshSegments",
-        })) as RefreshSegmentsResponse;
+        });
+        const hasVideo =
+            Boolean(raw && typeof raw === "object" && "hasVideo" in raw && raw.hasVideo === true);
 
-        if (response == null || !response.hasVideo) {
+        if (!hasVideo) {
             this.displayNoVideo();
         }
     }
@@ -153,48 +155,89 @@ class VideoInfo extends React.Component<VideoInfoProps, VideoInfoState> {
     }
 
     render() {
+        const hasSegments = this.state.downloadedTimes.length > 0;
         return (
-            <div style={Config.config.cleanPopup ? { marginTop: 20 } : {}}>
-                {/* Loading text */}
-                <p className="u-mZ grey-text">{this.computeIndicatorText()}</p>
-                <p className="videoListDisclaimer">{chrome.i18n.getMessage("disclaimer")}</p>
-                <Button id="refreshSegmentsButton" shape="circle" type="text" onClick={this.refreshSegments.bind(this)}>
-                    <RefreshIcon spin={this.state.loading} style={{ fontSize: 16, padding: 1 }} />
-                </Button>
-
-                {/* Video Segments */}
-                <div id="issueReporterContainer">
-                    <div id="issueReporterTimeButtons">{this.SegmentList()}</div>
-                    <div id="issueReporterImportExport" className={this.state.videoFound ? "" : "hidden"}>
-                        <div>
-                            <button
-                                title={chrome.i18n.getMessage("importSegments")}
-                                onClick={this.toggleImportInput.bind(this)}
-                            >
-                                <img src="/icons/import.svg" alt="Import icon" />
-                            </button>
-                            {this.showExport() && (
+            <section
+                className={"sbCard sbVideoCard" + (this.state.videoFound ? " has-video" : "")}
+                style={Config.config.cleanPopup ? { marginTop: 4 } : undefined}
+            >
+                <div className="sbVideoCard-header">
+                    <div className="sbVideoCard-status">
+                        <span
+                            className={
+                                "sbStatusDot" +
+                                (this.state.loading
+                                    ? " is-loading"
+                                    : this.state.videoFound
+                                      ? " is-active"
+                                      : "")
+                            }
+                            aria-hidden="true"
+                        />
+                        <p className="u-mZ sbVideoCard-statusText">{this.computeIndicatorText()}</p>
+                    </div>
+                    <div className="sbVideoCard-tools">
+                        {this.state.videoFound && (
+                            <>
                                 <button
-                                    title={chrome.i18n.getMessage("exportSegments")}
-                                    onClick={this.exportSegments.bind(this)}
+                                    type="button"
+                                    className="sbCardToolBtn"
+                                    title={chrome.i18n.getMessage("importSegments")}
+                                    aria-label={chrome.i18n.getMessage("importSegments")}
+                                    onClick={this.toggleImportInput.bind(this)}
                                 >
-                                    <img src="/icons/export.svg" alt="Export icon" />
+                                    <img src="/icons/import.svg" alt="" width="14" height="14" />
                                 </button>
-                            )}
-                        </div>
-
-                        <span id="importSegmentsMenu" className={this.state.importInputOpen ? "" : "hidden"}>
-                            <textarea ref={this.importTextRef} id="importSegmentsText" rows={5}></textarea>
-                            <button
-                                title={chrome.i18n.getMessage("importSegments")}
-                                onClick={this.importSegments.bind(this)}
-                            >
-                                {chrome.i18n.getMessage("Import")}
-                            </button>
-                        </span>
+                                {this.showExport() && (
+                                    <button
+                                        type="button"
+                                        className="sbCardToolBtn"
+                                        title={chrome.i18n.getMessage("exportSegments")}
+                                        aria-label={chrome.i18n.getMessage("exportSegments")}
+                                        onClick={this.exportSegments.bind(this)}
+                                    >
+                                        <img src="/icons/export.svg" alt="" width="14" height="14" />
+                                    </button>
+                                )}
+                            </>
+                        )}
+                        <Button
+                            id="refreshSegmentsButton"
+                            shape="circle"
+                            type="text"
+                            size="small"
+                            onClick={this.refreshSegments.bind(this)}
+                        >
+                            <RefreshIcon color="currentColor" spin={this.state.loading} style={{ fontSize: 14 }} />
+                        </Button>
                     </div>
                 </div>
-            </div>
+
+                {this.state.videoFound && (
+                    <div id="issueReporterContainer" className="sbVideoCard-body">
+                        {hasSegments && (
+                            <>
+                                <div id="issueReporterTimeButtons">{this.SegmentList()}</div>
+                                <p className="videoListDisclaimer">{chrome.i18n.getMessage("disclaimer")}</p>
+                            </>
+                        )}
+
+                        {this.state.importInputOpen && (
+                            <div id="importSegmentsMenu" className="sbImportPanel">
+                                <textarea ref={this.importTextRef} id="importSegmentsText" rows={4}></textarea>
+                                <button
+                                    type="button"
+                                    className="sbPrimaryBtn"
+                                    title={chrome.i18n.getMessage("importSegments")}
+                                    onClick={this.importSegments.bind(this)}
+                                >
+                                    {chrome.i18n.getMessage("Import")}
+                                </button>
+                            </div>
+                        )}
+                    </div>
+                )}
+            </section>
         );
     }
 }

@@ -156,14 +156,18 @@ class SubmitBox extends React.Component<SubmitBoxProps, SubmitBoxState> {
     render() {
         const currentSegments = this.sponsorTimes();
         return (
-            <div id="mainControls" style={{ display: this.state.showSubmitBox ? "block" : "none" }}>
-                <h1 className="sbHeader">{chrome.i18n.getMessage("recordTimesDescription")}</h1>
-                <sub className="sponsorStartHint grey-text">{chrome.i18n.getMessage("popupHint")}</sub>
+            <section
+                id="mainControls"
+                className="sbCard sbSubmitCard"
+                style={{ display: this.state.showSubmitBox ? "block" : "none" }}
+            >
+                <h2 className="sbHeader">{chrome.i18n.getMessage("recordTimesDescription")}</h2>
+                <p className="u-mZ sponsorStartHint grey-text">{chrome.i18n.getMessage("popupHint")}</p>
 
-                <div style={{ textAlign: "center", margin: "8px 0" }}>
+                <div className="sbSubmitActions">
                     <button
+                        type="button"
                         className="sbMediumButton"
-                        style={{ marginRight: "8px" }}
                         onClick={this.sendSponsorStartMessage.bind(this)}
                     >
                         {chrome.i18n.getMessage(this.isCreatingSegment() ? "sponsorEnd" : "sponsorStart")}
@@ -221,7 +225,7 @@ class SubmitBox extends React.Component<SubmitBoxProps, SubmitBoxState> {
                         </div>
                     </div>
                 )}
-            </div>
+            </section>
         );
     }
 }

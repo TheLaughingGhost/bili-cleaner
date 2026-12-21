@@ -196,87 +196,102 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
 
     return (
         <section
-            className={"sbChargingBox" + (active ? "" : " sbChargingBox-paused")}
+            className={"sbCard sbChargingBox" + (active ? "" : " sbChargingBox-paused")}
             aria-label={t("bcChargingTitle", "Filter Charge-Only Videos & Posts by Creator")}
         >
-            <div className="sbChargingBox-header">
-                <div className="sbChargingBox-titleGroup">
-                    <button
-                        type="button"
-                        role="switch"
-                        aria-checked={active}
-                        aria-label={t("bcChargingShortTitle", "Charge-Only Filter")}
-                        className={"sbChargingToggleDot" + (active ? " on" : "")}
-                        onClick={handleToggleActive}
-                    />
-                    <span className="sbChargingBox-title">{t("bcChargingShortTitle", "Charge-Only Filter")}</span>
-                </div>
-                <button
-                    type="button"
-                    className="sbChargingBox-manageBtn"
-                    onClick={() => openOptionsAt("attribute-rules")}
-                >
-                    {t("bcManageRules", "Settings")}
-                </button>
-            </div>
-
-            <div
-                className="sbChargingMode"
-                role="group"
-                aria-label={t("bcChargingModeLabel", "Charge-only list mode")}
-            >
-                <button
-                    type="button"
-                    aria-pressed={mode === "blocklist"}
-                    className={"sbChargingMode-btn" + (active && mode === "blocklist" ? " active" : "")}
-                    onClick={() => updateMode("blocklist")}
-                >
-                    {t("bcChargingModeBlocklist", "Blocklist")}
-                </button>
-                <button
-                    type="button"
-                    aria-pressed={mode === "allowlist"}
-                    className={"sbChargingMode-btn" + (active && mode === "allowlist" ? " active" : "")}
-                    onClick={() => updateMode("allowlist")}
-                >
-                    {t("bcChargingModeAllowlist", "Allowlist")}
-                </button>
-            </div>
-
-            {!active && (
-                <div className="sbChargingPausedNote">{t("bcPopupChargingOff", "Charge-only filter is paused.")}</div>
-            )}
-
-            {pageUploader && (
-                <div className="sbChargingCurrent">
-                    <div className="sbChargingCurrent-info" title={pageUploader.name}>
-                        <span className="sbChargingCurrent-name">{pageUploader.name}</span>
-                        {pageUploader.id && pageUploader.name !== `UID ${pageUploader.id}` && (
-                            <span className="sbChargingCurrent-uid">UID {pageUploader.id}</span>
-                        )}
+            <div className="sbChargingBox-body">
+                <div className="sbChargingBox-header">
+                    <div className="sbChargingBox-titleGroup">
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={active}
+                            aria-label={t("bcChargingShortTitle", "Charge-Only Filter")}
+                            className={"sbChargingToggleDot" + (active ? " on" : "")}
+                            onClick={handleToggleActive}
+                        />
+                        <span className="sbChargingBox-title">{t("bcChargingShortTitle", "Charge-Only Filter")}</span>
                     </div>
                     <button
                         type="button"
-                        className={"sbChargingCurrent-btn" + (active && currentInList ? " active" : "")}
-                        onClick={handleToggleCurrentUploader}
+                        className="sbChargingBox-manageBtn"
+                        onClick={() => openOptionsAt("attribute-rules")}
                     >
-                        {currentActionLabel}
+                        {t("bcManageRules", "Settings")}
                     </button>
                 </div>
-            )}
 
-            <button
-                type="button"
-                className="sbChargingListToggle"
-                aria-expanded={expanded}
-                aria-controls={DRAWER_ID}
-                onClick={() => setExpanded((prev) => !prev)}
-            >
-                <span>{listCountLabel}</span>
-                <span className={"sbChargingListToggle-caret" + (expanded ? " open" : "")} aria-hidden="true">
-                    ▾
-                </span>
-            </button>
+                <div
+                    className="sbChargingMode"
+                    role="group"
+                    aria-label={t("bcChargingModeLabel", "Charge-only list mode")}
+                >
+                    <button
+                        type="button"
+                        aria-pressed={mode === "blocklist"}
+                        className={"sbChargingMode-btn" + (active && mode === "blocklist" ? " active" : "")}
+                        onClick={() => updateMode("blocklist")}
+                    >
+                        {t("bcChargingModeBlocklist", "Blocklist")}
+                    </button>
+                    <button
+                        type="button"
+                        aria-pressed={mode === "allowlist"}
+                        className={"sbChargingMode-btn" + (active && mode === "allowlist" ? " active" : "")}
+                        onClick={() => updateMode("allowlist")}
+                    >
+                        {t("bcChargingModeAllowlist", "Allowlist")}
+                    </button>
+                </div>
+
+                {!active && (
+                    <div className="sbChargingPausedNote">{t("bcPopupChargingOff", "Charge-only filter is paused.")}</div>
+                )}
+
+                {pageUploader && (
+                    <div className="sbChargingCurrent">
+                        <div className="sbChargingCurrent-info" title={pageUploader.name}>
+                            <span className="sbChargingCurrent-name">{pageUploader.name}</span>
+                            {pageUploader.id && pageUploader.name !== `UID ${pageUploader.id}` && (
+                                <span className="sbChargingCurrent-uid">UID {pageUploader.id}</span>
+                            )}
+                        </div>
+                        <button
+                            type="button"
+                            className={"sbChargingCurrent-btn" + (active && currentInList ? " active" : "")}
+                            onClick={handleToggleCurrentUploader}
+                        >
+                            {currentActionLabel}
+                        </button>
+                    </div>
+                )}
+
+                <button
+                    type="button"
+                    className="sbChargingListToggle"
+                    aria-expanded={expanded}
+                    aria-controls={DRAWER_ID}
+                    onClick={() => setExpanded((prev) => !prev)}
+                >
+                    <span>{listCountLabel}</span>
+                    <svg
+                        className={"sbChargingListToggle-caret" + (expanded ? " open" : "")}
+                        width="14"
+                        height="14"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                    >
+                        <path
+                            d="M4 6.25L8 10.25L12 6.25"
+                            stroke="currentColor"
+                            strokeWidth="1.6"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
+                </button>
+            </div>
 
             {expanded && (
                 <div id={DRAWER_ID} className="sbChargingDrawer">

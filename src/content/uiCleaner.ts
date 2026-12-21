@@ -8,10 +8,10 @@ import {
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
     FilterDecision,
-    findMatchingPattern,
-    HiddenItemKind,
+    findMatchingPatternWithSource,
     HiddenItemReason,
     HiddenPageItem,
+    normalizeChargingListMode,
     shouldHideChargingForUploader,
     truncateHiddenLabel,
 } from "./cleanerCore";
@@ -92,6 +92,7 @@ const SAVED_INLINE_DISPLAY_ATTR = "data-bc-saved-display";
 const SHADOW_STYLE_ATTR = "data-bc-shadow-style";
 const SPONSOR_HIDDEN_ATTR = "data-bc-sponsor-hidden";
 const SPONSOR_CATEGORY_ATTR = "data-bc-sponsor-category";
+const SPONSOR_MATCHES_ATTR = "data-bc-sponsor-matches";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -198,12 +199,7 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
     "cleanerDebugLog",
 ]);
 
-interface HiddenItemMeta {
-    kind: HiddenItemKind;
-    reason: HiddenItemReason;
-    label: string;
-    detail?: string;
-}
+type HiddenItemMeta = Omit<HiddenPageItem, "id">;
 
 let compiledPatterns: CompiledCleanerPatterns = compileAllCleanerPatterns({});
 let processedStatusFingerprints = new WeakMap<Element, string>();
@@ -380,6 +376,17 @@ function formatChargingDetail(upName: string | null, upId: string | null): strin
     return cleanId ? `UID ${cleanId}` : undefined;
 }
 
+function formatClockDuration(seconds: number): string {
+    const safe = Number.isFinite(seconds) ? Math.max(0, Math.round(seconds)) : 0;
+    const hours = Math.floor(safe / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = safe % 60;
+    if (hours > 0) {
+        return `${hours}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    }
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
 function setElementFiltered(
     el: Element,
     hidden: boolean,
@@ -510,9 +517,9 @@ function removeComments(): void {
             if (processedCommentFingerprints.get(thread) === fingerprint) continue;
             processedCommentFingerprints.set(thread, fingerprint);
 
-            let matched: RegExp | null = null;
+            let matched: { pattern: RegExp; ruleSource: "common" | "custom" } | null = null;
             for (let j = 0; j < texts.length; j++) {
-                const hit = findMatchingPattern(texts[j], compiledPatterns.comment);
+                const hit = findMatchingPatternWithSource(texts[j], compiledPatterns.comment, compiledPatterns.common);
                 if (hit) {
                     matched = hit;
                     break;
@@ -520,12 +527,19 @@ function removeComments(): void {
             }
 
             if (matched) {
-                debugLog("filtered comment", { pattern: matched.source, text: texts[0] });
+                debugLog("filtered comment", {
+                    pattern: matched.pattern.source,
+                    source: matched.ruleSource,
+                    text: texts[0],
+                });
                 setElementFiltered(thread, true, "comment", true, {
                     kind: "comment",
                     reason: "content-comment",
                     label: truncateHiddenLabel(texts[0], 72),
-                    detail: matched.source,
+                    detail: matched.pattern.source,
+                    ruleSource: matched.ruleSource,
+                    matchField: "comment",
+                    rulePattern: matched.pattern.source,
                 });
             } else {
                 setElementFiltered(thread, false, "comment", true);
@@ -677,19 +691,26 @@ function removeStatuses(): void {
             const reason = decision.reason ? mapDecisionToHiddenReason(decision.reason) : "content-status";
             const matchedOrigCharging =
                 decision.reason === "charging" &&
-                isRepost &&
-                Boolean(decision.detail && (decision.detail === origUpId || decision.detail === origUpName));
+                (decision.isRepostOrigin === true ||
+                    (isRepost && Boolean(decision.detail && (decision.detail === origUpId || decision.detail === origUpName))));
+            const creatorName = matchedOrigCharging ? origUpName?.trim() || undefined : upName?.trim() || undefined;
+            const creatorId = matchedOrigCharging ? origUpId?.trim() || undefined : upId?.trim() || undefined;
             const detail =
                 decision.reason === "charging"
-                    ? matchedOrigCharging
-                        ? formatChargingDetail(origUpName, origUpId)
-                        : formatChargingDetail(upName, upId)
+                    ? formatChargingDetail(creatorName ?? null, creatorId ?? null)
                     : decision.detail;
             setElementFiltered(status, true, "status", false, {
                 kind: "status",
                 reason,
                 label: extractStatusSummaryLabel(status, upName, origUpName, isRepost, text),
                 detail,
+                ruleSource: decision.ruleSource,
+                matchField: decision.matchField,
+                rulePattern: decision.reason === "status" ? decision.detail : undefined,
+                chargingMode: decision.chargingMode,
+                creatorName,
+                creatorId,
+                isRepostOrigin: matchedOrigCharging || undefined,
             });
         } else {
             setElementFiltered(status, false, "status");
@@ -874,6 +895,9 @@ function syncSpaceChargingSelector(): void {
                               reason: "content-charging-selector",
                               label: truncateHiddenLabel(item.textContent, 48),
                               detail: formatChargingDetail(spaceOwner.name, spaceOwner.id),
+                              chargingMode: normalizeChargingListMode(cfg.cleanerChargingListMode),
+                              creatorName: spaceOwner.name?.trim() || undefined,
+                              creatorId: spaceOwner.id?.trim() || undefined,
                           }
                         : undefined
                 );
@@ -975,11 +999,28 @@ function removeVideos(): void {
                         ? `${upName} \u00b7 ${decision.detail}`
                         : upName || decision.detail;
             }
+            const durationText =
+                decision.reason === "duration" && decision.durationSeconds !== undefined
+                    ? formatClockDuration(decision.durationSeconds)
+                    : undefined;
+            const minDurationText =
+                decision.reason === "duration" && decision.minDurationSeconds !== undefined
+                    ? formatClockDuration(decision.minDurationSeconds)
+                    : undefined;
             setElementFiltered(hideTarget, true, "video", false, {
                 kind: "video",
                 reason,
                 label: truncateHiddenLabel(title || upName || tagsText || "", 72),
                 detail,
+                ruleSource: decision.ruleSource,
+                matchField: decision.matchField,
+                rulePattern:
+                    decision.reason === "title" || decision.reason === "uploader" ? decision.detail : undefined,
+                chargingMode: decision.chargingMode,
+                creatorName: upName?.trim() || undefined,
+                creatorId: upId?.trim() || undefined,
+                durationText,
+                minDurationText,
             });
             if (hideTarget !== card) {
                 setElementFiltered(card, false, "video");
@@ -1295,11 +1336,14 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         const el = sponsorHiddenLight[i];
         if (!hiddenLightEntries.has(el)) {
             const category = el.getAttribute(SPONSOR_CATEGORY_ATTR)?.trim() || undefined;
+            const matches = el.getAttribute(SPONSOR_MATCHES_ATTR)?.trim() || undefined;
             hiddenLightEntries.set(el, {
                 kind: "sponsor",
                 reason: "sponsor-dynamic",
                 label: extractSponsorDynamicLabel(el),
                 detail: category,
+                sponsorCategory: category,
+                sponsorMatches: matches,
             });
         }
     }
@@ -1335,11 +1379,14 @@ function collectHiddenPageItems(): HiddenPageItem[] {
             const sponsorContent = commentShadow?.querySelector(`[${SPONSOR_HIDDEN_ATTR}="on"]`);
             if (sponsorContent) {
                 const category = sponsorContent.getAttribute(SPONSOR_CATEGORY_ATTR)?.trim() || undefined;
+                const matches = sponsorContent.getAttribute(SPONSOR_MATCHES_ATTR)?.trim() || undefined;
                 collectedMeta.push({
                     kind: "sponsor",
                     reason: "sponsor-comment",
                     label: truncateHiddenLabel(sponsorContent.textContent, 72),
                     detail: category,
+                    sponsorCategory: category,
+                    sponsorMatches: matches,
                 });
             }
         }
@@ -1383,10 +1430,25 @@ function collectHiddenPageItems(): HiddenPageItem[] {
     }
 
     return collectedMeta.map((meta, index) => {
-        const id = `${meta.kind}-${meta.reason}-${index}`;
-        const label = truncateHiddenLabel(meta.label, 72);
-        const detail = meta.detail ? truncateHiddenLabel(meta.detail, 60) : "";
-        return detail ? { id, kind: meta.kind, reason: meta.reason, label, detail } : { id, kind: meta.kind, reason: meta.reason, label };
+        const item: HiddenPageItem = {
+            id: `${meta.kind}-${meta.reason}-${index}`,
+            kind: meta.kind,
+            reason: meta.reason,
+            label: truncateHiddenLabel(meta.label, 72),
+        };
+        if (meta.detail) item.detail = truncateHiddenLabel(meta.detail, 80);
+        if (meta.ruleSource) item.ruleSource = meta.ruleSource;
+        if (meta.matchField) item.matchField = meta.matchField;
+        if (meta.rulePattern) item.rulePattern = truncateHiddenLabel(meta.rulePattern, 80);
+        if (meta.chargingMode) item.chargingMode = meta.chargingMode;
+        if (meta.creatorName) item.creatorName = truncateHiddenLabel(meta.creatorName, 60);
+        if (meta.creatorId) item.creatorId = truncateHiddenLabel(meta.creatorId, 32);
+        if (meta.isRepostOrigin) item.isRepostOrigin = true;
+        if (meta.durationText) item.durationText = meta.durationText;
+        if (meta.minDurationText) item.minDurationText = meta.minDurationText;
+        if (meta.sponsorCategory) item.sponsorCategory = truncateHiddenLabel(meta.sponsorCategory, 60);
+        if (meta.sponsorMatches) item.sponsorMatches = truncateHiddenLabel(meta.sponsorMatches, 80);
+        return item;
     });
 }
 
@@ -1403,7 +1465,23 @@ function buildHiddenItemsSignature(items: readonly HiddenPageItem[]): string {
     let sig = `${items.length}|`;
     for (let i = 0; i < items.length; i++) {
         const item = items[i];
-        sig += `${item.kind}:${item.reason}:${item.label}:${item.detail ?? ""}\u001f`;
+        sig += [
+            item.kind,
+            item.reason,
+            item.label,
+            item.detail ?? "",
+            item.ruleSource ?? "",
+            item.matchField ?? "",
+            item.rulePattern ?? "",
+            item.chargingMode ?? "",
+            item.creatorName ?? "",
+            item.creatorId ?? "",
+            item.isRepostOrigin ? "1" : "",
+            item.durationText ?? "",
+            item.minDurationText ?? "",
+            item.sponsorCategory ?? "",
+            item.sponsorMatches ?? "",
+        ].join(":") + "\u001f";
     }
     return sig;
 }

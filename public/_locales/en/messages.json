@@ -2537,5 +2537,51 @@
     },
     "bcHiddenReasonSponsorComment": {
         "message": "Sponsored comment"
+    },
+    "bcHiddenDetailRule": {
+        "message": "Rule"
+    },
+    "bcHiddenDetailCreator": {
+        "message": "Creator"
+    },
+    "bcHiddenDetailMatchedTag": {
+        "message": "Matched tag"
+    },
+    "bcHiddenDetailRepostOrigin": {
+        "message": "Reposted creator"
+    },
+    "bcHiddenDetailNotInAllowlist": {
+        "message": "Not in Allowlist"
+    },
+    "bcHiddenDetailDuration": {
+        "message": "Duration $ACTUAL$ < $MIN$ min",
+        "placeholders": {
+            "actual": {
+                "content": "$1"
+            },
+            "min": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcHiddenDetailSponsorGoods": {
+        "message": "Contains promotional goods card"
+    },
+    "bcHiddenDetailSponsorForward": {
+        "message": "Forwarded promotional goods link"
+    },
+    "bcHiddenDetailSponsorComment": {
+        "message": "Comment contains promotional goods link"
+    },
+    "bcHiddenDetailSponsorKeywords": {
+        "message": "Matched keywords: $MATCHES$",
+        "placeholders": {
+            "matches": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcHiddenSourceSponsorBlock": {
+        "message": "Sponsor Block"
     }
 }

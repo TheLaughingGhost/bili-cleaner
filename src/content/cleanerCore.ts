@@ -50,6 +50,7 @@ export interface CleanerFilterConfig {
 export type PatternGroupKey = "common" | "status" | "comment" | "video" | "up";
 
 export interface CompiledCleanerPatterns {
+    common: RegExp[];
     status: RegExp[];
     comment: RegExp[];
     video: RegExp[];
@@ -90,6 +91,7 @@ export function compileAllCleanerPatterns(cfg: Partial<CleanerFilterConfig>): Co
     const commonSources = Array.isArray(cfg.cleanerCustomCommonPatterns) ? cfg.cleanerCustomCommonPatterns : [];
 
     return {
+        common: compilePatternList(commonSources),
         status: compilePatternList([
             ...commonSources,
             ...(Array.isArray(cfg.cleanerCustomStatusPatterns) ? cfg.cleanerCustomStatusPatterns : []),
@@ -310,10 +312,35 @@ export interface StatusCardSnapshot {
     isRepost?: boolean;
 }
 
+export type HiddenRuleSource = "common" | "custom";
+export type HiddenMatchField = "title" | "tag" | "uploader" | "status" | "comment";
+
+export function findMatchingPatternWithSource(
+    text: string,
+    groupPatterns: readonly RegExp[],
+    commonPatterns?: readonly RegExp[]
+): { pattern: RegExp; ruleSource: HiddenRuleSource } | null {
+    if (!text) return null;
+    if (commonPatterns && commonPatterns.length > 0) {
+        const commonHit = findMatchingPattern(text, commonPatterns);
+        if (commonHit) {
+            return { pattern: commonHit, ruleSource: "common" };
+        }
+    }
+    const groupHit = findMatchingPattern(text, groupPatterns);
+    return groupHit ? { pattern: groupHit, ruleSource: "custom" } : null;
+}
+
 export interface FilterDecision {
     shouldRemove: boolean;
     reason?: "duration" | "title" | "uploader" | "charging" | "status";
     detail?: string;
+    ruleSource?: HiddenRuleSource;
+    matchField?: HiddenMatchField;
+    chargingMode?: ChargingListMode;
+    isRepostOrigin?: boolean;
+    durationSeconds?: number;
+    minDurationSeconds?: number;
 }
 
 export function evaluateStatusCard(
@@ -335,6 +362,8 @@ export function evaluateStatusCard(
                             shouldRemove: true,
                             reason: "charging",
                             detail: status.origUpId || status.origUpName || "charging",
+                            chargingMode: mode,
+                            isRepostOrigin: true,
                         };
                     }
                     if (shouldHideChargingForUploader(outerAuthor, cfg)) {
@@ -342,6 +371,8 @@ export function evaluateStatusCard(
                             shouldRemove: true,
                             reason: "charging",
                             detail: status.upId || status.upName || "charging",
+                            chargingMode: mode,
+                            isRepostOrigin: false,
                         };
                     }
                     break;
@@ -351,6 +382,8 @@ export function evaluateStatusCard(
                             shouldRemove: true,
                             reason: "charging",
                             detail: status.origUpId || status.origUpName || "charging",
+                            chargingMode: mode,
+                            isRepostOrigin: true,
                         };
                     }
                     break;
@@ -362,6 +395,8 @@ export function evaluateStatusCard(
                 shouldRemove: true,
                 reason: "charging",
                 detail: status.upId || status.upName || "charging",
+                chargingMode: mode,
+                isRepostOrigin: false,
             };
         }
     }
@@ -369,9 +404,15 @@ export function evaluateStatusCard(
     if (cfg.cleanerFilterStatuses !== false) {
         const trimmed = status.text?.trim() ?? "";
         if (trimmed) {
-            const hit = findMatchingPattern(trimmed, compiled.status);
+            const hit = findMatchingPatternWithSource(trimmed, compiled.status, compiled.common);
             if (hit) {
-                return { shouldRemove: true, reason: "status", detail: hit.source };
+                return {
+                    shouldRemove: true,
+                    reason: "status",
+                    detail: hit.pattern.source,
+                    ruleSource: hit.ruleSource,
+                    matchField: "status",
+                };
             }
         }
     }
@@ -389,6 +430,7 @@ export function evaluateVideoCard(
             shouldRemove: true,
             reason: "charging",
             detail: card.upId || card.upName || "charging",
+            chargingMode: normalizeChargingListMode(cfg.cleanerChargingListMode),
         };
     }
 
@@ -398,21 +440,39 @@ export function evaluateVideoCard(
             : 30;
         const duration = parseDurationSeconds(card.durationStr);
         if (duration !== null && duration < minSec) {
-            return { shouldRemove: true, reason: "duration", detail: `${duration}s < ${minSec}s` };
+            return {
+                shouldRemove: true,
+                reason: "duration",
+                detail: `${duration}s < ${minSec}s`,
+                durationSeconds: duration,
+                minDurationSeconds: minSec,
+            };
         }
     }
 
     if (cfg.cleanerFilterVideoTitles !== false) {
         if (card.title) {
-            const hit = findMatchingPattern(card.title.trim(), compiled.video);
+            const hit = findMatchingPatternWithSource(card.title.trim(), compiled.video, compiled.common);
             if (hit) {
-                return { shouldRemove: true, reason: "title", detail: hit.source };
+                return {
+                    shouldRemove: true,
+                    reason: "title",
+                    detail: hit.pattern.source,
+                    ruleSource: hit.ruleSource,
+                    matchField: "title",
+                };
             }
         }
         if (card.tagsText) {
-            const hit = findMatchingPattern(card.tagsText.trim(), compiled.video);
+            const hit = findMatchingPatternWithSource(card.tagsText.trim(), compiled.video, compiled.common);
             if (hit) {
-                return { shouldRemove: true, reason: "title", detail: hit.source };
+                return {
+                    shouldRemove: true,
+                    reason: "title",
+                    detail: hit.pattern.source,
+                    ruleSource: hit.ruleSource,
+                    matchField: "tag",
+                };
             }
         }
     }
@@ -420,7 +480,13 @@ export function evaluateVideoCard(
     if (cfg.cleanerFilterUploaders !== false && card.upName) {
         const hit = findMatchingPattern(card.upName.trim(), compiled.up);
         if (hit) {
-            return { shouldRemove: true, reason: "uploader", detail: hit.source };
+            return {
+                shouldRemove: true,
+                reason: "uploader",
+                detail: hit.source,
+                ruleSource: "custom",
+                matchField: "uploader",
+            };
         }
     }
 
@@ -526,9 +592,22 @@ export interface HiddenPageItem {
     reason: HiddenItemReason;
     label: string;
     detail?: string;
+    ruleSource?: HiddenRuleSource;
+    matchField?: HiddenMatchField;
+    rulePattern?: string;
+    chargingMode?: ChargingListMode;
+    creatorName?: string;
+    creatorId?: string;
+    isRepostOrigin?: boolean;
+    durationText?: string;
+    minDurationText?: string;
+    sponsorCategory?: string;
+    sponsorMatches?: string;
 }
 
 const VALID_HIDDEN_ITEM_KINDS = new Set<string>(["ui", "video", "status", "comment", "selector", "sponsor"]);
+const VALID_RULE_SOURCES = new Set<string>(["common", "custom"]);
+const VALID_MATCH_FIELDS = new Set<string>(["title", "tag", "uploader", "status", "comment"]);
 
 const VALID_HIDDEN_ITEM_REASONS = new Set<string>([
     "ui-nav-app",
@@ -568,6 +647,14 @@ export function isHiddenItemReason(value: unknown): value is HiddenItemReason {
     return typeof value === "string" && VALID_HIDDEN_ITEM_REASONS.has(value);
 }
 
+export function isHiddenRuleSource(value: unknown): value is HiddenRuleSource {
+    return typeof value === "string" && VALID_RULE_SOURCES.has(value);
+}
+
+export function isHiddenMatchField(value: unknown): value is HiddenMatchField {
+    return typeof value === "string" && VALID_MATCH_FIELDS.has(value);
+}
+
 export function truncateHiddenLabel(text: string | null | undefined, maxLen = 72): string {
     if (!text) return "";
     const compact = text.replace(/\s+/g, " ").trim();
@@ -575,6 +662,15 @@ export function truncateHiddenLabel(text: string | null | undefined, maxLen = 72
     const safeMax = Math.max(8, Math.floor(maxLen));
     if (compact.length <= safeMax) return compact;
     return `${compact.slice(0, safeMax - 1).trimEnd()}\u2026`;
+}
+
+function readOptionalTrimmedString(obj: object, key: string, maxLen: number): string | undefined {
+    if (!(key in obj)) return undefined;
+    const record: Record<string, unknown> = Object(obj);
+    const val = record[key];
+    if (typeof val !== "string") return undefined;
+    const cleaned = truncateHiddenLabel(val, maxLen);
+    return cleaned || undefined;
 }
 
 export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
@@ -594,11 +690,45 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
             "label" in entry && typeof entry.label === "string"
                 ? truncateHiddenLabel(entry.label, 80)
                 : "";
-        const detail =
-            "detail" in entry && typeof entry.detail === "string"
-                ? truncateHiddenLabel(entry.detail, 60)
-                : "";
-        items.push(detail ? { id, kind, reason, label, detail } : { id, kind, reason, label });
+        const item: HiddenPageItem = { id, kind, reason, label };
+
+        const detail = readOptionalTrimmedString(entry, "detail", 80);
+        if (detail) item.detail = detail;
+
+        if ("ruleSource" in entry && isHiddenRuleSource(entry.ruleSource)) {
+            item.ruleSource = entry.ruleSource;
+        }
+        if ("matchField" in entry && isHiddenMatchField(entry.matchField)) {
+            item.matchField = entry.matchField;
+        }
+        const rulePattern = readOptionalTrimmedString(entry, "rulePattern", 80);
+        if (rulePattern) item.rulePattern = rulePattern;
+
+        if ("chargingMode" in entry && (entry.chargingMode === "blocklist" || entry.chargingMode === "allowlist")) {
+            item.chargingMode = entry.chargingMode;
+        }
+        const creatorName = readOptionalTrimmedString(entry, "creatorName", 60);
+        if (creatorName) item.creatorName = creatorName;
+
+        const creatorId = readOptionalTrimmedString(entry, "creatorId", 32);
+        if (creatorId) item.creatorId = creatorId;
+
+        if ("isRepostOrigin" in entry && typeof entry.isRepostOrigin === "boolean" && entry.isRepostOrigin) {
+            item.isRepostOrigin = true;
+        }
+        const durationText = readOptionalTrimmedString(entry, "durationText", 16);
+        if (durationText) item.durationText = durationText;
+
+        const minDurationText = readOptionalTrimmedString(entry, "minDurationText", 16);
+        if (minDurationText) item.minDurationText = minDurationText;
+
+        const sponsorCategory = readOptionalTrimmedString(entry, "sponsorCategory", 60);
+        if (sponsorCategory) item.sponsorCategory = sponsorCategory;
+
+        const sponsorMatches = readOptionalTrimmedString(entry, "sponsorMatches", 80);
+        if (sponsorMatches) item.sponsorMatches = sponsorMatches;
+
+        items.push(item);
     }
     return items;
 }

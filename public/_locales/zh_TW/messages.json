@@ -2537,5 +2537,51 @@
     },
     "bcHiddenReasonSponsorComment": {
         "message": "推廣留言"
+    },
+    "bcHiddenDetailRule": {
+        "message": "規則"
+    },
+    "bcHiddenDetailCreator": {
+        "message": "創作者"
+    },
+    "bcHiddenDetailMatchedTag": {
+        "message": "符合標籤"
+    },
+    "bcHiddenDetailRepostOrigin": {
+        "message": "轉發原作者"
+    },
+    "bcHiddenDetailNotInAllowlist": {
+        "message": "未在允許名單"
+    },
+    "bcHiddenDetailDuration": {
+        "message": "片長 $ACTUAL$，低於最短 $MIN$",
+        "placeholders": {
+            "actual": {
+                "content": "$1"
+            },
+            "min": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcHiddenDetailSponsorGoods": {
+        "message": "動態包含商品推廣卡片"
+    },
+    "bcHiddenDetailSponsorForward": {
+        "message": "轉發包含商品推廣連結"
+    },
+    "bcHiddenDetailSponsorComment": {
+        "message": "留言包含商品推廣連結"
+    },
+    "bcHiddenDetailSponsorKeywords": {
+        "message": "符合關鍵字：$MATCHES$",
+        "placeholders": {
+            "matches": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcHiddenSourceSponsorBlock": {
+        "message": "推廣過濾"
     }
 }
