@@ -4,7 +4,20 @@ export interface PageMountState {
     next: boolean;
     reactHydrated: boolean;
     playerMounted: boolean;
+    hasAppRoot: boolean;
 }
+
+const HEADER_MICRO_APP_SELECTOR = "#biliMainHeader, .bili-header, .bili-header__bar";
+const MAIN_APP_SUBTREE_SELECTORS: readonly string[] = [
+    "#mirror-vdcon",
+    ".video-container-v1",
+    ".right-container-inner",
+    ".up-panel-container",
+    ".bili-dyn-home--member",
+    ".bili-dyn-list",
+    ".space-main",
+    ".bili-feed4",
+];
 
 function readRecordProp(target: unknown, key: string): unknown {
     if ((typeof target !== "object" && typeof target !== "function") || target === null) {
@@ -18,7 +31,23 @@ function hasVue2Mount(el: Element | null): boolean {
 }
 
 function hasVue3Mount(el: Element | null): boolean {
-    return Boolean(readRecordProp(el, "__vue_app__"));
+    return Boolean(
+        readRecordProp(el, "__vue_app__") ||
+        readRecordProp(el, "__vueParentComponent") ||
+        readRecordProp(el, "__vnode") ||
+        readRecordProp(el, "_vnode")
+    );
+}
+
+function isInsideHeaderMicroApp(el: Element): boolean {
+    if (el.id === "biliMainHeader") return true;
+    if (typeof el.closest === "function") {
+        return Boolean(el.closest(HEADER_MICRO_APP_SELECTOR));
+    }
+    if (typeof el.matches === "function") {
+        return el.matches(HEADER_MICRO_APP_SELECTOR);
+    }
+    return false;
 }
 
 function readReactDehydratedState(nextRoot: Element): boolean {
@@ -41,13 +70,34 @@ function isBilibiliPlayerMounted(): boolean {
 /** Must run in the MAIN world: framework properties are hidden from content scripts. */
 export function readPageMountState(): PageMountState {
     const app = document.querySelector("#app");
+    const hasAppRoot = Boolean(app);
     let vue2 = hasVue2Mount(app);
     let vue3 = hasVue3Mount(app);
 
-    if (!vue2 && !vue3) {
+    // When #app exists, check only main-app subtrees (excluding independent header micro-apps
+    // like #biliMainHeader[data-v-app] which mount before video.*.js hydrates #app).
+    if (!vue2 && !vue3 && app) {
+        for (let i = 0; i < MAIN_APP_SUBTREE_SELECTORS.length; i++) {
+            const node = document.querySelector(MAIN_APP_SUBTREE_SELECTORS[i]);
+            if (!node || isInsideHeaderMicroApp(node)) continue;
+            if (hasVue2Mount(node)) {
+                vue2 = true;
+                break;
+            }
+            if (hasVue3Mount(node)) {
+                vue3 = true;
+                break;
+            }
+        }
+    }
+
+    // Only treat standalone [data-v-app] roots as the page root when #app is absent,
+    // and never confuse #biliMainHeader with the page's primary application root.
+    if (!vue2 && !vue3 && !hasAppRoot) {
         const vueAppNodes = document.querySelectorAll("[data-v-app]");
         for (let i = 0; i < vueAppNodes.length; i++) {
             const node = vueAppNodes[i];
+            if (isInsideHeaderMicroApp(node)) continue;
             if (hasVue3Mount(node)) {
                 vue3 = true;
                 break;
@@ -68,9 +118,13 @@ export function readPageMountState(): PageMountState {
     const reactHydrated = nextRoot ? readReactDehydratedState(nextRoot) : false;
     const playerMounted = isBilibiliPlayerMounted();
 
-    return { vue2, vue3, next, reactHydrated, playerMounted };
+    return { vue2, vue3, next, reactHydrated, playerMounted, hasAppRoot };
 }
 
 export function isPageMountReady(state: PageMountState): boolean {
-    return state.next ? state.reactHydrated : state.vue2 || state.vue3 || state.playerMounted;
+    if (state.next) return state.reactHydrated;
+    if (state.vue2 || state.vue3) return true;
+    // Never let standalone window.player bypass an unhydrated #app SSR root:
+    // Bilibili initializes window.player before video.*.js finishes hydrating #app.
+    return !state.hasAppRoot && state.playerMounted;
 }

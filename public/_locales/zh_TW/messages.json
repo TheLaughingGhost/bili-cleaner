@@ -2191,6 +2191,9 @@
     "optionsGroupContentCleaner": {
         "message": "內容清理"
     },
+    "optionsGroupChargingCleaner": {
+        "message": "充電專屬清理"
+    },
     "optionsGroupVideoCleaner": {
         "message": "影片清理"
     },
@@ -2202,6 +2205,9 @@
     },
     "bcToggleContentCleaner": {
         "message": "切換內容清理開關"
+    },
+    "bcToggleChargingCleaner": {
+        "message": "切換充電專屬清理開關"
     },
     "bcToggleVideoCleaner": {
         "message": "切換影片清理開關"
@@ -2450,17 +2456,20 @@
     "bcTabAttributeRules": {
         "message": "屬性規則"
     },
+    "bcTabChargingRules": {
+        "message": "創作者規則"
+    },
     "bcSubtitleTextRules": {
         "message": "使用關鍵字或正規表示式過濾留言、動態貼文、影片標題與創作者。"
     },
     "bcSubtitleAttributeRules": {
-        "message": "依屬性過濾影片與動態貼文，例如充電專屬權限與最短影片時長。"
+        "message": "依影片屬性過濾推薦影片，例如最短影片時長。"
     },
     "bcTextRulesSummary": {
         "message": "在同一頁面直接啟用各類文字過濾並管理對應的關鍵字或正規表示式規則。"
     },
     "bcAttributeRulesSummary": {
-        "message": "依據創作者充電專屬狀態與影片時長等屬性自動過濾影片與動態貼文。"
+        "message": "依據最短影片時長等非文字屬性自動過濾推薦影片。"
     },
     "bcBadgeShared": {
         "message": "共用"
@@ -2616,6 +2625,9 @@
     },
     "bcPopupHiddenContentEmpty": {
         "message": "本頁目前沒有隱藏內容項目。"
+    },
+    "bcPopupHiddenChargingEmpty": {
+        "message": "本頁目前沒有隱藏充電專屬項目。"
     },
     "bcPopupHiddenVideoEmpty": {
         "message": "本頁目前沒有生效的影片片段。"

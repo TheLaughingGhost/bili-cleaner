@@ -2,6 +2,7 @@ import Config from "../config";
 import {
     assertNever,
     buildBilibiliDynamicUrl,
+    CleanerFilterConfig,
     CompiledCleanerPatterns,
     compileAllCleanerPatterns,
     evaluateStatusCard,
@@ -738,13 +739,29 @@ function extractStatusDetailUrl(status: Element): string | undefined {
     return readDomStatusUrl(true) ?? readDomStatusUrl(false) ?? extractCardVideoUrl(status);
 }
 
+function buildEffectiveFilterConfig(cfg: Partial<CleanerFilterConfig>): Partial<CleanerFilterConfig> {
+    const contentEnabled = cfg.enableContentCleaner !== false;
+    return {
+        enableContentCleaner: contentEnabled,
+        cleanerHideChargingVideos: cfg.cleanerHideChargingVideos !== false,
+        cleanerChargingListMode: cfg.cleanerChargingListMode,
+        cleanerChargingUpList: cfg.cleanerChargingUpList,
+        cleanerFilterStatuses: contentEnabled && cfg.cleanerFilterStatuses !== false,
+        cleanerFilterShortVideos: contentEnabled && cfg.cleanerFilterShortVideos !== false,
+        cleanerMinVideoDuration: cfg.cleanerMinVideoDuration,
+        cleanerFilterVideoTitles: contentEnabled && cfg.cleanerFilterVideoTitles !== false,
+        cleanerFilterUploaders: contentEnabled && cfg.cleanerFilterUploaders !== false,
+    };
+}
+
 function removeStatuses(): void {
     const cfg = Config.config;
-    if (
-        !cfg ||
-        cfg.enableContentCleaner === false ||
-        (cfg.cleanerFilterStatuses === false && cfg.cleanerHideChargingVideos === false)
-    ) {
+    if (!cfg) {
+        clearFilteredKind("status");
+        return;
+    }
+    const effectiveCfg = buildEffectiveFilterConfig(cfg);
+    if (!effectiveCfg.cleanerFilterStatuses && !effectiveCfg.cleanerHideChargingVideos) {
         clearFilteredKind("status");
         return;
     }
@@ -771,7 +788,7 @@ function removeStatuses(): void {
         const decision = evaluateStatusCard(
             { text, upId, upName, origUpId, origUpName, isCharging, isRepost },
             compiledPatterns,
-            cfg
+            effectiveCfg
         );
         if (decision.shouldRemove) {
             debugLog(`filtered status (${decision.reason})`, {
@@ -1032,7 +1049,7 @@ function syncSpaceChargingSelector(): void {
     const cfg = Config.config;
     const spaceOwner = getSpaceOwnerInfo();
     if (!cfg || !spaceOwner.isSpacePage) return;
-    if (cfg.enableContentCleaner === false) {
+    if (cfg.cleanerHideChargingVideos === false) {
         clearFilteredKind("selector");
         return;
     }
@@ -1118,13 +1135,16 @@ function syncSpaceChargingSelector(): void {
 
 function removeVideos(): void {
     const cfg = Config.config;
+    if (!cfg) {
+        clearFilteredKind("video");
+        return;
+    }
+    const effectiveCfg = buildEffectiveFilterConfig(cfg);
     if (
-        !cfg ||
-        cfg.enableContentCleaner === false ||
-        (cfg.cleanerFilterShortVideos === false &&
-            cfg.cleanerFilterVideoTitles === false &&
-            cfg.cleanerFilterUploaders === false &&
-            cfg.cleanerHideChargingVideos === false)
+        !effectiveCfg.cleanerFilterShortVideos &&
+        !effectiveCfg.cleanerFilterVideoTitles &&
+        !effectiveCfg.cleanerFilterUploaders &&
+        !effectiveCfg.cleanerHideChargingVideos
     ) {
         clearFilteredKind("video");
         return;
@@ -1153,7 +1173,7 @@ function removeVideos(): void {
         const decision = evaluateVideoCard(
             { durationStr, title, tagsText, upId, upName, isCharging },
             compiledPatterns,
-            cfg
+            effectiveCfg
         );
         if (decision.shouldRemove) {
             debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title, tagsText });
@@ -1804,7 +1824,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         }
     }
 
-    if (cfg.enableContentCleaner !== false) {
+    if (cfg.enableContentCleaner !== false || cfg.cleanerHideChargingVideos !== false) {
         const filteredContent = document.querySelectorAll(
             `[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="video"], [${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="status"], .radio-filter__item[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="selector"]`
         );
@@ -2123,10 +2143,10 @@ function hasAnyDomFilterEnabled(): boolean {
                 cfg.cleanerFilterStatuses ||
                 cfg.cleanerFilterShortVideos ||
                 cfg.cleanerFilterVideoTitles ||
-                cfg.cleanerFilterUploaders ||
-                cfg.cleanerHideChargingVideos !== false
+                cfg.cleanerFilterUploaders
         );
-    return uiDomActive || contentDomActive || hasAnyUiHideFlagEnabled();
+    const chargingDomActive = cfg.cleanerHideChargingVideos !== false;
+    return uiDomActive || contentDomActive || chargingDomActive || hasAnyUiHideFlagEnabled();
 }
 
 function syncCssAttributes(): void {

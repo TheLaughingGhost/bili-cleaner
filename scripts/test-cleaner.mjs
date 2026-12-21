@@ -913,16 +913,16 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.detail, "StatusOnly");
 });
 
-test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, and Video Cleaner buckets", () => {
-    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "video"]);
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Cleaner buckets", () => {
+    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "video"]);
 
     assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-search-trending"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-video-vip-entry"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-dynamic-trending"), "ui");
 
-    assert.equal(getHiddenItemCleanerGroup("content-charging"), "content");
-    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-charging"), "charging");
+    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "charging");
     assert.equal(getHiddenItemCleanerGroup("content-duration"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-title"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-uploader"), "content");
@@ -955,6 +955,7 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         { id: "u1", kind: "ui", reason: "ui-nav-app", label: "" },
         { id: "c1", kind: "video", reason: "content-title", label: "Demo", rulePattern: "Clickbait" },
         { id: "c2", kind: "sponsor", reason: "sponsor-dynamic", label: "Sponsored post" },
+        { id: "p1", kind: "video", reason: "content-charging", label: "Exclusive video" },
         {
             id: "v1",
             kind: "segment",
@@ -975,20 +976,28 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         },
     ]);
 
-    assert.equal(normalized.length, 5);
-    assert.equal(normalized[3].segmentCategory, "sponsor");
-    assert.equal(normalized[3].segmentAction, "auto-skip");
-    assert.equal(normalized[3].segmentTimeRange, "0:55 \u2013 2:00");
-    assert.equal(normalized[4].segmentAction, undefined);
+    assert.equal(normalized.length, 6);
+    assert.equal(normalized[4].segmentCategory, "sponsor");
+    assert.equal(normalized[4].segmentAction, "auto-skip");
+    assert.equal(normalized[4].segmentTimeRange, "0:55 \u2013 2:00");
+    assert.equal(normalized[5].segmentAction, undefined);
 
     const grouped = groupHiddenPageItems(normalized);
     assert.equal(grouped.ui.length, 1);
     assert.equal(grouped.content.length, 2);
+    assert.equal(grouped.charging.length, 1);
     assert.equal(grouped.video.length, 2);
-    assert.equal(grouped.ui.length + grouped.content.length + grouped.video.length, normalized.length);
+    assert.equal(
+        grouped.ui.length + grouped.content.length + grouped.charging.length + grouped.video.length,
+        normalized.length
+    );
     assert.deepEqual(
         grouped.content.map((item) => item.id),
         ["c1", "c2"]
+    );
+    assert.deepEqual(
+        grouped.charging.map((item) => item.id),
+        ["p1"]
     );
     assert.deepEqual(
         grouped.video.map((item) => item.id),

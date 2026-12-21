@@ -11,12 +11,16 @@ import {
 } from "../utils/theme";
 import ChargingFilterBox, { ChargingFilterBoxHandle } from "./ChargingFilterBox";
 import ControlMenu from "./ControlMenu";
-import HiddenItemsBox, { HiddenItemsBoxHandle } from "./HiddenItemsBox";
+import HiddenItemsBox, { ChargingHiddenState, HiddenItemsBoxHandle } from "./HiddenItemsBox";
 import { MessageHandler } from "./PopupMessageHandler";
 
 function App(): JSX.Element {
     const chargingFilterRef = React.useRef<ChargingFilterBoxHandle>(null);
     const hiddenItemsRef = React.useRef<HiddenItemsBoxHandle>(null);
+    const [chargingHidden, setChargingHidden] = React.useState<ChargingHiddenState>({
+        supported: false,
+        items: [],
+    });
     const messageHandlerRef = React.useRef<MessageHandler | null>(null);
     if (!messageHandlerRef.current) {
         messageHandlerRef.current = new MessageHandler();
@@ -131,12 +135,18 @@ function App(): JSX.Element {
             </header>
 
             <main className="sbPopupContent">
-                <HiddenItemsBox ref={hiddenItemsRef} sendTabMessage={sendTabMessage} />
+                <HiddenItemsBox
+                    ref={hiddenItemsRef}
+                    sendTabMessage={sendTabMessage}
+                    onChargingItemsChange={setChargingHidden}
+                />
 
                 <ChargingFilterBox
                     ref={chargingFilterRef}
                     sendTabMessage={sendTabMessage}
                     openOptionsAt={openOptionsAt}
+                    hiddenSupported={chargingHidden.supported}
+                    hiddenItems={chargingHidden.items}
                 />
             </main>
         </div>

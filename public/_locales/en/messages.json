@@ -2191,6 +2191,9 @@
     "optionsGroupContentCleaner": {
         "message": "Content Cleaner"
     },
+    "optionsGroupChargingCleaner": {
+        "message": "Charge-Only Cleaner"
+    },
     "optionsGroupVideoCleaner": {
         "message": "Video Cleaner"
     },
@@ -2202,6 +2205,9 @@
     },
     "bcToggleContentCleaner": {
         "message": "Toggle Content Cleaner"
+    },
+    "bcToggleChargingCleaner": {
+        "message": "Toggle Charge-Only Cleaner"
     },
     "bcToggleVideoCleaner": {
         "message": "Toggle Video Cleaner"
@@ -2450,17 +2456,20 @@
     "bcTabAttributeRules": {
         "message": "Attribute Rules"
     },
+    "bcTabChargingRules": {
+        "message": "Creator Rules"
+    },
     "bcSubtitleTextRules": {
         "message": "Filter comments, dynamic posts, video titles, and uploaders with keywords or regular expressions."
     },
     "bcSubtitleAttributeRules": {
-        "message": "Filter videos and dynamic posts by attributes such as charge-only status and minimum duration."
+        "message": "Filter recommended videos by attributes such as minimum duration."
     },
     "bcTextRulesSummary": {
         "message": "Toggle each text filter and manage its keywords or regular expressions directly in one place."
     },
     "bcAttributeRulesSummary": {
-        "message": "Filter videos and dynamic posts using non-text attributes like creator charge-only status and video duration."
+        "message": "Filter recommended videos using non-text attributes like minimum video duration."
     },
     "bcBadgeShared": {
         "message": "Shared"
@@ -2616,6 +2625,9 @@
     },
     "bcPopupHiddenContentEmpty": {
         "message": "No content items hidden on this page."
+    },
+    "bcPopupHiddenChargingEmpty": {
+        "message": "No charge-only items hidden on this page."
     },
     "bcPopupHiddenVideoEmpty": {
         "message": "No video segments active on this page."

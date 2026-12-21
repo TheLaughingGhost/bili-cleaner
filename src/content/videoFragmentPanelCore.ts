@@ -125,17 +125,19 @@ export function resolveSidebarMountTarget(doc: Document): SidebarMountTarget | n
         case "normal": {
             // Mount directly beneath the UP info card, aligned with Bilibili's builtin sidebar modules
             // (#danmukuBox / .video-pod / .rcmd-tab) along the top edge of the video player.
+            // Use nextElementSibling so we never insert between .up-panel-container and an
+            // immediately trailing Vue comment/fragment anchor.
             const upPanel = findDirectChildBySelector(container, ".up-panel-container, #v_upinfo, .up-info-container");
             if (upPanel) {
                 return {
                     container,
-                    referenceNode: upPanel.nextSibling,
+                    referenceNode: upPanel.nextElementSibling,
                     mode,
                 };
             }
             return {
                 container,
-                referenceNode: container.firstChild,
+                referenceNode: container.firstElementChild,
                 mode,
             };
         }
@@ -153,9 +155,9 @@ export function resolveSidebarMountTarget(doc: Document): SidebarMountTarget | n
                 findDirectChildBySelector(container, ".video-pod-above-modules, #danmukuBox") ??
                 findDirectChildBySelector(container, ".up-panel-container, #v_upinfo");
             if (clearanceAnchor) {
-                return { container, referenceNode: clearanceAnchor.nextSibling, mode };
+                return { container, referenceNode: clearanceAnchor.nextElementSibling, mode };
             }
-            return { container, referenceNode: container.firstChild, mode };
+            return { container, referenceNode: container.firstElementChild, mode };
         }
         default:
             return assertNever(mode);

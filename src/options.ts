@@ -33,6 +33,7 @@ import {
     persistLanguagePreference,
 } from "./utils/i18n";
 
+import { assertNever } from "./content/cleanerCore";
 import {
     CleanerPreferencesHandle,
     CleanerTabId,
@@ -74,6 +75,10 @@ const TAB_HASH_ALIASES: Record<string, string> = {
     "content-filters": "attribute-rules",
     filters: "attribute-rules",
     attributes: "attribute-rules",
+    "charging-cleaner": "charging-rules",
+    charging: "charging-rules",
+    "charge-only": "charging-rules",
+    powered: "charging-rules",
     "blocking-rules": "text-rules",
     "block-patterns": "text-rules",
     patterns: "text-rules",
@@ -92,32 +97,56 @@ function isCleanerTabId(value: string | null | undefined): value is CleanerTabId
         value === "ui-space" ||
         value === "text-rules" ||
         value === "attribute-rules" ||
+        value === "charging-rules" ||
         value === "skip-controls" ||
         value === "player"
     );
 }
 
-type CleanerModuleGroup = "ui-cleaner" | "content-cleaner" | "video-cleaner";
+type CleanerModuleGroup = "ui-cleaner" | "content-cleaner" | "charging-cleaner" | "video-cleaner";
 
 function isCleanerModuleGroup(value: string | null | undefined): value is CleanerModuleGroup {
-    return value === "ui-cleaner" || value === "content-cleaner" || value === "video-cleaner";
+    return (
+        value === "ui-cleaner" ||
+        value === "content-cleaner" ||
+        value === "charging-cleaner" ||
+        value === "video-cleaner"
+    );
 }
 
 function isModuleGroupEnabled(group: CleanerModuleGroup): boolean {
     if (!Config.config) return true;
-    if (group === "ui-cleaner") return Config.config.enableUiCleaner !== false;
-    if (group === "content-cleaner") return Config.config.enableContentCleaner !== false;
-    return !Config.config.disableSkipping;
+    switch (group) {
+        case "ui-cleaner":
+            return Config.config.enableUiCleaner !== false;
+        case "content-cleaner":
+            return Config.config.enableContentCleaner !== false;
+        case "charging-cleaner":
+            return Config.config.cleanerHideChargingVideos !== false;
+        case "video-cleaner":
+            return !Config.config.disableSkipping;
+        default:
+            return assertNever(group);
+    }
 }
 
 function setModuleGroupEnabled(group: CleanerModuleGroup, enabled: boolean): void {
     if (!Config.config) return;
-    if (group === "ui-cleaner") {
-        Config.config.enableUiCleaner = enabled;
-    } else if (group === "content-cleaner") {
-        Config.config.enableContentCleaner = enabled;
-    } else {
-        Config.config.disableSkipping = !enabled;
+    switch (group) {
+        case "ui-cleaner":
+            Config.config.enableUiCleaner = enabled;
+            break;
+        case "content-cleaner":
+            Config.config.enableContentCleaner = enabled;
+            break;
+        case "charging-cleaner":
+            Config.config.cleanerHideChargingVideos = enabled;
+            break;
+        case "video-cleaner":
+            Config.config.disableSkipping = !enabled;
+            break;
+        default:
+            assertNever(group);
     }
 }
 
@@ -637,7 +666,12 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
         return;
     }
 
-    if ("enableUiCleaner" in changes || "enableContentCleaner" in changes || "disableSkipping" in changes) {
+    if (
+        "enableUiCleaner" in changes ||
+        "enableContentCleaner" in changes ||
+        "cleanerHideChargingVideos" in changes ||
+        "disableSkipping" in changes
+    ) {
         syncSidebarModuleStatesFn?.(true, false);
     }
 

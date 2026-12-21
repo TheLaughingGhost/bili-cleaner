@@ -285,7 +285,7 @@ export class VideoFragmentPanel {
                 void this.loadBuiltinFragments(currentVideoId);
             }
 
-            this.ensureMounted();
+            this.scheduleEnsureMounted();
             this.renderPanel();
         } catch (error) {
             if (!this.disposed) {
@@ -348,7 +348,8 @@ export class VideoFragmentPanel {
 
         const alreadyAtTarget =
             this.hostElement.parentElement === target.container &&
-            this.hostElement.nextSibling === target.referenceNode;
+            (this.hostElement.nextSibling === target.referenceNode ||
+                this.hostElement.nextElementSibling === target.referenceNode);
         const alreadySameNodeRef =
             target.referenceNode === this.hostElement &&
             this.hostElement.parentElement === target.container;

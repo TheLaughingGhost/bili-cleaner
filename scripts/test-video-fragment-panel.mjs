@@ -12,36 +12,74 @@ import { isPageMountReady, readPageMountState } from "../src/document/pageMount.
 import { resolveSettledPageReadyReason } from "../src/content/pageReadinessCore.ts";
 import { stripBilibiliLocalePrefix } from "../src/content/cleanerCore.ts";
 
+class FakeComment {
+    constructor(data = "") {
+        this.nodeType = 8;
+        this.data = data;
+        this.parentElement = null;
+        this.parentNode = null;
+    }
+
+    get nextSibling() {
+        if (!this.parentElement) return null;
+        const idx = this.parentElement.childNodes.indexOf(this);
+        return idx >= 0 && idx + 1 < this.parentElement.childNodes.length
+            ? this.parentElement.childNodes[idx + 1]
+            : null;
+    }
+}
+
 class FakeElement {
     constructor(tagName, { id = "", classes = [], attrs = {}, hidden = false, style = {} } = {}) {
+        this.nodeType = 1;
         this.tagName = tagName;
         this.id = id;
         this._classes = new Set(classes);
         this._attrs = new Map(Object.entries(attrs));
         this.hidden = hidden;
         this.style = { display: "", visibility: "", ...style };
-        this.children = [];
+        this.childNodes = [];
         this.parentElement = null;
         this.parentNode = null;
+    }
+
+    get children() {
+        return this.childNodes.filter((n) => n instanceof FakeElement);
     }
 
     append(child) {
         child.parentElement = this;
         child.parentNode = this;
-        this.children.push(child);
+        this.childNodes.push(child);
         return child;
     }
 
     get firstChild() {
+        return this.childNodes[0] ?? null;
+    }
+
+    get firstElementChild() {
         return this.children[0] ?? null;
     }
 
     get nextSibling() {
         if (!this.parentElement) return null;
-        const idx = this.parentElement.children.indexOf(this);
-        return idx >= 0 && idx + 1 < this.parentElement.children.length
-            ? this.parentElement.children[idx + 1]
+        const idx = this.parentElement.childNodes.indexOf(this);
+        return idx >= 0 && idx + 1 < this.parentElement.childNodes.length
+            ? this.parentElement.childNodes[idx + 1]
             : null;
+    }
+
+    get nextElementSibling() {
+        if (!this.parentElement) return null;
+        const idx = this.parentElement.childNodes.indexOf(this);
+        if (idx < 0) return null;
+        for (let i = idx + 1; i < this.parentElement.childNodes.length; i++) {
+            if (this.parentElement.childNodes[i] instanceof FakeElement) {
+                return this.parentElement.childNodes[i];
+            }
+        }
+        return null;
     }
 
     getAttribute(name) {
@@ -58,11 +96,21 @@ class FakeElement {
                 return false;
             });
     }
+
+    closest(selectorList) {
+        let cur = this;
+        while (cur) {
+            if (typeof cur.matches === "function" && cur.matches(selectorList)) return cur;
+            cur = cur.parentElement;
+        }
+        return null;
+    }
 }
 
 function createMockDoc({
     screen = "normal",
     withUpPanel = true,
+    withTrailingCommentAfterUp = false,
     withRcmdTab = true,
     useDanmakuFallback = false,
     withHiddenDuplicate = false,
@@ -97,6 +145,9 @@ function createMockDoc({
         : null;
     const inner = new FakeElement("div", { classes: ["right-container-inner", "scroll-sticky"] });
     const upPanel = withUpPanel ? inner.append(new FakeElement("div", { classes: ["up-panel-container"] })) : null;
+    if (withTrailingCommentAfterUp) {
+        inner.append(new FakeComment("v-if"));
+    }
     const aboveModules = inner.append(new FakeElement("div", { classes: ["video-pod-above-modules"] }));
     const rcmdTab = withRcmdTab ? inner.append(new FakeElement("div", { classes: ["rcmd-tab"] })) : null;
     const map = new Map([
@@ -116,11 +167,15 @@ function createMockDoc({
     };
 }
 
-test("resolveSidebarMountTarget mounts directly under .up-panel-container in normal mode and falls back when absent", () => {
+test("resolveSidebarMountTarget mounts directly under .up-panel-container in normal mode, skips trailing Vue comment anchors, and falls back when absent", () => {
     const prevHtmlElement = globalThis.HTMLElement;
     globalThis.HTMLElement = FakeElement;
     try {
-        const { doc, inner, aboveModules } = createMockDoc({ screen: "normal", withUpPanel: true });
+        const { doc, inner, aboveModules } = createMockDoc({
+            screen: "normal",
+            withUpPanel: true,
+            withTrailingCommentAfterUp: true,
+        });
         const target = resolveSidebarMountTarget(doc);
         assert.ok(target);
         assert.equal(target.mode, "normal");
@@ -188,39 +243,70 @@ test("resolveSidebarMountTarget falls back to #danmukuBox parent when standard s
     }
 });
 
-test("readPageMountState and isPageMountReady detect #app, [data-v-app], and hydrated Bilibili player", () => {
+test("readPageMountState and isPageMountReady guard unhydrated #app against #biliMainHeader micro-app and early window.player", () => {
     const prevDoc = globalThis.document;
     const prevWin = globalThis.window;
     try {
-        // Case 1: #app has no __vue__/__vue_app__, but child [data-v-app] has __vue_app__ (live Bilibili header pattern)
+        // Case 1: #app is still unhydrated SSR HTML while #biliMainHeader[data-v-app] and window.player
+        // are already mounted — MUST stay unready so extension injectors don't break video.*.js hydration.
         const appNoVue = new FakeElement("div", { id: "app", classes: ["app-v1"] });
-        const headerVue3 = new FakeElement("div", { id: "biliMainHeader", attrs: { "data-v-app": "" } });
+        const headerVue3 = appNoVue.append(new FakeElement("div", { id: "biliMainHeader", attrs: { "data-v-app": "" } }));
         headerVue3.__vue_app__ = { version: "3" };
-        globalThis.document = {
-            querySelector: (sel) => (sel === "#app" ? appNoVue : null),
-            querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3] : []),
-        };
-        globalThis.window = {};
-        const stateVue3Child = readPageMountState();
-        assert.equal(stateVue3Child.vue3, true);
-        assert.equal(isPageMountReady(stateVue3Child), true);
-
-        // Case 2: #app has neither Vue marker, but window.player.getManifest and .bpx-player-container are live
-        const playerNode = new FakeElement("div", { classes: ["bpx-player-container"] });
+        const playerNode = appNoVue.append(new FakeElement("div", { classes: ["bpx-player-container"] }));
         globalThis.document = {
             querySelector: (sel) => {
                 if (sel === "#app") return appNoVue;
                 if (sel === ".bpx-player-container") return playerNode;
                 return null;
             },
-            querySelectorAll: () => [],
+            querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3] : []),
         };
         globalThis.window = { player: { getManifest: () => ({ bvid: "BV1demo000001" }) } };
-        const statePlayer = readPageMountState();
-        assert.equal(statePlayer.playerMounted, true);
-        assert.equal(isPageMountReady(statePlayer), true);
+        const stateUnhydratedApp = readPageMountState();
+        assert.equal(stateUnhydratedApp.hasAppRoot, true);
+        assert.equal(stateUnhydratedApp.vue2, false);
+        assert.equal(stateUnhydratedApp.vue3, false);
+        assert.equal(stateUnhydratedApp.playerMounted, true);
+        assert.equal(isPageMountReady(stateUnhydratedApp), false);
 
-        // Case 3: Next.js SSR page before hydration stays unready even if player exists
+        // Case 2: Once #mirror-vdcon (main watch-page subtree inside #app) hydrates with Vue 3/2, ready becomes true
+        const mirrorVdcon = appNoVue.append(new FakeElement("div", { id: "mirror-vdcon" }));
+        mirrorVdcon.__vueParentComponent = { uid: 1 };
+        globalThis.document = {
+            querySelector: (sel) => {
+                if (sel === "#app") return appNoVue;
+                if (sel === "#mirror-vdcon") return mirrorVdcon;
+                if (sel === ".bpx-player-container") return playerNode;
+                return null;
+            },
+            querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3] : []),
+        };
+        const stateHydratedSubtree = readPageMountState();
+        assert.equal(stateHydratedSubtree.vue3, true);
+        assert.equal(isPageMountReady(stateHydratedSubtree), true);
+
+        // Case 3: Standalone non-header [data-v-app] or bare player page WITHOUT #app is ready
+        const standaloneApp = new FakeElement("div", { id: "customRoot", attrs: { "data-v-app": "" } });
+        standaloneApp.__vue_app__ = { version: "3" };
+        globalThis.document = {
+            querySelector: (sel) => (sel === ".bpx-player-container" ? playerNode : null),
+            querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3, standaloneApp] : []),
+        };
+        const stateStandaloneVue3 = readPageMountState();
+        assert.equal(stateStandaloneVue3.hasAppRoot, false);
+        assert.equal(stateStandaloneVue3.vue3, true);
+        assert.equal(isPageMountReady(stateStandaloneVue3), true);
+
+        globalThis.document = {
+            querySelector: (sel) => (sel === ".bpx-player-container" ? playerNode : null),
+            querySelectorAll: () => [],
+        };
+        const stateBarePlayer = readPageMountState();
+        assert.equal(stateBarePlayer.hasAppRoot, false);
+        assert.equal(stateBarePlayer.playerMounted, true);
+        assert.equal(isPageMountReady(stateBarePlayer), true);
+
+        // Case 4: Next.js SSR page before hydration stays unready even if player exists
         const nextRoot = new FakeElement("div", { id: "__next" });
         globalThis.document = {
             querySelector: (sel) => {
@@ -240,7 +326,7 @@ test("readPageMountState and isPageMountReady detect #app, [data-v-app], and hyd
     }
 });
 
-test("resolveSettledPageReadyReason resolves safely when MAIN-world signal is absent", () => {
+test("resolveSettledPageReadyReason avoids interactive unlock on framework roots and resolves safely after document complete", () => {
     assert.equal(
         resolveSettledPageReadyReason({
             elapsedMs: 400,
@@ -269,6 +355,16 @@ test("resolveSettledPageReadyReason resolves safely when MAIN-world signal is ab
             hasFrameworkRoot: true,
             hasRenderedAppSurface: true,
         }),
+        null
+    );
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 3600,
+            completeElapsedMs: null,
+            readyState: "interactive",
+            hasFrameworkRoot: false,
+            hasRenderedAppSurface: true,
+        }),
         "settled-dom fallback: rendered app surface"
     );
     assert.equal(
@@ -276,7 +372,7 @@ test("resolveSettledPageReadyReason resolves safely when MAIN-world signal is ab
             elapsedMs: 3600,
             completeElapsedMs: null,
             readyState: "loading",
-            hasFrameworkRoot: true,
+            hasFrameworkRoot: false,
             hasRenderedAppSurface: true,
         }),
         null

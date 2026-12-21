@@ -21,6 +21,7 @@ export function resolveSettledPageReadyReason(input: SettledPageReadyInput): str
         }
     }
     if (
+        !input.hasFrameworkRoot &&
         input.readyState !== "loading" &&
         input.hasRenderedAppSurface &&
         input.elapsedMs >= INTERACTIVE_SURFACE_DELAY_MS
