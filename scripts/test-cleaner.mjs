@@ -9,9 +9,14 @@ import {
     extractSpaceUidFromUrl,
     findMatchingPattern,
     formatDurationLabel,
+    formatVideoSegmentTimeRange,
+    getHiddenItemCleanerGroup,
+    groupHiddenPageItems,
+    HIDDEN_CLEANER_GROUPS,
     isHiddenItemKind,
     isHiddenItemReason,
     isUploaderInChargingList,
+    isVideoSegmentAction,
     normalizeChargingListMode,
     normalizeChargingUpList,
     normalizeHiddenPageItems,
@@ -872,6 +877,89 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.ruleSource, "custom");
     assert.equal(statusHit.matchField, "status");
     assert.equal(statusHit.detail, "StatusOnly");
+});
+
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, and Video Cleaner buckets", () => {
+    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "video"]);
+
+    assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
+    assert.equal(getHiddenItemCleanerGroup("ui-search-trending"), "ui");
+    assert.equal(getHiddenItemCleanerGroup("ui-video-vip-entry"), "ui");
+    assert.equal(getHiddenItemCleanerGroup("ui-dynamic-trending"), "ui");
+
+    assert.equal(getHiddenItemCleanerGroup("content-charging"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-duration"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-title"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-uploader"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-status"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-comment"), "content");
+    assert.equal(getHiddenItemCleanerGroup("sponsor-dynamic"), "content");
+    assert.equal(getHiddenItemCleanerGroup("sponsor-comment"), "content");
+
+    assert.equal(getHiddenItemCleanerGroup("video-segment"), "video");
+
+    assert.equal(isHiddenItemKind("segment"), true);
+    assert.equal(isHiddenItemReason("video-segment"), true);
+    assert.equal(isVideoSegmentAction("auto-skip"), true);
+    assert.equal(isVideoSegmentAction("manual-skip"), true);
+    assert.equal(isVideoSegmentAction("mute"), true);
+    assert.equal(isVideoSegmentAction("poi-auto"), true);
+    assert.equal(isVideoSegmentAction("poi-manual"), true);
+    assert.equal(isVideoSegmentAction("full"), true);
+    assert.equal(isVideoSegmentAction("overlay"), true);
+    assert.equal(isVideoSegmentAction("invalid"), false);
+
+    assert.equal(formatVideoSegmentTimeRange([55, 120], "auto-skip"), "0:55 \u2013 2:00");
+    assert.equal(formatVideoSegmentTimeRange([3665, 3720], "mute"), "1:01:05 \u2013 1:02:00");
+    assert.equal(formatVideoSegmentTimeRange([185, 185], "poi-manual"), "3:05");
+    assert.equal(formatVideoSegmentTimeRange([185, 185], "poi-auto"), "3:05");
+    assert.equal(formatVideoSegmentTimeRange([0, 420], "full"), "");
+    assert.equal(formatVideoSegmentTimeRange([], "auto-skip"), "");
+
+    const normalized = normalizeHiddenPageItems([
+        { id: "u1", kind: "ui", reason: "ui-nav-app", label: "" },
+        { id: "c1", kind: "video", reason: "content-title", label: "Demo", rulePattern: "Clickbait" },
+        { id: "c2", kind: "sponsor", reason: "sponsor-dynamic", label: "Sponsored post" },
+        {
+            id: "v1",
+            kind: "segment",
+            reason: "video-segment",
+            label: "0:55 \u2013 2:00",
+            segmentCategory: "sponsor",
+            segmentAction: "auto-skip",
+            segmentTimeRange: "0:55 \u2013 2:00",
+        },
+        {
+            id: "v2",
+            kind: "segment",
+            reason: "video-segment",
+            label: "3:05",
+            segmentCategory: "poi_highlight",
+            segmentAction: "bad-action",
+            segmentTimeRange: "3:05",
+        },
+    ]);
+
+    assert.equal(normalized.length, 5);
+    assert.equal(normalized[3].segmentCategory, "sponsor");
+    assert.equal(normalized[3].segmentAction, "auto-skip");
+    assert.equal(normalized[3].segmentTimeRange, "0:55 \u2013 2:00");
+    assert.equal(normalized[4].segmentAction, undefined);
+
+    const grouped = groupHiddenPageItems(normalized);
+    assert.equal(grouped.ui.length, 1);
+    assert.equal(grouped.content.length, 2);
+    assert.equal(grouped.video.length, 2);
+    assert.equal(grouped.ui.length + grouped.content.length + grouped.video.length, normalized.length);
+    assert.deepEqual(
+        grouped.content.map((item) => item.id),
+        ["c1", "c2"]
+    );
+    assert.deepEqual(
+        grouped.video.map((item) => item.id),
+        ["v1", "v2"]
+    );
 });
 
 

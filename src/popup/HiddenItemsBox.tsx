@@ -4,11 +4,15 @@ import type { StorageChangesObject } from "../config/config";
 import {
     assertNever,
     ChargingListMode,
+    groupHiddenPageItems,
+    HIDDEN_CLEANER_GROUPS,
+    HiddenCleanerGroup,
     HiddenItemKind,
     HiddenItemReason,
     HiddenPageItem,
     HiddenRuleSource,
     normalizeHiddenPageItems,
+    VideoSegmentAction,
 } from "../content/cleanerCore";
 import type { Message } from "../messageTypes";
 import { translate as t } from "../utils/i18n";
@@ -21,11 +25,13 @@ export interface HiddenItemsBoxHandle {
     refresh: () => void;
 }
 
-const DRAWER_ID = "sb-hidden-items-drawer";
-
 const WATCHED_CONFIG_KEYS = new Set<string>([
     "enableUiCleaner",
     "enableContentCleaner",
+    "disableSkipping",
+    "categorySelections",
+    "muteSegments",
+    "fullVideoSegments",
     "cleanerHideNavApp",
     "cleanerHideNavMatch",
     "cleanerHideNavShow",
@@ -63,6 +69,75 @@ const WATCHED_CONFIG_KEYS = new Set<string>([
     "dynamicSponsorSelections",
 ]);
 
+function getCleanerGroupLabel(group: HiddenCleanerGroup): string {
+    switch (group) {
+        case "ui":
+            return t("optionsGroupUiCleaner", "UI Cleaner");
+        case "content":
+            return t("optionsGroupContentCleaner", "Content Cleaner");
+        case "video":
+            return t("optionsGroupVideoCleaner", "Video Cleaner");
+        default:
+            return assertNever(group);
+    }
+}
+
+function getCleanerGroupEmptyText(group: HiddenCleanerGroup): string {
+    switch (group) {
+        case "ui":
+            return t("bcPopupHiddenUiEmpty", "No UI elements hidden on this page.");
+        case "content":
+            return t("bcPopupHiddenContentEmpty", "No content items hidden on this page.");
+        case "video":
+            return t("bcPopupHiddenVideoEmpty", "No video segments active on this page.");
+        default:
+            return assertNever(group);
+    }
+}
+
+function isCleanerGroupEnabled(group: HiddenCleanerGroup): boolean {
+    const cfg = Config.config;
+    if (!cfg) return true;
+    switch (group) {
+        case "ui":
+            return cfg.enableUiCleaner !== false;
+        case "content":
+            return cfg.enableContentCleaner !== false;
+        case "video":
+            return !cfg.disableSkipping;
+        default:
+            return assertNever(group);
+    }
+}
+
+function renderCleanerGroupIcon(group: HiddenCleanerGroup): JSX.Element {
+    switch (group) {
+        case "ui":
+            return (
+                <svg className="sbHiddenBox-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+                    <rect x="2.5" y="3.8" width="15" height="12.4" rx="2.2" stroke="currentColor" strokeWidth="1.6" />
+                    <path d="M2.5 8.2h15" stroke="currentColor" strokeWidth="1.5" />
+                    <circle cx="5.6" cy="6" r="0.85" fill="currentColor" />
+                    <circle cx="8.4" cy="6" r="0.85" fill="currentColor" />
+                </svg>
+            );
+        case "content":
+            return (
+                <svg className="sbHiddenBox-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+                    <path d="M3.5 5.5h13M5.5 10h9M7.8 14.5h4.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+                </svg>
+            );
+        case "video":
+            return (
+                <svg className="sbHiddenBox-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+                    <path d="M3.5 5.6l5.6 4.4-5.6 4.4V5.6ZM10.8 5.6l5.7 4.4-5.7 4.4V5.6Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+                </svg>
+            );
+        default:
+            return assertNever(group);
+    }
+}
+
 function getKindLabel(kind: HiddenItemKind): string {
     switch (kind) {
         case "ui":
@@ -77,6 +152,8 @@ function getKindLabel(kind: HiddenItemKind): string {
             return t("bcHiddenKindSelector", "Filter");
         case "sponsor":
             return t("bcHiddenKindSponsor", "Sponsor");
+        case "segment":
+            return t("bcHiddenKindSegment", "Segment");
         default:
             return assertNever(kind);
     }
@@ -215,6 +292,7 @@ function getUiReasonCopy(reason: HiddenItemReason): UiReasonCopy | null {
         case "content-comment":
         case "sponsor-dynamic":
         case "sponsor-comment":
+        case "video-segment":
             return null;
         default:
             return assertNever(reason);
@@ -245,6 +323,28 @@ function getChargingModeReasonTag(mode: ChargingListMode | undefined): string {
     }
 }
 
+function getVideoSegmentActionLabel(action: VideoSegmentAction | undefined): string {
+    if (!action) return t("optionsGroupVideoCleaner", "Video Cleaner");
+    switch (action) {
+        case "auto-skip":
+            return t("autoSkip", "Auto Skip");
+        case "manual-skip":
+            return t("manualSkip", "Manual Skip");
+        case "mute":
+            return t("bcHiddenVideoActionMute", "Mute");
+        case "poi-auto":
+            return t("autoSkip_POI", "Auto skip to the start");
+        case "poi-manual":
+            return t("manualSkip_POI", "Ask when video loads");
+        case "full":
+            return t("bcHiddenVideoActionFull", "Full Video");
+        case "overlay":
+            return t("showOverlay", "Show In Seek Bar");
+        default:
+            return assertNever(action);
+    }
+}
+
 function formatCreatorSummary(name?: string, id?: string, fallbackDetail?: string): string {
     const cleanName = name?.trim() ?? "";
     const cleanId = id?.trim() ?? "";
@@ -268,19 +368,18 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
     const kindLabel = getKindLabel(item.kind);
     const uiCopy = getUiReasonCopy(item.reason);
     if (uiCopy) {
-        const uiCleanerGroup = t("optionsGroupUiCleaner", "UI Cleaner");
         if (item.label) {
             return {
                 kindLabel,
                 primaryText: item.label,
-                reasonTitle: `${uiCleanerGroup} \u00b7 ${uiCopy.section}`,
+                reasonTitle: uiCopy.section,
                 reasonDetail: uiCopy.title,
             };
         }
         return {
             kindLabel,
             primaryText: uiCopy.title,
-            reasonTitle: `${uiCleanerGroup} \u00b7 ${uiCopy.section}`,
+            reasonTitle: uiCopy.section,
             reasonDetail: uiCopy.desc,
         };
     }
@@ -421,6 +520,18 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
                 reasonDetail: t("bcHiddenDetailSponsorComment", "Comment contains promotional goods link"),
             };
         }
+        case "video-segment": {
+            const categoryKey = item.segmentCategory || "sponsor";
+            const categoryLabel = t(`category_${categoryKey}`, categoryKey);
+            const actionLabel = getVideoSegmentActionLabel(item.segmentAction);
+            const rangeText = item.segmentTimeRange || item.label || "";
+            return {
+                kindLabel,
+                primaryText: categoryLabel,
+                reasonTitle: actionLabel,
+                ruleChip: rangeText || undefined,
+            };
+        }
         case "ui-nav-app":
         case "ui-nav-match":
         case "ui-nav-show":
@@ -453,7 +564,11 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
     function HiddenItemsBox({ sendTabMessage }, ref) {
         const [items, setItems] = React.useState<HiddenPageItem[]>([]);
         const [supported, setSupported] = React.useState<boolean>(false);
-        const [expanded, setExpanded] = React.useState<boolean>(false);
+        const [expandedGroups, setExpandedGroups] = React.useState<Record<HiddenCleanerGroup, boolean>>({
+            ui: false,
+            content: false,
+            video: false,
+        });
         const [refreshNonce, setRefreshNonce] = React.useState<number>(0);
 
         const triggerRefresh = React.useCallback(() => {
@@ -514,90 +629,124 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
             };
         }, [triggerRefresh]);
 
+        const groupedItems = React.useMemo(() => groupHiddenPageItems(items), [items]);
+
+        const toggleGroup = React.useCallback((group: HiddenCleanerGroup) => {
+            setExpandedGroups((prev) => ({
+                ...prev,
+                [group]: !prev[group],
+            }));
+        }, []);
+
         if (!supported) {
             return null;
         }
 
-        const count = items.length;
-        const titleLabel = t("bcPopupHiddenTitle", "Hidden on this page");
+        const sectionLabel = t("bcPopupHiddenTitle", "Hidden on this page");
+        const moduleOffLabel = t("bcPopupModuleOff", "Off");
 
         return (
-            <section className="sbCard sbHiddenBox" aria-label={titleLabel}>
-                <button
-                    type="button"
-                    className="sbHiddenBox-toggle"
-                    aria-expanded={expanded}
-                    aria-controls={DRAWER_ID}
-                    onClick={() => setExpanded((prev) => !prev)}
-                >
-                    <span className="sbHiddenBox-titleGroup">
-                        <span className="sbHiddenBox-title">{titleLabel}</span>
-                        <span className={"sbHiddenBox-count" + (count === 0 ? " is-zero" : "")}>{count}</span>
-                    </span>
-                    <svg
-                        className={"sbHiddenBox-caret" + (expanded ? " open" : "")}
-                        width="14"
-                        height="14"
-                        viewBox="0 0 16 16"
-                        fill="none"
-                        aria-hidden="true"
-                    >
-                        <path
-                            d="M4 6.25L8 10.25L12 6.25"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        />
-                    </svg>
-                </button>
+            <div className="sbHiddenGroups" role="region" aria-label={sectionLabel}>
+                {HIDDEN_CLEANER_GROUPS.map((group) => {
+                    const groupItems = groupedItems[group];
+                    const count = groupItems.length;
+                    const expanded = expandedGroups[group];
+                    const enabled = isCleanerGroupEnabled(group);
+                    const titleLabel = getCleanerGroupLabel(group);
+                    const drawerId = `sb-hidden-drawer-${group}`;
 
-                {expanded && (
-                    <div id={DRAWER_ID} className="sbHiddenDrawer">
-                        {count === 0 ? (
-                            <div className="sbHiddenEmpty">
-                                {t("bcPopupHiddenEmpty", "No items hidden on this page.")}
-                            </div>
-                        ) : (
-                            <ul className="sbHiddenList">
-                                {items.map((item) => {
-                                    const { kindLabel, primaryText, reasonTitle, ruleChip, reasonDetail } =
-                                        formatHiddenItemDisplay(item);
-                                    return (
-                                        <li key={item.id} className="sbHiddenItem">
-                                            <div className="sbHiddenItem-top">
-                                                <span className={`sbHiddenKind sbHiddenKind-${item.kind}`}>
-                                                    {kindLabel}
-                                                </span>
-                                                <span className="sbHiddenItem-label" title={primaryText}>
-                                                    {primaryText}
-                                                </span>
-                                            </div>
-                                            <div className="sbHiddenItem-reason" title={reasonTitle}>
-                                                {reasonTitle}
-                                            </div>
-                                            {(ruleChip || reasonDetail) && (
-                                                <div className="sbHiddenItem-meta">
-                                                    {ruleChip && (
-                                                        <span className="sbHiddenItem-rule" title={ruleChip}>
-                                                            {ruleChip}
-                                                        </span>
-                                                    )}
-                                                    {reasonDetail && (
-                                                        <span className="sbHiddenItem-detail" title={reasonDetail}>
-                                                            {reasonDetail}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        )}
-                    </div>
-                )}
-            </section>
+                    return (
+                        <section
+                            key={group}
+                            className={"sbCard sbHiddenBox" + (!enabled ? " is-module-off" : "")}
+                            data-cleaner-group={group}
+                            aria-label={titleLabel}
+                        >
+                            <button
+                                type="button"
+                                className="sbHiddenBox-toggle"
+                                aria-expanded={expanded}
+                                aria-controls={drawerId}
+                                onClick={() => toggleGroup(group)}
+                            >
+                                <span className="sbHiddenBox-titleGroup">
+                                    {renderCleanerGroupIcon(group)}
+                                    <span className="sbHiddenBox-title">{titleLabel}</span>
+                                    {!enabled && <span className="sbHiddenBox-paused">{moduleOffLabel}</span>}
+                                </span>
+                                <span className="sbHiddenBox-right">
+                                    <span className={"sbHiddenBox-count" + (count === 0 ? " is-zero" : "")}>
+                                        {count}
+                                    </span>
+                                    <svg
+                                        className={"sbHiddenBox-caret" + (expanded ? " open" : "")}
+                                        width="14"
+                                        height="14"
+                                        viewBox="0 0 16 16"
+                                        fill="none"
+                                        aria-hidden="true"
+                                    >
+                                        <path
+                                            d="M4 6.25L8 10.25L12 6.25"
+                                            stroke="currentColor"
+                                            strokeWidth="1.6"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                </span>
+                            </button>
+
+                            {expanded && (
+                                <div id={drawerId} className="sbHiddenDrawer">
+                                    {count === 0 ? (
+                                        <div className="sbHiddenEmpty">{getCleanerGroupEmptyText(group)}</div>
+                                    ) : (
+                                        <ul className="sbHiddenList">
+                                            {groupItems.map((item) => {
+                                                const { kindLabel, primaryText, reasonTitle, ruleChip, reasonDetail } =
+                                                    formatHiddenItemDisplay(item);
+                                                return (
+                                                    <li key={item.id} className="sbHiddenItem">
+                                                        <div className="sbHiddenItem-top">
+                                                            <span className={`sbHiddenKind sbHiddenKind-${item.kind}`}>
+                                                                {kindLabel}
+                                                            </span>
+                                                            <span className="sbHiddenItem-label" title={primaryText}>
+                                                                {primaryText}
+                                                            </span>
+                                                        </div>
+                                                        <div className="sbHiddenItem-reason" title={reasonTitle}>
+                                                            {reasonTitle}
+                                                        </div>
+                                                        {(ruleChip || reasonDetail) && (
+                                                            <div className="sbHiddenItem-meta">
+                                                                {ruleChip && (
+                                                                    <span className="sbHiddenItem-rule" title={ruleChip}>
+                                                                        {ruleChip}
+                                                                    </span>
+                                                                )}
+                                                                {reasonDetail && (
+                                                                    <span
+                                                                        className="sbHiddenItem-detail"
+                                                                        title={reasonDetail}
+                                                                    >
+                                                                        {reasonDetail}
+                                                                    </span>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </li>
+                                                );
+                                            })}
+                                        </ul>
+                                    )}
+                                </div>
+                            )}
+                        </section>
+                    );
+                })}
+            </div>
         );
     }
 );

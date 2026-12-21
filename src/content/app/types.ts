@@ -127,7 +127,6 @@ export interface ContentEventMap {
     [CONTENT_EVENTS.PLAYER_PAUSE]: { video: HTMLVideoElement };
     [CONTENT_EVENTS.PLAYER_WAITING]: { video: HTMLVideoElement };
     [CONTENT_EVENTS.PLAYER_RATE_CHANGED]: { video: HTMLVideoElement; playbackRate: number };
-    [CONTENT_EVENTS.UI_POPUP_CLOSED]: Record<string, never>;
 }
 
 export interface ContentCommandDefinition<Payload = void, Result = void> {
@@ -197,7 +196,5 @@ export interface ContentCommandMap {
     "ui/updatePreviewBar": ContentCommandDefinition<void, void>;
     "ui/updateActiveSegment": ContentCommandDefinition<{ currentTime: number }, void>;
     "ui/updatePlayerButtons": ContentCommandDefinition<void, void>;
-    "popup/openInfoMenu": ContentCommandDefinition<void, void>;
-    "popup/closeInfoMenu": ContentCommandDefinition<{ onlyOverlay?: boolean } | void, void>;
     "config/applyCategoryColors": ContentCommandDefinition<void, void>;
 }

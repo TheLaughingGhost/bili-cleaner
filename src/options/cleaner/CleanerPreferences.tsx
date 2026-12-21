@@ -67,8 +67,7 @@ type BooleanCleanerKey =
     | "hideUploadButtonPlayerControls"
     | "hideDeleteButtonPlayerControls"
     | "hideSkipButtonPlayerControls"
-    | "showTimeWithSkips"
-    | "cleanPopup";
+    | "showTimeWithSkips";
 
 type PlayerToolbarIconKey =
     | "hideInfoButtonPlayerControls"
@@ -184,7 +183,6 @@ const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
     "hideDeleteButtonPlayerControls",
     "hideSkipButtonPlayerControls",
     "showTimeWithSkips",
-    "cleanPopup",
 ];
 
 function cloneConfigDefault<T>(value: T): T {
@@ -470,9 +468,7 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
 }
 
 function getPlayerControlsToggles(): readonly ToggleItemDef[] {
-    const isSafari = typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc.";
-
-    const items: ToggleItemDef[] = [
+    return [
         {
             key: "hideVideoPlayerControls",
             tab: "skip-controls",
@@ -493,20 +489,6 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
             ),
         },
     ];
-
-    if (!isSafari) {
-        items.push({
-            key: "cleanPopup",
-            tab: "skip-controls",
-            title: t("cleanPopup", "Compact popup"),
-            description: t(
-                "bcCleanPopupDesc",
-                "Hides top header controls inside the extension popup for a more compact layout."
-            ),
-        });
-    }
-
-    return items;
 }
 
 function getTextFilterToggles(): readonly ToggleItemDef[] {
@@ -813,8 +795,7 @@ export function CleanerPreferences({
             key === "hideUploadButtonPlayerControls" ||
             key === "hideDeleteButtonPlayerControls" ||
             key === "hideSkipButtonPlayerControls" ||
-            key === "showTimeWithSkips" ||
-            key === "cleanPopup"
+            key === "showTimeWithSkips"
         ) {
             return isVideoCleanerEnabled;
         }
@@ -1261,7 +1242,7 @@ export function CleanerPreferences({
         "ui-space": t("optionsItemUiSpace", "Creator Space"),
         "text-rules": t("bcTabTextRules", "Text Rules"),
         "attribute-rules": t("bcTabAttributeRules", "Attribute Rules"),
-        "skip-controls": t("optionsItemSkipControls", "Player & Popup"),
+        "skip-controls": t("optionsItemSkipControls", "Sidebar & Player"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
 
@@ -1296,7 +1277,7 @@ export function CleanerPreferences({
         ),
         "skip-controls": t(
             "bcSubtitleSkipControls",
-            "Customize the right-sidebar video fragment management panel, skip-adjusted duration display, and popup layout."
+            "Customize the right-sidebar video fragment management panel and skip-adjusted duration display on Bilibili watch pages."
         ),
         player: t(
             "bcSubtitleFrameStepping",

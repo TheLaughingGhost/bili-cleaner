@@ -2397,7 +2397,7 @@
         "message": "管理播放器上的跳過提示通知、顯示秒數與跳過前預告提醒。"
     },
     "optionsItemSkipControls": {
-        "message": "播放器與彈窗"
+        "message": "側欄與播放器"
     },
     "bcUiGroupHomeAdsTitle": {
         "message": "首頁推薦廣告與推廣卡片"
@@ -2412,7 +2412,7 @@
         "message": "分別隱藏播放頁側欄廣告卡片、推廣橫幅與多餘區塊。"
     },
     "bcPlayerControlsGroupDesc": {
-        "message": "自訂 Bilibili 播放器控制列上的擴充按鈕、扣除片段後的片長顯示與彈窗標題列。"
+        "message": "自訂播放頁右側欄的影片片段管理面板與扣除片段後的片長顯示。"
     },
     "bcCleanPopupDesc": {
         "message": "隱藏擴充功能彈出視窗頂部控制列，使版面更加精簡。"
@@ -2433,7 +2433,7 @@
         "message": "將創作者投稿頁面的篩選選項並排展開，加快瀏覽與篩選影片的速度。"
     },
     "bcSubtitleSkipControls": {
-        "message": "自訂播放頁右側欄的影片片段管理面板、扣除片段後的片長顯示與彈窗版面。"
+        "message": "自訂 Bilibili 播放頁右側欄的影片片段管理面板與扣除片段後的片長顯示。"
     },
     "bcSubtitleFilters": {
         "message": "依創作者過濾充電專屬影片與動態貼文，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
@@ -2607,5 +2607,26 @@
     },
     "bcFragmentCollapse": {
         "message": "收合面板"
+    },
+    "bcHiddenKindSegment": {
+        "message": "片段"
+    },
+    "bcPopupHiddenUiEmpty": {
+        "message": "本頁目前沒有隱藏介面元素。"
+    },
+    "bcPopupHiddenContentEmpty": {
+        "message": "本頁目前沒有隱藏內容項目。"
+    },
+    "bcPopupHiddenVideoEmpty": {
+        "message": "本頁目前沒有生效的影片片段。"
+    },
+    "bcHiddenVideoActionFull": {
+        "message": "整支影片"
+    },
+    "bcHiddenVideoActionMute": {
+        "message": "靜音"
+    },
+    "bcPopupModuleOff": {
+        "message": "已停用"
     }
 }

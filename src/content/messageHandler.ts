@@ -12,7 +12,6 @@ import { checkVideoIDChange, getChannelIDInfo, getPageType, getVideo, getVideoID
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
 import { extractSpaceUidFromUrl } from "./cleanerCore";
-import { handlePopupInfoRequest } from "./popupManager";
 import { contentState, syncContentStateStore } from "./state";
 import { refreshMinimumDuration } from "./segmentVisibility";
 import { getHiddenItemsOnPage, getSpaceOwnerInfo } from "./uiCleaner";
@@ -56,7 +55,6 @@ export function handleContentMessage(
                 time: getVideo()?.currentTime ?? 0,
             });
 
-            handlePopupInfoRequest(request.updating);
             return;
         case "getVideoID":
             (async () => {
@@ -266,9 +264,6 @@ export function handleContentMessage(
                     { source: "messageHandler.hideSegment" }
                 );
             }
-            break;
-        case "closePopup":
-            void app.commands.execute("popup/closeInfoMenu", undefined);
             break;
         case "copyToClipboard":
             navigator.clipboard.writeText(request.text);

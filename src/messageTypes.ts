@@ -23,7 +23,6 @@ interface DefaultMessage {
     | "submitTimes"
     | "refreshSegments"
     | "getLogs"
-    | "closePopup"
     | "getBuiltinFragments";
 }
 

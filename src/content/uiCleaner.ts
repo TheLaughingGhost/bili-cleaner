@@ -1429,7 +1429,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         }
     }
 
-    return collectedMeta.map((meta, index) => {
+    const domItems = collectedMeta.map((meta, index) => {
         const item: HiddenPageItem = {
             id: `${meta.kind}-${meta.reason}-${index}`,
             kind: meta.kind,
@@ -1450,6 +1450,25 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         if (meta.sponsorMatches) item.sponsorMatches = truncateHiddenLabel(meta.sponsorMatches, 80);
         return item;
     });
+
+    if (videoCleanerItemsProvider) {
+        try {
+            const videoItems = videoCleanerItemsProvider();
+            for (let i = 0; i < videoItems.length; i++) {
+                domItems.push(videoItems[i]);
+            }
+        } catch {
+            // Keep UI/Content cleaner reporting resilient if video provider throws
+        }
+    }
+
+    return domItems;
+}
+
+let videoCleanerItemsProvider: (() => HiddenPageItem[]) | null = null;
+
+export function registerVideoCleanerHiddenItemsProvider(provider: (() => HiddenPageItem[]) | null): void {
+    videoCleanerItemsProvider = provider;
 }
 
 export function getHiddenItemsOnPage(): HiddenPageItem[] {
@@ -1481,6 +1500,9 @@ function buildHiddenItemsSignature(items: readonly HiddenPageItem[]): string {
             item.minDurationText ?? "",
             item.sponsorCategory ?? "",
             item.sponsorMatches ?? "",
+            item.segmentCategory ?? "",
+            item.segmentAction ?? "",
+            item.segmentTimeRange ?? "",
         ].join(":") + "\u001f";
     }
     return sig;

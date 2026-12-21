@@ -839,7 +839,6 @@ export function openSubmissionMenu(): void {
     }
 
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        void getContentApp().commands.execute("popup/closeInfoMenu", { onlyOverlay: true });
         patchUIState({
             submissionNotice: new SubmissionNotice(getSkipNoticeContentContainer, sendSubmitMessage),
         });
@@ -857,7 +856,6 @@ export function ensureSubmissionMenuOpen(): void {
     }
 
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        void getContentApp().commands.execute("popup/closeInfoMenu", { onlyOverlay: true });
         patchUIState({
             submissionNotice: new SubmissionNotice(getSkipNoticeContentContainer, sendSubmitMessage),
         });

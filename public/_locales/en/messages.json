@@ -2397,7 +2397,7 @@
         "message": "Control on-player skip notifications, display duration, and pre-skip countdown alerts."
     },
     "optionsItemSkipControls": {
-        "message": "Player & Popup"
+        "message": "Sidebar & Player"
     },
     "bcUiGroupHomeAdsTitle": {
         "message": "Homepage Feed Ad & Promo Cards"
@@ -2412,7 +2412,7 @@
         "message": "Individually hide sidebar ad cards, promotional banners, and clutter blocks on video watch pages."
     },
     "bcPlayerControlsGroupDesc": {
-        "message": "Control extension buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup header."
+        "message": "Control the right-sidebar video fragment management panel and skip-adjusted duration display on watch pages."
     },
     "bcCleanPopupDesc": {
         "message": "Hides top header controls inside the extension popup for a more compact layout."
@@ -2433,7 +2433,7 @@
         "message": "Expand upload filter pills inline on creator pages for faster video browsing."
     },
     "bcSubtitleSkipControls": {
-        "message": "Customize the right-sidebar video fragment management panel, skip-adjusted duration display, and popup layout."
+        "message": "Customize the right-sidebar video fragment management panel and skip-adjusted duration display on Bilibili watch pages."
     },
     "bcSubtitleFilters": {
         "message": "Automatically filter charge-only videos and dynamic posts per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
@@ -2607,5 +2607,26 @@
     },
     "bcFragmentCollapse": {
         "message": "Collapse panel"
+    },
+    "bcHiddenKindSegment": {
+        "message": "Segment"
+    },
+    "bcPopupHiddenUiEmpty": {
+        "message": "No UI elements hidden on this page."
+    },
+    "bcPopupHiddenContentEmpty": {
+        "message": "No content items hidden on this page."
+    },
+    "bcPopupHiddenVideoEmpty": {
+        "message": "No video segments active on this page."
+    },
+    "bcHiddenVideoActionFull": {
+        "message": "Full Video"
+    },
+    "bcHiddenVideoActionMute": {
+        "message": "Mute"
+    },
+    "bcPopupModuleOff": {
+        "message": "Off"
     }
 }

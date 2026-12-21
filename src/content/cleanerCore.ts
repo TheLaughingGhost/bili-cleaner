@@ -555,7 +555,20 @@ export function testSampleAgainstGroup(
     return { matched: false };
 }
 
-export type HiddenItemKind = "ui" | "video" | "status" | "comment" | "selector" | "sponsor";
+export type HiddenCleanerGroup = "ui" | "content" | "video";
+
+export const HIDDEN_CLEANER_GROUPS: readonly HiddenCleanerGroup[] = ["ui", "content", "video"];
+
+export type HiddenItemKind = "ui" | "video" | "status" | "comment" | "selector" | "sponsor" | "segment";
+
+export type VideoSegmentAction =
+    | "auto-skip"
+    | "manual-skip"
+    | "mute"
+    | "poi-auto"
+    | "poi-manual"
+    | "full"
+    | "overlay";
 
 export type HiddenItemReason =
     | "ui-nav-app"
@@ -584,7 +597,8 @@ export type HiddenItemReason =
     | "content-status"
     | "content-comment"
     | "sponsor-dynamic"
-    | "sponsor-comment";
+    | "sponsor-comment"
+    | "video-segment";
 
 export interface HiddenPageItem {
     id: string;
@@ -603,11 +617,31 @@ export interface HiddenPageItem {
     minDurationText?: string;
     sponsorCategory?: string;
     sponsorMatches?: string;
+    segmentCategory?: string;
+    segmentAction?: VideoSegmentAction;
+    segmentTimeRange?: string;
 }
 
-const VALID_HIDDEN_ITEM_KINDS = new Set<string>(["ui", "video", "status", "comment", "selector", "sponsor"]);
+const VALID_HIDDEN_ITEM_KINDS = new Set<string>([
+    "ui",
+    "video",
+    "status",
+    "comment",
+    "selector",
+    "sponsor",
+    "segment",
+]);
 const VALID_RULE_SOURCES = new Set<string>(["common", "custom"]);
 const VALID_MATCH_FIELDS = new Set<string>(["title", "tag", "uploader", "status", "comment"]);
+const VALID_VIDEO_SEGMENT_ACTIONS = new Set<string>([
+    "auto-skip",
+    "manual-skip",
+    "mute",
+    "poi-auto",
+    "poi-manual",
+    "full",
+    "overlay",
+]);
 
 const VALID_HIDDEN_ITEM_REASONS = new Set<string>([
     "ui-nav-app",
@@ -637,6 +671,7 @@ const VALID_HIDDEN_ITEM_REASONS = new Set<string>([
     "content-comment",
     "sponsor-dynamic",
     "sponsor-comment",
+    "video-segment",
 ]);
 
 export function isHiddenItemKind(value: unknown): value is HiddenItemKind {
@@ -653,6 +688,88 @@ export function isHiddenRuleSource(value: unknown): value is HiddenRuleSource {
 
 export function isHiddenMatchField(value: unknown): value is HiddenMatchField {
     return typeof value === "string" && VALID_MATCH_FIELDS.has(value);
+}
+
+export function isVideoSegmentAction(value: unknown): value is VideoSegmentAction {
+    return typeof value === "string" && VALID_VIDEO_SEGMENT_ACTIONS.has(value);
+}
+
+export function getHiddenItemCleanerGroup(reason: HiddenItemReason): HiddenCleanerGroup {
+    switch (reason) {
+        case "ui-nav-app":
+        case "ui-nav-match":
+        case "ui-nav-show":
+        case "ui-nav-game":
+        case "ui-nav-location":
+        case "ui-search-placeholder":
+        case "ui-search-trending":
+        case "ui-feed-ad":
+        case "ui-feed-cheese":
+        case "ui-feed-ad-creative":
+        case "ui-video-ad-small":
+        case "ui-video-game-small":
+        case "ui-video-resource-list":
+        case "ui-video-copyright":
+        case "ui-video-vip-entry":
+        case "ui-video-note":
+        case "ui-video-port-button":
+        case "ui-dynamic-trending":
+            return "ui";
+        case "content-charging":
+        case "content-charging-selector":
+        case "content-duration":
+        case "content-title":
+        case "content-uploader":
+        case "content-status":
+        case "content-comment":
+        case "sponsor-dynamic":
+        case "sponsor-comment":
+            return "content";
+        case "video-segment":
+            return "video";
+        default:
+            return assertNever(reason);
+    }
+}
+
+export function groupHiddenPageItems(
+    items: readonly HiddenPageItem[]
+): Record<HiddenCleanerGroup, HiddenPageItem[]> {
+    const grouped: Record<HiddenCleanerGroup, HiddenPageItem[]> = {
+        ui: [],
+        content: [],
+        video: [],
+    };
+    for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const group = getHiddenItemCleanerGroup(item.reason);
+        grouped[group].push(item);
+    }
+    return grouped;
+}
+
+function formatSegmentClockSeconds(seconds: number): string {
+    const safe = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
+    const hours = Math.floor(safe / 3600);
+    const mins = Math.floor((safe % 3600) / 60);
+    const secs = safe % 60;
+    if (hours > 0) {
+        return `${hours}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+    }
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+}
+
+export function formatVideoSegmentTimeRange(
+    segment: readonly number[],
+    action: VideoSegmentAction
+): string {
+    if (action === "full" || segment.length === 0) return "";
+    const start = segment[0];
+    if (!Number.isFinite(start)) return "";
+    if (action === "poi-auto" || action === "poi-manual" || segment.length < 2 || !Number.isFinite(segment[1])) {
+        return formatSegmentClockSeconds(start);
+    }
+    return `${formatSegmentClockSeconds(start)} \u2013 ${formatSegmentClockSeconds(segment[1])}`;
 }
 
 export function truncateHiddenLabel(text: string | null | undefined, maxLen = 72): string {
@@ -727,6 +844,15 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
 
         const sponsorMatches = readOptionalTrimmedString(entry, "sponsorMatches", 80);
         if (sponsorMatches) item.sponsorMatches = sponsorMatches;
+
+        const segmentCategory = readOptionalTrimmedString(entry, "segmentCategory", 60);
+        if (segmentCategory) item.segmentCategory = segmentCategory;
+
+        if ("segmentAction" in entry && isVideoSegmentAction(entry.segmentAction)) {
+            item.segmentAction = entry.segmentAction;
+        }
+        const segmentTimeRange = readOptionalTrimmedString(entry, "segmentTimeRange", 32);
+        if (segmentTimeRange) item.segmentTimeRange = segmentTimeRange;
 
         items.push(item);
     }

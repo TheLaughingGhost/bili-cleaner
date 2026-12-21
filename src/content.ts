@@ -1,10 +1,20 @@
-import { setupUiCleaner } from "./content/uiCleaner";
+import {
+    registerVideoCleanerHiddenItemsProvider,
+    scheduleHiddenCountUpdate,
+    setupUiCleaner,
+} from "./content/uiCleaner";
+import { getRuleRuntime, isRuleEngineEnabled } from "./content/skipRules/bridge";
 import { registerSkipRules } from "./content/skipRules/runtime";
 import { recordSkippedSegments } from "./content/skipScheduler";
 import Config from "./config";
 import { createContentApp } from "./content/app";
 import { CONTENT_EVENTS } from "./content/app/events";
-import { registerPopupManager } from "./content/popupManager";
+import {
+    assertNever,
+    formatVideoSegmentTimeRange,
+    HiddenPageItem,
+    VideoSegmentAction,
+} from "./content/cleanerCore";
 import { registerPlayerUiLifecycle } from "./content/playerUi";
 import { setupPageLoadingListener } from "./content/pageReadiness";
 import {
@@ -37,9 +47,12 @@ import { DynamicListener, CommentListener } from "./render/DynamicAndCommentSpon
 import { setMessageNotice } from "./render/MessageNotice";
 import { checkPageForNewThumbnails, setupThumbnailListener } from "./thumbnail-utils/thumbnailManagement";
 import {
+    ActionType,
+    CategorySkipOption,
     ChannelIDInfo,
     ChannelIDStatus,
     PageType,
+    SponsorHideType,
 } from "./types";
 import { addCleanupListener, cleanPage } from "./utils/cleanup";
 import { getPlayerSurfaces, observePlayerSurfaces } from "./player/PlayerSurface";
@@ -60,6 +73,100 @@ setupUiCleaner();
 
 const app = createContentApp();
 let lifecycleRegistered = false;
+
+const VIDEO_CLEANER_BADGE_CONFIG_KEYS = new Set<string>([
+    "disableSkipping",
+    "categorySelections",
+    "muteSegments",
+    "fullVideoSegments",
+]);
+
+function resolveVideoSegmentAction(
+    actionType: ActionType,
+    skipOption: CategorySkipOption,
+    allowMute: boolean
+): VideoSegmentAction | null {
+    if (skipOption === CategorySkipOption.Disabled) return null;
+    switch (actionType) {
+        case ActionType.Full:
+            return "full";
+        case ActionType.Poi:
+            switch (skipOption) {
+                case CategorySkipOption.AutoSkip:
+                    return "poi-auto";
+                case CategorySkipOption.ManualSkip:
+                    return "poi-manual";
+                case CategorySkipOption.ShowOverlay:
+                    return "overlay";
+                default:
+                    return assertNever(skipOption);
+            }
+        case ActionType.Mute:
+            return allowMute ? "mute" : "overlay";
+        case ActionType.Skip:
+            switch (skipOption) {
+                case CategorySkipOption.AutoSkip:
+                    return "auto-skip";
+                case CategorySkipOption.ManualSkip:
+                    return "manual-skip";
+                case CategorySkipOption.ShowOverlay:
+                    return "overlay";
+                default:
+                    return assertNever(skipOption);
+            }
+        default:
+            return assertNever(actionType);
+    }
+}
+
+function collectActiveVideoCleanerItems(): HiddenPageItem[] {
+    const cfg = Config.config;
+    if (!cfg || cfg.disableSkipping || contentState.channelWhitelisted || !getVideoID()) {
+        return [];
+    }
+    const rawSegments = contentState.sponsorTimes;
+    if (!Array.isArray(rawSegments) || rawSegments.length === 0) {
+        return [];
+    }
+
+    const ruleEngineOn = isRuleEngineEnabled();
+    const selections = Array.isArray(cfg.categorySelections) ? cfg.categorySelections : [];
+    const allowMute = cfg.muteSegments !== false;
+    const allowFull = cfg.fullVideoSegments !== false;
+
+    const active = rawSegments
+        .filter((seg) => {
+            if (seg.hidden !== SponsorHideType.Visible) return false;
+            if (ruleEngineOn && getRuleRuntime().isExcluded(seg.UUID)) return false;
+            if (seg.actionType === ActionType.Full && !allowFull) return false;
+            return true;
+        })
+        .slice()
+        .sort((a, b) => (a.segment[0] ?? 0) - (b.segment[0] ?? 0));
+
+    const items: HiddenPageItem[] = [];
+    for (let i = 0; i < active.length; i++) {
+        const seg = active[i];
+        const selection = selections.find((entry) => entry.name === seg.category);
+        if (!selection) continue;
+        const segmentAction = resolveVideoSegmentAction(seg.actionType, selection.option, allowMute);
+        if (!segmentAction) continue;
+        const segmentTimeRange = formatVideoSegmentTimeRange(seg.segment, segmentAction);
+        const item: HiddenPageItem = {
+            id: `segment-${seg.UUID || i}`,
+            kind: "segment",
+            reason: "video-segment",
+            label: segmentTimeRange,
+            segmentCategory: seg.category,
+            segmentAction,
+        };
+        if (segmentTimeRange) {
+            item.segmentTimeRange = segmentTimeRange;
+        }
+        items.push(item);
+    }
+    return items;
+}
 
 setupPageLoadingListener();
 contentState.pageType = detectPageType();
@@ -90,6 +197,8 @@ if (getPageType() === PageType.Unsupported || getPageType() === PageType.Live) {
 function init(): void {
     cleanPage();
     addCleanupListener(observePlayerSurfaces(surface => surface.mountStyles(contentStyles + "\n" + sharedStyles)));
+    registerVideoCleanerHiddenItemsProvider(collectActiveVideoCleanerItems);
+    addCleanupListener(() => registerVideoCleanerHiddenItemsProvider(null));
     logUiLifecycle("content", "state", {
         action: "init",
         pageType: getPageType(),
@@ -100,9 +209,24 @@ function init(): void {
 
     if (!lifecycleRegistered) {
         lifecycleRegistered = true;
-        app.bus.on(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, () => resetValues());
+        app.bus.on(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, () => {
+            resetValues();
+            scheduleHiddenCountUpdate();
+        });
         app.bus.on(CONTENT_EVENTS.VIDEO_ID_CHANGED, () => {
             void videoIDChange();
+            scheduleHiddenCountUpdate();
+        });
+        app.bus.on(CONTENT_EVENTS.SEGMENTS_LOADED, () => {
+            scheduleHiddenCountUpdate();
+        });
+        app.bus.on(CONTENT_EVENTS.SEGMENT_UPDATED, () => {
+            scheduleHiddenCountUpdate();
+        });
+        app.bus.on(CONTENT_EVENTS.CONFIG_CHANGED, ({ changes }) => {
+            if (Object.keys(changes).some((key) => VIDEO_CLEANER_BADGE_CONFIG_KEYS.has(key))) {
+                scheduleHiddenCountUpdate();
+            }
         });
         app.bus.on(CONTENT_EVENTS.PAGE_CONTEXT_CHANGED, ({ pageType, url }) => {
             contentState.pageType = pageType;
@@ -113,6 +237,7 @@ function init(): void {
             void channelIDChange(channelIDInfo);
         });
         app.bus.on(CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED, ({ videoID, whitelisted, reason }) => {
+            scheduleHiddenCountUpdate();
             if (videoID !== getVideoID()) {
                 return;
             }
@@ -131,7 +256,6 @@ function init(): void {
 
     registerPreviewBarManager();
     registerSegmentSubmission();
-    registerPopupManager();
     registerSkipUIManager();
     registerSkipRules({
         stopLegacy: () => { resetSchedulerState(true); resetSpeedUpState(); },
