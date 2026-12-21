@@ -2,6 +2,7 @@ import Config from "../config";
 import {
     CompiledCleanerPatterns,
     compileAllCleanerPatterns,
+    evaluateStatusCard,
     evaluateVideoCard,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
@@ -30,6 +31,31 @@ const CHARGING_FILTER_ICON_SELECTOR =
 // ASCII-escaped Unicode matchers for Bilibili charge-only ("powered-only") labels (keeps source code 0-CJK).
 const CHARGING_CARD_TEXT_RE = /\u5145\u7535\u4e13\u5c5e|\u5145\u96fb\u5c08\u5c6c|\u5145\u7535\u62a2\u5148|\u5145\u96fb\u6436\u5148/i;
 const CHARGING_FILTER_TEXT_RE = /\u5145\u7535|\u5145\u96fb|upower|charging/i;
+
+const STATUS_ITEM_SELECTOR = "div.bili-dyn-list__item";
+const STATUS_INNER_SELECTOR = ".bili-dyn-item";
+const STATUS_AUTHOR_NAME_SELECTOR =
+    ".bili-dyn-item__header .bili-dyn-title__text, .bili-dyn-item__header .bili-dyn-title";
+const STATUS_AUTHOR_LINK_SELECTOR =
+    '.bili-dyn-item__avatar a[href*="space.bilibili.com/"], .bili-dyn-item__header a[href*="space.bilibili.com/"]';
+const STATUS_REPOST_SELECTOR = ".bili-dyn-content__orig.reference, .bili-dyn-content__orig__author, .dyn-orig-author";
+const STATUS_ORIG_AUTHOR_NAME_SELECTOR =
+    ".dyn-orig-author__name, .bili-dyn-content__orig__author .bili-dyn-title__text";
+const STATUS_ORIG_AUTHOR_LINK_SELECTOR =
+    '.bili-dyn-content__orig__author a[href*="space.bilibili.com/"], .dyn-orig-author a[href*="space.bilibili.com/"]';
+const STATUS_CHARGING_SELECTOR =
+    '.dyn-blocked-mask, .bili-dyn-card-blocked, .bili-dyn-upower-common, .bili-dyn-upower-lottery, .bili-dyn-upower-lottery__card, [class*="bili-dyn-upower"], a.bili-dyn-card-common[href*="/upower/"], .bili-dyn-card-common a[href*="/upower/"]';
+const STATUS_CHARGING_BADGE_SELECTOR =
+    ".bili-dyn-card-video__badge, .bili-dyn-card-archive__badge, .bili-cover-card__tag, .bili-video-card__info--icon-text, .charge-tag, .bili-dyn-item__tag, .bili-dyn-tag, .bili-dyn-tag__text";
+const STATUS_VIDEO_BADGE_SELECTOR = ".bili-dyn-card-video__badge, .bili-dyn-card-archive__badge";
+const STATUS_CHARGING_BADGE_TEXT_RE =
+    /\u5145\u7535\u4e13\u5c5e|\u5145\u96fb\u5c08\u5c6c|\u5145\u7535\u4e13\u4eab|\u5145\u96fb\u5c08\u4eab|\u5145\u7535\u62a2\u5148|\u5145\u96fb\u6436\u5148|\u5145\u7535\u52a8\u6001|\u5145\u96fb\u52d5\u614b/i;
+const STATUS_EARLY_ACCESS_TEXT_RE = /^(?:\u62a2\u5148\u770b|\u6436\u5148\u770b)$/;
+const STATUS_USERID_ATTR = "data-bc-userid";
+const STATUS_ORIG_USERID_ATTR = "data-bc-orig-userid";
+const STATUS_CHARGING_ATTR = "data-bc-dyn-charging";
+const LEGACY_USERID_ATTR = "bilisponsor-userid";
+
 const UPLOADER_SELECTOR = "span.bili-video-card__info--author, .bili-video-card__author, span.name, .up-name, .author";
 const UPLOADER_LINK_SELECTOR = 'a[href*="space.bilibili.com/"]';
 const SPACE_OWNER_SELECTOR = ".upinfo-detail__top .nickname, .upinfo-detail .nickname, .upinfo__main .nickname, #h-name";
@@ -409,24 +435,128 @@ function removeComments(): void {
     }
 }
 
+function readNumericAttr(el: Element | null, attrName: string): string | null {
+    const raw = el?.getAttribute(attrName)?.trim() ?? "";
+    return /^[1-9]\d*$/.test(raw) ? raw : null;
+}
+
+function extractStatusUploaderId(status: Element, spaceOwnerId: string | null): string | null {
+    const inner = status.querySelector(STATUS_INNER_SELECTOR);
+    const bcUid = readNumericAttr(inner, STATUS_USERID_ATTR) ?? readNumericAttr(status, STATUS_USERID_ATTR);
+    if (bcUid) return bcUid;
+
+    const legacyUid = readNumericAttr(status.querySelector(".bili-dyn-item__avatar"), LEGACY_USERID_ATTR);
+    if (legacyUid) return legacyUid;
+
+    const linkEl = status.querySelector<HTMLAnchorElement>(STATUS_AUTHOR_LINK_SELECTOR);
+    if (linkEl) {
+        const uid = extractSpaceUidFromUrl(linkEl.getAttribute("href"));
+        if (uid) return uid;
+    }
+
+    return spaceOwnerId;
+}
+
+function extractStatusUploader(status: Element, spaceOwnerName: string | null): string | null {
+    const authorEl = status.querySelector(STATUS_AUTHOR_NAME_SELECTOR);
+    const name = authorEl?.textContent?.trim();
+    if (name) return name;
+    return spaceOwnerName;
+}
+
+function isStatusRepost(status: Element): boolean {
+    return Boolean(status.querySelector(STATUS_REPOST_SELECTOR));
+}
+
+function extractStatusOrigUploaderId(status: Element): string | null {
+    const inner = status.querySelector(STATUS_INNER_SELECTOR);
+    const bcUid = readNumericAttr(inner, STATUS_ORIG_USERID_ATTR) ?? readNumericAttr(status, STATUS_ORIG_USERID_ATTR);
+    if (bcUid) return bcUid;
+
+    const legacyUid = readNumericAttr(status.querySelector(".dyn-orig-author__face"), LEGACY_USERID_ATTR);
+    if (legacyUid) return legacyUid;
+
+    const linkEl = status.querySelector<HTMLAnchorElement>(STATUS_ORIG_AUTHOR_LINK_SELECTOR);
+    if (linkEl) {
+        const uid = extractSpaceUidFromUrl(linkEl.getAttribute("href"));
+        if (uid) return uid;
+    }
+
+    return null;
+}
+
+function extractStatusOrigUploader(status: Element): string | null {
+    const origAuthorEl = status.querySelector(STATUS_ORIG_AUTHOR_NAME_SELECTOR);
+    const raw = origAuthorEl?.textContent?.trim() ?? "";
+    const cleaned = raw.replace(/^@+/, "").trim();
+    return cleaned || null;
+}
+
+function isStatusCharging(status: Element): boolean {
+    if (
+        status.getAttribute(STATUS_CHARGING_ATTR) === "1" ||
+        status.querySelector(STATUS_INNER_SELECTOR)?.getAttribute(STATUS_CHARGING_ATTR) === "1"
+    ) {
+        return true;
+    }
+    if (status.querySelector(STATUS_CHARGING_SELECTOR)) return true;
+    if (status.querySelector(CHARGING_CARD_SELECTOR)) return true;
+
+    const badges = status.querySelectorAll(STATUS_CHARGING_BADGE_SELECTOR);
+    for (let i = 0; i < badges.length; i++) {
+        const badge = badges[i];
+        const text = badge.textContent?.trim() ?? "";
+        if (!text) continue;
+        if (STATUS_CHARGING_BADGE_TEXT_RE.test(text)) return true;
+        if (badge.matches(STATUS_VIDEO_BADGE_SELECTOR) && STATUS_EARLY_ACCESS_TEXT_RE.test(text)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 function removeStatuses(): void {
-    if (Config.config?.enableContentCleaner === false || Config.config?.cleanerFilterStatuses === false) {
+    const cfg = Config.config;
+    if (
+        !cfg ||
+        cfg.enableContentCleaner === false ||
+        (cfg.cleanerFilterStatuses === false && cfg.cleanerHideChargingVideos === false)
+    ) {
         clearFilteredKind("status");
         return;
     }
-    const statuses = document.querySelectorAll("div.bili-dyn-list__item");
+
+    const spaceOwner = getSpaceOwnerInfo();
+    const statuses = document.querySelectorAll(STATUS_ITEM_SELECTOR);
     for (let i = 0; i < statuses.length; i++) {
         const status = statuses[i];
-        const text = status.textContent ?? "";
-        const trimmed = text.trim();
-        if (!trimmed) continue;
+        const text = (status.textContent ?? "").trim();
+        const upId = extractStatusUploaderId(status, spaceOwner.id);
+        const upName = extractStatusUploader(status, spaceOwner.name);
+        const isRepost = isStatusRepost(status);
+        const origUpId = isRepost ? extractStatusOrigUploaderId(status) : null;
+        const origUpName = isRepost ? extractStatusOrigUploader(status) : null;
+        const isCharging = isStatusCharging(status);
 
-        if (processedStatusFingerprints.get(status) === trimmed) continue;
-        processedStatusFingerprints.set(status, trimmed);
+        if (!text && !isCharging && !upId && !upName) continue;
 
-        const hit = findMatchingPattern(trimmed, compiledPatterns.status);
-        if (hit) {
-            debugLog("filtered status", { pattern: hit.source });
+        const fingerprint = `${upId ?? ""}\0${upName ?? ""}\0${isRepost ? "1" : "0"}\0${origUpId ?? ""}\0${origUpName ?? ""}\0${isCharging ? "1" : "0"}\0${text}`;
+        if (processedStatusFingerprints.get(status) === fingerprint) continue;
+        processedStatusFingerprints.set(status, fingerprint);
+
+        const decision = evaluateStatusCard(
+            { text, upId, upName, origUpId, origUpName, isCharging, isRepost },
+            compiledPatterns,
+            cfg
+        );
+        if (decision.shouldRemove) {
+            debugLog(`filtered status (${decision.reason})`, {
+                detail: decision.detail,
+                upId,
+                upName,
+                isCharging,
+            });
             setElementFiltered(status, true, "status");
         } else {
             setElementFiltered(status, false, "status");
@@ -1085,7 +1215,17 @@ function ensureRootObserver(): void {
         subtree: true,
         characterData: true,
         attributes: true,
-        attributeFilter: ["title", "placeholder", "href", "class", "style"],
+        attributeFilter: [
+            "title",
+            "placeholder",
+            "href",
+            "class",
+            "style",
+            LEGACY_USERID_ATTR,
+            STATUS_USERID_ATTR,
+            STATUS_ORIG_USERID_ATTR,
+            STATUS_CHARGING_ATTR,
+        ],
     });
 }
 

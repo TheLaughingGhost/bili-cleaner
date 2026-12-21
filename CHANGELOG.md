@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Per-Creator Charge-Only Dynamic Status Filtering**: Extended the per-creator charge-only ("powered-only") filter (Blocklist / Allowlist mode) so hiding a creator's charge-only videos also hides their charge-only dynamic statuses (`bili-dyn-upower-common`, charge-locked `.dyn-blocked-mask` cards, upower lottery/promo cards, charge-only video posts, unlocked charge-only posts, and reposts) on both `t.bilibili.com` and `space.bilibili.com/<uid>/dynamic` — with upgraded Vue 2/3 dynamic author/charging hydration, live toggle restoration, and updated Options/Popup hint copy.
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed

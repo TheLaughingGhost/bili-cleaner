@@ -2261,10 +2261,10 @@
         "message": "將創作者投稿頁的「更多篩選」按鈕替換為右側並排選項，並以垂直分隔線區隔。"
     },
     "bcChargingTitle": {
-        "message": "依創作者過濾充電專屬影片"
+        "message": "依創作者過濾充電專屬影片與動態"
     },
     "bcChargingDesc": {
-        "message": "支援封鎖名單或允許名單模式，針對個別創作者隱藏充電專屬影片及其篩選選項。"
+        "message": "支援封鎖名單或允許名單模式，針對個別創作者隱藏充電專屬影片、動態貼文及其篩選選項。"
     },
     "bcBadgePerCreator": {
         "message": "依創作者"
@@ -2298,16 +2298,16 @@
         }
     },
     "bcChargingBlocklistHint": {
-        "message": "僅隱藏下方名單內創作者的充電專屬影片與篩選選項。"
+        "message": "僅隱藏下方名單內創作者的充電專屬影片、動態貼文與篩選選項。"
     },
     "bcChargingAllowlistHint": {
-        "message": "隱藏所有創作者的充電專屬影片與篩選選項，僅保留下方名單內的創作者。"
+        "message": "隱藏所有創作者的充電專屬影片、動態貼文與篩選選項，僅保留下方名單內的創作者。"
     },
     "bcChargingBlocklistEmpty": {
         "message": "尚未加入任何創作者。您也可以直接從擴充功能彈窗快速切換目前頁面的創作者。"
     },
     "bcChargingAllowlistEmpty": {
-        "message": "已隱藏所有創作者的充電專屬影片。"
+        "message": "已隱藏所有創作者的充電專屬影片與動態貼文。"
     },
     "bcChargingAddPlaceholder": {
         "message": "創作者 UID、空間網址或名稱"
@@ -2436,7 +2436,7 @@
         "message": "自訂 Bilibili 播放器控制列上的跳過器按鈕、扣除片段後的片長顯示與彈窗版面。"
     },
     "bcSubtitleFilters": {
-        "message": "依創作者過濾充電專屬影片，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
+        "message": "依創作者過濾充電專屬影片與動態貼文，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
     },
     "bcSubtitlePatterns": {
         "message": "新增適用於留言、動態貼文、影片標題與創作者的關鍵字或正規表示式規則。"
@@ -2454,13 +2454,13 @@
         "message": "使用關鍵字或正規表示式過濾留言、動態貼文、影片標題與創作者。"
     },
     "bcSubtitleAttributeRules": {
-        "message": "依影片屬性過濾內容，例如充電專屬權限與最短影片時長。"
+        "message": "依屬性過濾影片與動態貼文，例如充電專屬權限與最短影片時長。"
     },
     "bcTextRulesSummary": {
         "message": "在同一頁面直接啟用各類文字過濾並管理對應的關鍵字或正規表示式規則。"
     },
     "bcAttributeRulesSummary": {
-        "message": "依據創作者充電專屬狀態與影片時長等屬性自動過濾影片。"
+        "message": "依據創作者充電專屬狀態與影片時長等屬性自動過濾影片與動態貼文。"
     },
     "bcBadgeShared": {
         "message": "共用"

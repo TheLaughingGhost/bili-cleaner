@@ -84,11 +84,11 @@ export const ChargingListControl: React.FC<ChargingListControlProps> = ({
                     {isAllowlist
                         ? t(
                               "bcChargingAllowlistHint",
-                              "Hides charge-only videos and filter selector for all creators except those listed below."
+                              "Hides charge-only videos, dynamic posts, and filter selector for all creators except those listed below."
                           )
                         : t(
                               "bcChargingBlocklistHint",
-                              "Hides charge-only videos and filter selector only for creators listed below."
+                              "Hides charge-only videos, dynamic posts, and filter selector only for creators listed below."
                           )}
                 </span>
             </div>
@@ -126,7 +126,7 @@ export const ChargingListControl: React.FC<ChargingListControlProps> = ({
             {list.length === 0 ? (
                 <div className="bc-charging-empty">
                     {isAllowlist
-                        ? t("bcChargingAllowlistEmpty", "All UPs' charge-only videos are hidden.")
+                        ? t("bcChargingAllowlistEmpty", "All UPs' charge-only videos and dynamic posts are hidden.")
                         : t("bcChargingBlocklistEmpty", "No UPs added yet. You can also toggle any UP from the extension popup.")}
                 </div>
             ) : (

@@ -554,10 +554,10 @@ function getAttributeFilterToggles(): readonly ToggleItemDef[] {
         {
             key: "cleanerHideChargingVideos",
             tab: "attribute-rules",
-            title: t("bcChargingTitle", "Filter Charge-Only Videos by Creator"),
+            title: t("bcChargingTitle", "Filter Charge-Only Videos & Posts by Creator"),
             description: t(
                 "bcChargingDesc",
-                "Hides charge-only (powered-only) videos and the Space filter option per creator using Blocklist or Allowlist mode."
+                "Hides charge-only (powered-only) videos, dynamic posts, and the Space filter option per creator using Blocklist or Allowlist mode."
             ),
             badge: t("bcBadgePerCreator", "Per UP"),
         },
@@ -1284,7 +1284,7 @@ export function CleanerPreferences({
         ),
         "attribute-rules": t(
             "bcSubtitleAttributeRules",
-            "Filter videos by attributes such as charge-only status and minimum duration."
+            "Filter videos and dynamic posts by attributes such as charge-only status and minimum duration."
         ),
         "skip-controls": t(
             "bcSubtitleSkipControls",
@@ -1575,7 +1575,7 @@ export function CleanerPreferences({
                         <span className="bc-section-summary">
                             {t(
                                 "bcAttributeRulesSummary",
-                                "Filter videos using non-text attributes like creator charge-only status and video duration."
+                                "Filter videos and dynamic posts using non-text attributes like creator charge-only status and video duration."
                             )}
                         </span>
                         <div className="bc-bulk-actions">

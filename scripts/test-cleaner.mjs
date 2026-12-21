@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     compileAllCleanerPatterns,
+    evaluateStatusCard,
     evaluateVideoCard,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
@@ -17,6 +18,7 @@ import {
     toggleUploaderInChargingList,
     validateRegexPattern,
 } from "../src/content/cleanerCore.ts";
+import { extractDynamicItemMeta } from "../src/document/dynamicAuthors.ts";
 
 test("parseDurationSeconds handles MM:SS, HH:MM:SS, and rejects non-durations", () => {
     assert.equal(parseDurationSeconds("0:25"), 25);
@@ -137,6 +139,331 @@ test("per-UP charge-only Blocklist and Allowlist modes evaluate and toggle accur
     const removed = toggleUploaderInChargingList(added.list, { id: "50005", name: "Delta" });
     assert.equal(removed.added, false);
     assert.equal(removed.list.length, 2);
+});
+
+test("evaluateStatusCard hides charge-only statuses per UP in Blocklist/Allowlist modes and handles reposts", () => {
+    const compiled = compileAllCleanerPatterns({
+        cleanerCustomStatusPatterns: ["BlockedKeyword"],
+    });
+    const list = [{ id: "10001", name: "CreatorAlpha" }];
+    const blockCfg = {
+        cleanerHideChargingVideos: true,
+        cleanerChargingListMode: "blocklist",
+        cleanerChargingUpList: list,
+        cleanerFilterStatuses: false,
+    };
+    const allowCfg = {
+        ...blockCfg,
+        cleanerChargingListMode: "allowlist",
+    };
+
+    // Blocklist: hides blocked UP's charge-only status even when text status filter is OFF
+    const blockedCharging = evaluateStatusCard(
+        { text: "Exclusive Q&A post", upId: "10001", upName: "CreatorAlpha", isCharging: true },
+        compiled,
+        blockCfg
+    );
+    assert.equal(blockedCharging.shouldRemove, true);
+    assert.equal(blockedCharging.reason, "charging");
+
+    // Blocklist: keeps blocked UP's normal (non-charging) status
+    const blockedNormal = evaluateStatusCard(
+        { text: "Normal daily update", upId: "10001", upName: "CreatorAlpha", isCharging: false },
+        compiled,
+        blockCfg
+    );
+    assert.equal(blockedNormal.shouldRemove, false);
+
+    // Blocklist: keeps unlisted UP's charge-only status
+    const unlistedCharging = evaluateStatusCard(
+        { text: "Other UP exclusive post", upId: "20002", upName: "CreatorBeta", isCharging: true },
+        compiled,
+        blockCfg
+    );
+    assert.equal(unlistedCharging.shouldRemove, false);
+
+    // Allowlist: keeps listed UP's charge-only status, hides unlisted UP's charge-only status
+    assert.equal(
+        evaluateStatusCard(
+            { text: "Exclusive Q&A post", upId: "10001", upName: "CreatorAlpha", isCharging: true },
+            compiled,
+            allowCfg
+        ).shouldRemove,
+        false
+    );
+    const allowHidden = evaluateStatusCard(
+        { text: "Other UP exclusive post", upId: "20002", upName: "CreatorBeta", isCharging: true },
+        compiled,
+        allowCfg
+    );
+    assert.equal(allowHidden.shouldRemove, true);
+    assert.equal(allowHidden.reason, "charging");
+
+    // Repost in Blocklist: hides if either original author OR reposter is blocked
+    assert.equal(
+        evaluateStatusCard(
+            {
+                text: "Reposting exclusive",
+                upId: "20002",
+                upName: "CreatorBeta",
+                origUpId: "10001",
+                origUpName: "CreatorAlpha",
+                isRepost: true,
+                isCharging: true,
+            },
+            compiled,
+            blockCfg
+        ).shouldRemove,
+        true
+    );
+    assert.equal(
+        evaluateStatusCard(
+            {
+                text: "Blocked UP reposts other exclusive",
+                upId: "10001",
+                upName: "CreatorAlpha",
+                origUpId: "20002",
+                origUpName: "CreatorBeta",
+                isRepost: true,
+                isCharging: true,
+            },
+            compiled,
+            blockCfg
+        ).shouldRemove,
+        true
+    );
+    assert.equal(
+        evaluateStatusCard(
+            {
+                text: "Unlisted repost of unlisted exclusive",
+                upId: "30003",
+                upName: "CreatorGamma",
+                origUpId: "20002",
+                origUpName: "CreatorBeta",
+                isRepost: true,
+                isCharging: true,
+            },
+            compiled,
+            blockCfg
+        ).shouldRemove,
+        false
+    );
+
+    // Repost in Allowlist: allows only when original paywall author is in allowlist
+    assert.equal(
+        evaluateStatusCard(
+            {
+                text: "Other UP reposts allowed UP exclusive",
+                upId: "20002",
+                upName: "CreatorBeta",
+                origUpId: "10001",
+                origUpName: "CreatorAlpha",
+                isRepost: true,
+                isCharging: true,
+            },
+            compiled,
+            allowCfg
+        ).shouldRemove,
+        false
+    );
+    assert.equal(
+        evaluateStatusCard(
+            {
+                text: "Allowed UP reposts unlisted UP exclusive",
+                upId: "10001",
+                upName: "CreatorAlpha",
+                origUpId: "20002",
+                origUpName: "CreatorBeta",
+                isRepost: true,
+                isCharging: true,
+            },
+            compiled,
+            allowCfg
+        ).shouldRemove,
+        true
+    );
+    // Repost with missing orig author falls back to outer author
+    assert.equal(
+        evaluateStatusCard(
+            {
+                text: "Allowed UP repost without orig metadata",
+                upId: "10001",
+                upName: "CreatorAlpha",
+                isRepost: true,
+                isCharging: true,
+            },
+            compiled,
+            allowCfg
+        ).shouldRemove,
+        false
+    );
+
+    // Feature toggle OFF disables charging hiding while preserving text status filtering
+    assert.equal(
+        evaluateStatusCard(
+            { text: "Exclusive Q&A post", upId: "10001", upName: "CreatorAlpha", isCharging: true },
+            compiled,
+            { ...blockCfg, cleanerHideChargingVideos: false, cleanerFilterStatuses: true }
+        ).shouldRemove,
+        false
+    );
+    const textHit = evaluateStatusCard(
+        { text: "Post containing BlockedKeyword", upId: "20002", upName: "CreatorBeta", isCharging: false },
+        compiled,
+        { ...blockCfg, cleanerHideChargingVideos: false, cleanerFilterStatuses: true }
+    );
+    assert.equal(textHit.shouldRemove, true);
+    assert.equal(textHit.reason, "status");
+});
+
+test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all charge-only dynamic types", () => {
+    // No Vue instance on plain element
+    assert.deepEqual(extractDynamicItemMeta({}), {
+        hasVueData: false,
+        authorId: null,
+        authorIsNormal: false,
+        origAuthorId: null,
+        origAuthorIsNormal: false,
+        isCharging: false,
+    });
+
+    // Vue 2 MAJOR_TYPE_UPOWER_COMMON
+    const upowerCommon = extractDynamicItemMeta({
+        __vue__: {
+            author: { mid: 10001, type: "AUTHOR_TYPE_NORMAL" },
+            data: {
+                modules: {
+                    module_author: { mid: 10001, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: { major: { type: "MAJOR_TYPE_UPOWER_COMMON", upower_common: {} } },
+                },
+            },
+        },
+    });
+    assert.equal(upowerCommon.hasVueData, true);
+    assert.equal(upowerCommon.authorId, "10001");
+    assert.equal(upowerCommon.authorIsNormal, true);
+    assert.equal(upowerCommon.isCharging, true);
+
+    // Vue 2 MAJOR_TYPE_BLOCKED (blocked_type === 3)
+    const blockedCharge = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: "10002", type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: { major: { type: "MAJOR_TYPE_BLOCKED", blocked: { blocked_type: 3 } } },
+                },
+            },
+        },
+    });
+    assert.equal(blockedCharge.authorId, "10002");
+    assert.equal(blockedCharge.isCharging, true);
+
+    // Vue 2 non-charging blocked_type without charging hint/url is NOT treated as charging
+    const nonChargeBlocked = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 10002, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: {
+                        major: {
+                            type: "MAJOR_TYPE_BLOCKED",
+                            blocked: { blocked_type: 99, hint_message: "Region restricted", jump_url: "/help" },
+                        },
+                    },
+                },
+            },
+        },
+    });
+    assert.equal(nonChargeBlocked.isCharging, false);
+
+    // Vue 2 ADDITIONAL_TYPE_UPOWER_LOTTERY
+    const upowerLottery = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 10003, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: { additional: { type: "ADDITIONAL_TYPE_UPOWER_LOTTERY", upower_lottery: {} } },
+                },
+            },
+        },
+    });
+    assert.equal(upowerLottery.isCharging, true);
+
+    // Vue 2 archive badge: charge-only vs normal dynamic video badge
+    const chargingVideo = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 10004, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: {
+                        major: {
+                            type: "MAJOR_TYPE_ARCHIVE",
+                            archive: { badge: { text: "\u5145\u7535\u4e13\u5c5e" } },
+                        },
+                    },
+                },
+            },
+        },
+    });
+    assert.equal(chargingVideo.isCharging, true);
+
+    const normalDynVideo = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 10004, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: {
+                        major: {
+                            type: "MAJOR_TYPE_ARCHIVE",
+                            archive: { badge: { text: "\u52a8\u6001\u89c6\u9891" } },
+                        },
+                    },
+                },
+            },
+        },
+    });
+    assert.equal(normalDynVideo.isCharging, false);
+
+    // Vue 3 unlocked is_only_fans + repost orig author
+    const vue3Repost = extractDynamicItemMeta({
+        __vueParentComponent: {
+            props: {
+                data: {
+                    modules: {
+                        module_author: { mid: 20001, type: "AUTHOR_TYPE_NORMAL" },
+                        module_dynamic: {},
+                    },
+                    orig: {
+                        basic: { is_only_fans: true },
+                        modules: {
+                            module_author: { mid: 30001, type: "AUTHOR_TYPE_NORMAL" },
+                            module_dynamic: {},
+                        },
+                    },
+                },
+            },
+        },
+    });
+    assert.equal(vue3Repost.hasVueData, true);
+    assert.equal(vue3Repost.authorId, "20001");
+    assert.equal(vue3Repost.origAuthorId, "30001");
+    assert.equal(vue3Repost.origAuthorIsNormal, true);
+    assert.equal(vue3Repost.isCharging, true);
+
+    // Non-normal PGC author sets authorIsNormal = false while retaining authorId
+    const pgcAuthor = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 40001, type: "AUTHOR_TYPE_PGC" },
+                    module_dynamic: { major: { common: { jump_url: "https://www.bilibili.com/upower/40001" } } },
+                },
+            },
+        },
+    });
+    assert.equal(pgcAuthor.authorId, "40001");
+    assert.equal(pgcAuthor.authorIsNormal, false);
+    assert.equal(pgcAuthor.isCharging, true);
 });
 
 test("compileAllCleanerPatterns compiles user custom rules safely with empty defaults", () => {
@@ -271,4 +598,5 @@ test("i18n helpers normalize language preferences and format placeholders", asyn
         'Found 3 items for "ad" ($100)'
     );
 });
+
 

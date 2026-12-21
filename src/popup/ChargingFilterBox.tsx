@@ -173,7 +173,7 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
     return (
         <section
             className={"sbChargingBox" + (active ? "" : " sbChargingBox-paused")}
-            aria-label={t("bcChargingTitle", "Filter Charge-Only Videos by Creator")}
+            aria-label={t("bcChargingTitle", "Filter Charge-Only Videos & Posts by Creator")}
         >
             <div className="sbChargingBox-header">
                 <div className="sbChargingBox-titleGroup">
@@ -280,7 +280,7 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                             {!active
                                 ? t("bcPopupChargingOff", "Charge-only filter is paused.")
                                 : isAllowlist
-                                  ? t("bcChargingAllowlistEmpty", "All UPs' charge-only videos are hidden.")
+                                  ? t("bcChargingAllowlistEmpty", "All UPs' charge-only videos and dynamic posts are hidden.")
                                   : t("bcPopupChargingBlocklistEmpty", "No UPs added yet.")}
                         </div>
                     ) : (

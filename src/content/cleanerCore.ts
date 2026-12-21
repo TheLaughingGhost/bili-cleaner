@@ -289,10 +289,76 @@ export interface VideoCardSnapshot {
     isCharging?: boolean;
 }
 
+export interface StatusCardSnapshot {
+    text?: string | null;
+    upId?: string | null;
+    upName?: string | null;
+    origUpId?: string | null;
+    origUpName?: string | null;
+    isCharging?: boolean;
+    isRepost?: boolean;
+}
+
 export interface FilterDecision {
     shouldRemove: boolean;
-    reason?: "duration" | "title" | "uploader" | "charging";
+    reason?: "duration" | "title" | "uploader" | "charging" | "status";
     detail?: string;
+}
+
+export function evaluateStatusCard(
+    status: StatusCardSnapshot,
+    compiled: CompiledCleanerPatterns,
+    cfg: Partial<CleanerFilterConfig>
+): FilterDecision {
+    if (status.isCharging && cfg.cleanerHideChargingVideos !== false) {
+        const outerAuthor = { id: status.upId, name: status.upName };
+        const hasOrigAuthor = Boolean(status.origUpId?.trim() || status.origUpName?.trim());
+        const origAuthor = { id: status.origUpId, name: status.origUpName };
+        const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);
+
+        if (status.isRepost && hasOrigAuthor) {
+            if (mode === "blocklist") {
+                if (shouldHideChargingForUploader(origAuthor, cfg)) {
+                    return {
+                        shouldRemove: true,
+                        reason: "charging",
+                        detail: status.origUpId || status.origUpName || "charging",
+                    };
+                }
+                if (shouldHideChargingForUploader(outerAuthor, cfg)) {
+                    return {
+                        shouldRemove: true,
+                        reason: "charging",
+                        detail: status.upId || status.upName || "charging",
+                    };
+                }
+            } else if (shouldHideChargingForUploader(origAuthor, cfg)) {
+                return {
+                    shouldRemove: true,
+                    reason: "charging",
+                    detail: status.origUpId || status.origUpName || "charging",
+                };
+            }
+        } else if (shouldHideChargingForUploader(outerAuthor, cfg)) {
+            return {
+                shouldRemove: true,
+                reason: "charging",
+                detail: status.upId || status.upName || "charging",
+            };
+        }
+    }
+
+    if (cfg.cleanerFilterStatuses !== false) {
+        const trimmed = status.text?.trim() ?? "";
+        if (trimmed) {
+            const hit = findMatchingPattern(trimmed, compiled.status);
+            if (hit) {
+                return { shouldRemove: true, reason: "status", detail: hit.source };
+            }
+        }
+    }
+
+    return { shouldRemove: false };
 }
 
 export function evaluateVideoCard(
