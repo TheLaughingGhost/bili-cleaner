@@ -2637,5 +2637,11 @@
     },
     "bcHiddenOriginItemsCount": {
         "message": "$1 項"
+    },
+    "bcPopupToggleModule": {
+        "message": "切換 $1"
+    },
+    "bcPopupModulePausedNotice": {
+        "message": "$1已停用。"
     }
 }

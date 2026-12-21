@@ -117,7 +117,7 @@ export function updatePreviewBar(): void {
     if (!video) { previewBar.syncTargets([]); return; }
 
     const previewBarSegments: PreviewBarSegment[] = [];
-    if (contentState.sponsorTimes) {
+    if (!Config.config.disableSkipping && contentState.sponsorTimes) {
         contentState.sponsorTimes.forEach((segment) => {
             if (segment.hidden !== SponsorHideType.Visible) return;
 

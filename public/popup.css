@@ -295,21 +295,34 @@
 .sbHiddenBox.is-module-off .sbHiddenBox-icon {
 	opacity: 0.56;
 }
+.sbHiddenBox-header {
+	display: flex;
+	align-items: center;
+	padding-left: 13px;
+	transition: background-color 0.15s ease;
+}
+.sbHiddenBox-header:has(.sbHiddenBox-toggle:hover) {
+	background: var(--sb-surface-hover);
+}
 .sbHiddenBox-toggle {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 10px;
-	width: 100%;
-	padding: 10px 13px;
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 10px 13px 10px 10px;
 	border: 0;
 	background: transparent;
 	color: var(--sb-main-fg-color);
 	text-align: left;
-	transition: background-color 0.15s ease;
 }
-.sbHiddenBox-toggle:hover {
-	background: var(--sb-surface-hover);
+.sbHiddenBox-static {
+	display: flex;
+	align-items: center;
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: 10px 13px 10px 10px;
 }
 .sbHiddenBox-toggle:hover .sbHiddenBox-icon {
 	color: var(--sb-main-fg-color);
@@ -317,7 +330,7 @@
 .sbHiddenBox-toggle:focus-visible {
 	outline: 2px solid var(--sb-red-bg-color);
 	outline-offset: -2px;
-	border-radius: 13px;
+	border-radius: 10px;
 }
 .sbHiddenBox-titleGroup {
 	display: flex;
@@ -328,7 +341,7 @@
 .sbHiddenBox-icon {
 	color: var(--sb-grey-fg-color);
 	flex-shrink: 0;
-	transition: color 0.15s ease;
+	transition: color 0.15s ease, opacity 0.15s ease;
 }
 .sbHiddenBox-title {
 	font-size: 13px;
@@ -338,19 +351,7 @@
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-}
-.sbHiddenBox-paused {
-	display: inline-flex;
-	align-items: center;
-	padding: 1px 6px;
-	border-radius: 999px;
-	border: 1px solid var(--sb-border-color);
-	background: var(--sb-surface-recessed);
-	color: var(--sb-muted-ink);
-	font-size: 10px;
-	font-weight: 600;
-	line-height: 1.4;
-	flex-shrink: 0;
+	transition: opacity 0.15s ease;
 }
 .sbHiddenBox-right {
 	display: inline-flex;
@@ -750,6 +751,7 @@ a.sbHiddenOriginUpName:hover {
 	gap: 8px;
 	min-width: 0;
 }
+.sbModuleSwitch,
 .sbChargingToggleDot {
 	position: relative;
 	width: 30px;
@@ -759,8 +761,19 @@ a.sbHiddenOriginUpName:hover {
 	border: 1px solid transparent;
 	background: var(--sb-slider);
 	flex-shrink: 0;
-	transition: background-color 0.16s ease;
+	cursor: pointer;
+	transition: background-color 0.16s ease, filter 0.14s ease;
 }
+.sbModuleSwitch:hover,
+.sbChargingToggleDot:hover {
+	filter: brightness(1.06);
+}
+.sbModuleSwitch:focus-visible,
+.sbChargingToggleDot:focus-visible {
+	outline: 2px solid var(--sb-red-bg-color);
+	outline-offset: 2px;
+}
+.sbModuleSwitch::after,
 .sbChargingToggleDot::after {
 	content: "";
 	position: absolute;
@@ -773,9 +786,11 @@ a.sbHiddenOriginUpName:hover {
 	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 	transition: transform 0.16s ease;
 }
+.sbModuleSwitch.on,
 .sbChargingToggleDot.on {
 	background: linear-gradient(180deg, var(--sb-accent-top) 0%, var(--sb-red-bg-color) 100%);
 }
+.sbModuleSwitch.on::after,
 .sbChargingToggleDot.on::after {
 	transform: translateX(12px);
 }

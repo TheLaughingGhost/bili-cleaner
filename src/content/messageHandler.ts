@@ -307,6 +307,9 @@ function contentConfigUpdateListener(changes: StorageChangesObject) {
     for (const key in changes) {
         switch (key) {
             case "disableSkipping":
+                void app.commands.execute("ui/updatePlayerButtons", undefined);
+                void app.commands.execute("ui/updatePreviewBar", undefined);
+                break;
             case "hideVideoPlayerControls":
             case "hideInfoButtonPlayerControls":
             case "hideStartButtonPlayerControls":

@@ -113,6 +113,31 @@ function isCleanerGroupEnabled(group: HiddenCleanerGroup): boolean {
     }
 }
 
+function readAllModuleEnabledStates(): Record<HiddenCleanerGroup, boolean> {
+    return {
+        ui: isCleanerGroupEnabled("ui"),
+        content: isCleanerGroupEnabled("content"),
+        video: isCleanerGroupEnabled("video"),
+    };
+}
+
+function setCleanerGroupEnabled(group: HiddenCleanerGroup, enabled: boolean): void {
+    if (!Config.config) return;
+    switch (group) {
+        case "ui":
+            Config.config.enableUiCleaner = enabled;
+            break;
+        case "content":
+            Config.config.enableContentCleaner = enabled;
+            break;
+        case "video":
+            Config.config.disableSkipping = !enabled;
+            break;
+        default:
+            assertNever(group);
+    }
+}
+
 function renderCleanerGroupIcon(group: HiddenCleanerGroup): JSX.Element {
     switch (group) {
         case "ui":
@@ -900,16 +925,30 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
     function HiddenItemsBox({ sendTabMessage }, ref) {
         const [items, setItems] = React.useState<HiddenPageItem[]>([]);
         const [supported, setSupported] = React.useState<boolean>(false);
+        const [moduleEnabled, setModuleEnabled] = React.useState<Record<HiddenCleanerGroup, boolean>>(() =>
+            readAllModuleEnabledStates()
+        );
         const [expandedGroups, setExpandedGroups] = React.useState<Record<HiddenCleanerGroup, boolean>>({
             ui: false,
             content: false,
             video: false,
         });
         const [refreshNonce, setRefreshNonce] = React.useState<number>(0);
+        const delayedRefreshTimerRef = React.useRef<number | null>(null);
 
         const triggerRefresh = React.useCallback(() => {
             setRefreshNonce((n) => n + 1);
         }, []);
+
+        const scheduleDelayedRefresh = React.useCallback(() => {
+            if (delayedRefreshTimerRef.current !== null) {
+                window.clearTimeout(delayedRefreshTimerRef.current);
+            }
+            delayedRefreshTimerRef.current = window.setTimeout(() => {
+                delayedRefreshTimerRef.current = null;
+                triggerRefresh();
+            }, 220);
+        }, [triggerRefresh]);
 
         React.useImperativeHandle(
             ref,
@@ -941,29 +980,31 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
         }, [refreshNonce]);
 
         React.useEffect(() => {
-            let delayedTimer: number | null = null;
             const handleConfigSync = (changes?: StorageChangesObject) => {
+                if (
+                    !changes ||
+                    "enableUiCleaner" in changes ||
+                    "enableContentCleaner" in changes ||
+                    "disableSkipping" in changes
+                ) {
+                    setModuleEnabled(readAllModuleEnabledStates());
+                }
                 if (changes && !Object.keys(changes).some((key) => WATCHED_CONFIG_KEYS.has(key))) {
                     return;
                 }
-                if (delayedTimer !== null) {
-                    window.clearTimeout(delayedTimer);
-                }
-                delayedTimer = window.setTimeout(() => {
-                    delayedTimer = null;
-                    triggerRefresh();
-                }, 220);
+                scheduleDelayedRefresh();
             };
 
             Config.configSyncListeners.push(handleConfigSync);
             return () => {
-                if (delayedTimer !== null) {
-                    window.clearTimeout(delayedTimer);
+                if (delayedRefreshTimerRef.current !== null) {
+                    window.clearTimeout(delayedRefreshTimerRef.current);
+                    delayedRefreshTimerRef.current = null;
                 }
                 const idx = Config.configSyncListeners.indexOf(handleConfigSync);
                 if (idx >= 0) Config.configSyncListeners.splice(idx, 1);
             };
-        }, [triggerRefresh]);
+        }, [scheduleDelayedRefresh]);
 
         const groupedItems = React.useMemo(() => groupHiddenPageItems(items), [items]);
 
@@ -974,21 +1015,32 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
             }));
         }, []);
 
-        if (!supported) {
-            return null;
-        }
+        const handleToggleModule = React.useCallback(
+            (group: HiddenCleanerGroup) => {
+                const nextEnabled = !isCleanerGroupEnabled(group);
+                setModuleEnabled((prev) => ({
+                    ...prev,
+                    [group]: nextEnabled,
+                }));
+                setCleanerGroupEnabled(group, nextEnabled);
+                if (supported) {
+                    scheduleDelayedRefresh();
+                }
+            },
+            [scheduleDelayedRefresh, supported]
+        );
 
         const sectionLabel = t("bcPopupHiddenTitle", "Hidden on this page");
-        const moduleOffLabel = t("bcPopupModuleOff", "Off");
 
         return (
             <div className="sbHiddenGroups" role="region" aria-label={sectionLabel}>
                 {HIDDEN_CLEANER_GROUPS.map((group) => {
                     const groupItems = groupedItems[group];
                     const count = groupItems.length;
-                    const expanded = expandedGroups[group];
-                    const enabled = isCleanerGroupEnabled(group);
+                    const expanded = supported && expandedGroups[group];
+                    const enabled = moduleEnabled[group];
                     const titleLabel = getCleanerGroupLabel(group);
+                    const toggleAriaLabel = t("bcPopupToggleModule", `Toggle ${titleLabel}`, [titleLabel]);
                     const drawerId = `sb-hidden-drawer-${group}`;
 
                     return (
@@ -998,45 +1050,71 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                             data-cleaner-group={group}
                             aria-label={titleLabel}
                         >
-                            <button
-                                type="button"
-                                className="sbHiddenBox-toggle"
-                                aria-expanded={expanded}
-                                aria-controls={drawerId}
-                                onClick={() => toggleGroup(group)}
-                            >
-                                <span className="sbHiddenBox-titleGroup">
-                                    {renderCleanerGroupIcon(group)}
-                                    <span className="sbHiddenBox-title">{titleLabel}</span>
-                                    {!enabled && <span className="sbHiddenBox-paused">{moduleOffLabel}</span>}
-                                </span>
-                                <span className="sbHiddenBox-right">
-                                    <span className={"sbHiddenBox-count" + (count === 0 ? " is-zero" : "")}>
-                                        {count}
-                                    </span>
-                                    <svg
-                                        className={"sbHiddenBox-caret" + (expanded ? " open" : "")}
-                                        width="14"
-                                        height="14"
-                                        viewBox="0 0 16 16"
-                                        fill="none"
-                                        aria-hidden="true"
+                            <div className="sbHiddenBox-header">
+                                <button
+                                    type="button"
+                                    role="switch"
+                                    aria-checked={enabled}
+                                    aria-label={toggleAriaLabel}
+                                    title={toggleAriaLabel}
+                                    className={"sbModuleSwitch sbHiddenBox-switch" + (enabled ? " on" : "")}
+                                    data-cleaner-switch={group}
+                                    onClick={() => handleToggleModule(group)}
+                                />
+                                {supported ? (
+                                    <button
+                                        type="button"
+                                        className="sbHiddenBox-toggle"
+                                        aria-expanded={expanded}
+                                        aria-controls={drawerId}
+                                        onClick={() => toggleGroup(group)}
                                     >
-                                        <path
-                                            d="M4 6.25L8 10.25L12 6.25"
-                                            stroke="currentColor"
-                                            strokeWidth="1.6"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        />
-                                    </svg>
-                                </span>
-                            </button>
+                                        <span className="sbHiddenBox-titleGroup">
+                                            {renderCleanerGroupIcon(group)}
+                                            <span className="sbHiddenBox-title">{titleLabel}</span>
+                                        </span>
+                                        <span className="sbHiddenBox-right">
+                                            <span className={"sbHiddenBox-count" + (count === 0 ? " is-zero" : "")}>
+                                                {count}
+                                            </span>
+                                            <svg
+                                                className={"sbHiddenBox-caret" + (expanded ? " open" : "")}
+                                                width="14"
+                                                height="14"
+                                                viewBox="0 0 16 16"
+                                                fill="none"
+                                                aria-hidden="true"
+                                            >
+                                                <path
+                                                    d="M4 6.25L8 10.25L12 6.25"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.6"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                />
+                                            </svg>
+                                        </span>
+                                    </button>
+                                ) : (
+                                    <div className="sbHiddenBox-static">
+                                        <span className="sbHiddenBox-titleGroup">
+                                            {renderCleanerGroupIcon(group)}
+                                            <span className="sbHiddenBox-title">{titleLabel}</span>
+                                        </span>
+                                    </div>
+                                )}
+                            </div>
 
                             {expanded && (
                                 <div id={drawerId} className="sbHiddenDrawer">
                                     {count === 0 ? (
-                                        <div className="sbHiddenEmpty">{getCleanerGroupEmptyText(group)}</div>
+                                        <div className="sbHiddenEmpty">
+                                            {!enabled
+                                                ? t("bcPopupModulePausedNotice", `${titleLabel} is turned off.`, [
+                                                      titleLabel,
+                                                  ])
+                                                : getCleanerGroupEmptyText(group)}
+                                        </div>
                                     ) : (
                                         <ul className="sbHiddenList">
                                             {groupItems.map((item) => {

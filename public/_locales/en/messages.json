@@ -2637,5 +2637,11 @@
     },
     "bcHiddenOriginItemsCount": {
         "message": "$1 items"
+    },
+    "bcPopupToggleModule": {
+        "message": "Toggle $1"
+    },
+    "bcPopupModulePausedNotice": {
+        "message": "$1 is turned off."
     }
 }
