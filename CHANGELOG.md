@@ -6,14 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [1.3.0] - 2026-12-21
-
-### Added
-- **Popup Hidden-Items Inspector**: Added a collapsible **Hidden on this page** section (collapsed by default) to the extension toolbar popover displaying a simplified overview of every item hidden on the active Bilibili tab along with its localized hiding reason across UI Cleaner, Content Cleaner, and Dynamic/Comment Sponsor Block, staying live-synced with the toolbar badge count.
-
 ## [1.2.0] - 2026-12-21
 
 ### Added
+- **Popup Hidden-Items Inspector**: Added a collapsible **Hidden on this page** section (collapsed by default) to the extension toolbar popover displaying a simplified overview of every item hidden on the active Bilibili tab along with its localized hiding reason across UI Cleaner, Content Cleaner, and Dynamic/Comment Sponsor Block, staying live-synced with the toolbar badge count.
 - **Extension Icon Hidden-Item Count Badge**: Displays a live corner count badge on the extension toolbar icon (and localized hover tooltip) showing how many items are currently hidden on the active Bilibili page across UI Cleaner, Content Cleaner, and Dynamic/Comment Sponsor Block, with deduplicated per-tab counting across Chrome (MV3), Edge (MV3), and Firefox (MV2).
 - **Per-Creator Charge-Only Dynamic Status Filtering**: Extended the per-creator charge-only ("powered-only") filter (Blocklist / Allowlist mode) so hiding a creator's charge-only videos also hides their charge-only dynamic statuses (`bili-dyn-upower-common`, charge-locked `.dyn-blocked-mask` cards, upower lottery/promo cards, charge-only video posts, unlocked charge-only posts, and reposts) on both `t.bilibili.com` and `space.bilibili.com/<uid>/dynamic` — with upgraded Vue 2/3 dynamic author/charging hydration, exhaustive `assertNever` mode checks, live toggle restoration, and updated Options/Popup hint copy.
 
