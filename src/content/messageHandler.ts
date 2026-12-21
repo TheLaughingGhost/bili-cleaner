@@ -15,7 +15,7 @@ import { extractSpaceUidFromUrl } from "./cleanerCore";
 import { handlePopupInfoRequest } from "./popupManager";
 import { contentState, syncContentStateStore } from "./state";
 import { refreshMinimumDuration } from "./segmentVisibility";
-import { getSpaceOwnerInfo } from "./uiCleaner";
+import { getHiddenItemsOnPage, getSpaceOwnerInfo } from "./uiCleaner";
 
 const utils = new Utils();
 
@@ -142,6 +142,16 @@ export function handleContentMessage(
                     channelID,
                     channelName,
                     isSpacePage: false,
+                });
+            }
+            return;
+        case "getPageHiddenItems":
+            {
+                if (window !== window.top) return;
+                const items = getHiddenItemsOnPage();
+                sendResponse({
+                    items,
+                    total: items.length,
                 });
             }
             return;

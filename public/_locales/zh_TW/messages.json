@@ -2486,5 +2486,56 @@
                 "content": "$2"
             }
         }
+    },
+    "bcPopupHiddenTitle": {
+        "message": "本頁已隱藏項目"
+    },
+    "bcPopupHiddenEmpty": {
+        "message": "本頁目前沒有隱藏項目。"
+    },
+    "bcHiddenKindUi": {
+        "message": "介面"
+    },
+    "bcHiddenKindVideo": {
+        "message": "影片"
+    },
+    "bcHiddenKindStatus": {
+        "message": "動態"
+    },
+    "bcHiddenKindComment": {
+        "message": "留言"
+    },
+    "bcHiddenKindSelector": {
+        "message": "篩選"
+    },
+    "bcHiddenKindSponsor": {
+        "message": "推廣"
+    },
+    "bcHiddenReasonCharging": {
+        "message": "充電專屬"
+    },
+    "bcHiddenReasonChargingSelector": {
+        "message": "充電專屬篩選選項"
+    },
+    "bcHiddenReasonDuration": {
+        "message": "短影片過濾"
+    },
+    "bcHiddenReasonTitle": {
+        "message": "標題規則"
+    },
+    "bcHiddenReasonUploader": {
+        "message": "創作者規則"
+    },
+    "bcHiddenReasonStatus": {
+        "message": "動態規則"
+    },
+    "bcHiddenReasonComment": {
+        "message": "留言規則"
+    },
+    "bcHiddenReasonSponsorDynamic": {
+        "message": "推廣動態"
+    },
+    "bcHiddenReasonSponsorComment": {
+        "message": "推廣留言"
     }
 }

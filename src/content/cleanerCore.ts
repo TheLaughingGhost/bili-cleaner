@@ -488,3 +488,118 @@ export function testSampleAgainstGroup(
 
     return { matched: false };
 }
+
+export type HiddenItemKind = "ui" | "video" | "status" | "comment" | "selector" | "sponsor";
+
+export type HiddenItemReason =
+    | "ui-nav-app"
+    | "ui-nav-match"
+    | "ui-nav-show"
+    | "ui-nav-game"
+    | "ui-nav-location"
+    | "ui-search-placeholder"
+    | "ui-search-trending"
+    | "ui-feed-ad"
+    | "ui-feed-cheese"
+    | "ui-feed-ad-creative"
+    | "ui-video-ad-small"
+    | "ui-video-game-small"
+    | "ui-video-resource-list"
+    | "ui-video-copyright"
+    | "ui-video-vip-entry"
+    | "ui-video-note"
+    | "ui-video-port-button"
+    | "ui-dynamic-trending"
+    | "content-charging"
+    | "content-charging-selector"
+    | "content-duration"
+    | "content-title"
+    | "content-uploader"
+    | "content-status"
+    | "content-comment"
+    | "sponsor-dynamic"
+    | "sponsor-comment";
+
+export interface HiddenPageItem {
+    id: string;
+    kind: HiddenItemKind;
+    reason: HiddenItemReason;
+    label: string;
+    detail?: string;
+}
+
+const VALID_HIDDEN_ITEM_KINDS = new Set<string>(["ui", "video", "status", "comment", "selector", "sponsor"]);
+
+const VALID_HIDDEN_ITEM_REASONS = new Set<string>([
+    "ui-nav-app",
+    "ui-nav-match",
+    "ui-nav-show",
+    "ui-nav-game",
+    "ui-nav-location",
+    "ui-search-placeholder",
+    "ui-search-trending",
+    "ui-feed-ad",
+    "ui-feed-cheese",
+    "ui-feed-ad-creative",
+    "ui-video-ad-small",
+    "ui-video-game-small",
+    "ui-video-resource-list",
+    "ui-video-copyright",
+    "ui-video-vip-entry",
+    "ui-video-note",
+    "ui-video-port-button",
+    "ui-dynamic-trending",
+    "content-charging",
+    "content-charging-selector",
+    "content-duration",
+    "content-title",
+    "content-uploader",
+    "content-status",
+    "content-comment",
+    "sponsor-dynamic",
+    "sponsor-comment",
+]);
+
+export function isHiddenItemKind(value: unknown): value is HiddenItemKind {
+    return typeof value === "string" && VALID_HIDDEN_ITEM_KINDS.has(value);
+}
+
+export function isHiddenItemReason(value: unknown): value is HiddenItemReason {
+    return typeof value === "string" && VALID_HIDDEN_ITEM_REASONS.has(value);
+}
+
+export function truncateHiddenLabel(text: string | null | undefined, maxLen = 72): string {
+    if (!text) return "";
+    const compact = text.replace(/\s+/g, " ").trim();
+    if (!compact) return "";
+    const safeMax = Math.max(8, Math.floor(maxLen));
+    if (compact.length <= safeMax) return compact;
+    return `${compact.slice(0, safeMax - 1).trimEnd()}\u2026`;
+}
+
+export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
+    if (!Array.isArray(raw)) return [];
+    const items: HiddenPageItem[] = [];
+    for (let i = 0; i < raw.length; i++) {
+        const entry: unknown = raw[i];
+        if (!entry || typeof entry !== "object") continue;
+        const kind = "kind" in entry ? entry.kind : undefined;
+        const reason = "reason" in entry ? entry.reason : undefined;
+        if (!isHiddenItemKind(kind) || !isHiddenItemReason(reason)) continue;
+        const id =
+            "id" in entry && typeof entry.id === "string" && entry.id.trim()
+                ? entry.id.trim()
+                : `${kind}-${reason}-${i}`;
+        const label =
+            "label" in entry && typeof entry.label === "string"
+                ? truncateHiddenLabel(entry.label, 80)
+                : "";
+        const detail =
+            "detail" in entry && typeof entry.detail === "string"
+                ? truncateHiddenLabel(entry.detail, 60)
+                : "";
+        items.push(detail ? { id, kind, reason, label, detail } : { id, kind, reason, label });
+    }
+    return items;
+}
+

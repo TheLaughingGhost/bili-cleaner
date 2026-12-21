@@ -10,7 +10,7 @@ import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
 import { CacheStats, NewVideoID, Registration } from "./types";
-import { applyTabHiddenCountBadge } from "./utils/badge";
+import { applyTabHiddenCountBadge, normalizeHiddenCount } from "./utils/badge";
 import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
 import { generateUserID } from "./utils/setup";
@@ -102,7 +102,13 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
             return false;
         case "updateHiddenCount":
             if (sender.tab?.id !== undefined && (sender.frameId === undefined || sender.frameId === 0)) {
-                applyTabHiddenCountBadge(sender.tab.id, request.count);
+                const count = normalizeHiddenCount(request.count);
+                applyTabHiddenCountBadge(sender.tab.id, count);
+                try {
+                    popupPort[sender.tab.id]?.postMessage({ message: "hiddenItemsUpdated", count });
+                } catch {
+                    // Ignore when popup port is closed
+                }
             }
             return false;
         default:
@@ -118,7 +124,14 @@ chrome.runtime.onConnect.addListener((port) => {
                 currentWindow: true,
             },
             (tabs) => {
-                popupPort[tabs[0].id] = port;
+                const tabId = tabs?.[0]?.id;
+                if (tabId === undefined) return;
+                popupPort[tabId] = port;
+                port.onDisconnect.addListener(() => {
+                    if (popupPort[tabId] === port) {
+                        delete popupPort[tabId];
+                    }
+                });
             }
         );
     }

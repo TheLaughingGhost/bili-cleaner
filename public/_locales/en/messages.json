@@ -2486,5 +2486,56 @@
                 "content": "$2"
             }
         }
+    },
+    "bcPopupHiddenTitle": {
+        "message": "Hidden on this page"
+    },
+    "bcPopupHiddenEmpty": {
+        "message": "No items hidden on this page."
+    },
+    "bcHiddenKindUi": {
+        "message": "UI"
+    },
+    "bcHiddenKindVideo": {
+        "message": "Video"
+    },
+    "bcHiddenKindStatus": {
+        "message": "Post"
+    },
+    "bcHiddenKindComment": {
+        "message": "Comment"
+    },
+    "bcHiddenKindSelector": {
+        "message": "Filter"
+    },
+    "bcHiddenKindSponsor": {
+        "message": "Sponsor"
+    },
+    "bcHiddenReasonCharging": {
+        "message": "Charge-only"
+    },
+    "bcHiddenReasonChargingSelector": {
+        "message": "Charge-only filter"
+    },
+    "bcHiddenReasonDuration": {
+        "message": "Short video"
+    },
+    "bcHiddenReasonTitle": {
+        "message": "Title rule"
+    },
+    "bcHiddenReasonUploader": {
+        "message": "Uploader rule"
+    },
+    "bcHiddenReasonStatus": {
+        "message": "Post rule"
+    },
+    "bcHiddenReasonComment": {
+        "message": "Comment rule"
+    },
+    "bcHiddenReasonSponsorDynamic": {
+        "message": "Sponsored post"
+    },
+    "bcHiddenReasonSponsorComment": {
+        "message": "Sponsored comment"
     }
 }

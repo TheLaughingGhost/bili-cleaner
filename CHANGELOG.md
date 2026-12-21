@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-21
+
+### Added
+- **Popup Hidden-Items Inspector**: Added a collapsible **Hidden on this page** section (collapsed by default) to the extension toolbar popover displaying a simplified overview of every item hidden on the active Bilibili tab along with its localized hiding reason across UI Cleaner, Content Cleaner, and Dynamic/Comment Sponsor Block, staying live-synced with the toolbar badge count.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

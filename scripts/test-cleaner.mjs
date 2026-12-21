@@ -9,14 +9,18 @@ import {
     extractSpaceUidFromUrl,
     findMatchingPattern,
     formatDurationLabel,
+    isHiddenItemKind,
+    isHiddenItemReason,
     isUploaderInChargingList,
     normalizeChargingListMode,
     normalizeChargingUpList,
+    normalizeHiddenPageItems,
     parseDurationSeconds,
     parseManualChargingEntry,
     shouldHideChargingForUploader,
     testSampleAgainstGroup,
     toggleUploaderInChargingList,
+    truncateHiddenLabel,
     validateRegexPattern,
 } from "../src/content/cleanerCore.ts";
 import { extractDynamicItemMeta } from "../src/document/dynamicAuthors.ts";
@@ -728,6 +732,75 @@ test("badge helpers format counts, cap 999+, format titles, and update MV3/MV2 a
         }
     }
 });
+
+test("truncateHiddenLabel collapses whitespace and truncates long labels cleanly", () => {
+    assert.equal(truncateHiddenLabel(null), "");
+    assert.equal(truncateHiddenLabel("   \n\t  "), "");
+    assert.equal(truncateHiddenLabel("Short   title\nwith\tspaces", 40), "Short title with spaces");
+    assert.equal(truncateHiddenLabel("123456789012345", 10), "123456789\u2026");
+    assert.equal(truncateHiddenLabel("abcdefghijkl", 3), "abcdefg\u2026");
+});
+
+test("isHiddenItemKind and isHiddenItemReason validate known values and reject invalid input", () => {
+    assert.equal(isHiddenItemKind("ui"), true);
+    assert.equal(isHiddenItemKind("video"), true);
+    assert.equal(isHiddenItemKind("status"), true);
+    assert.equal(isHiddenItemKind("comment"), true);
+    assert.equal(isHiddenItemKind("selector"), true);
+    assert.equal(isHiddenItemKind("sponsor"), true);
+    assert.equal(isHiddenItemKind("unknown"), false);
+    assert.equal(isHiddenItemKind(null), false);
+
+    assert.equal(isHiddenItemReason("ui-nav-app"), true);
+    assert.equal(isHiddenItemReason("ui-search-trending"), true);
+    assert.equal(isHiddenItemReason("content-charging"), true);
+    assert.equal(isHiddenItemReason("content-duration"), true);
+    assert.equal(isHiddenItemReason("sponsor-dynamic"), true);
+    assert.equal(isHiddenItemReason("sponsor-comment"), true);
+    assert.equal(isHiddenItemReason("invalid-reason"), false);
+    assert.equal(isHiddenItemReason(123), false);
+});
+
+test("normalizeHiddenPageItems filters malformed entries and preserves valid simplified items", () => {
+    assert.deepEqual(normalizeHiddenPageItems(null), []);
+    assert.deepEqual(normalizeHiddenPageItems("not-an-array"), []);
+
+    const normalized = normalizeHiddenPageItems([
+        null,
+        { kind: "invalid", reason: "ui-nav-app", label: "x" },
+        { kind: "ui", reason: "bad-reason", label: "x" },
+        {
+            id: "  item-1  ",
+            kind: "video",
+            reason: "content-charging",
+            label: "  Sample   Exclusive Video  ",
+            detail: "  CreatorAlpha  ",
+        },
+        {
+            kind: "ui",
+            reason: "ui-search-trending",
+            label: "   ",
+            detail: "",
+        },
+    ]);
+
+    assert.deepEqual(normalized, [
+        {
+            id: "item-1",
+            kind: "video",
+            reason: "content-charging",
+            label: "Sample Exclusive Video",
+            detail: "CreatorAlpha",
+        },
+        {
+            id: "ui-ui-search-trending-4",
+            kind: "ui",
+            reason: "ui-search-trending",
+            label: "",
+        },
+    ]);
+});
+
 
 
 

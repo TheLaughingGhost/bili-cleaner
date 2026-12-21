@@ -15,6 +15,7 @@ import {
 } from "../utils/theme";
 import ChargingFilterBox, { ChargingFilterBoxHandle } from "./ChargingFilterBox";
 import ControlMenu from "./ControlMenu";
+import HiddenItemsBox, { HiddenItemsBoxHandle } from "./HiddenItemsBox";
 import PopupFooter from "./PopupFooter";
 import { MessageHandler } from "./PopupMessageHandler";
 import SubmitBox from "./SubmitBox";
@@ -26,6 +27,7 @@ function app() {
     const controlMenuRef = React.createRef<ControlMenu>();
     const submitBoxRef = React.createRef<SubmitBox>();
     const chargingFilterRef = React.createRef<ChargingFilterBoxHandle>();
+    const hiddenItemsRef = React.useRef<HiddenItemsBoxHandle>(null);
 
     const [messageApi, messageContextHolder] = message.useMessage();
     const [effectiveTheme, setEffectiveTheme] = React.useState<EffectiveTheme>(() => {
@@ -267,17 +269,22 @@ function app() {
             case "infoUpdated":
                 infoFound(msg);
                 chargingFilterRef.current?.refreshUploader();
+                hiddenItemsRef.current?.refresh();
                 break;
             case "videoChanged":
                 setCurrentVideoID(msg.videoID);
                 updateUnsubmittedSegments();
                 controlMenuRef.current.setState({ hasWhiteListed: msg.whitelisted });
                 chargingFilterRef.current?.refreshUploader();
+                hiddenItemsRef.current?.refresh();
 
                 // Clear segments list & start loading animation
                 // We'll get a ping once they're loaded
                 startLoadingAnimation();
                 displayDownloadedSponsorTimes([], 0);
+                break;
+            case "hiddenItemsUpdated":
+                hiddenItemsRef.current?.refresh();
                 break;
         }
     }
@@ -329,6 +336,8 @@ function app() {
                     sendTabMessage={sendTabMessage}
                     sendTabMessageAsync={sendTabMessageAsync}
                 />
+
+                <HiddenItemsBox ref={hiddenItemsRef} sendTabMessage={sendTabMessage} />
 
                 <ChargingFilterBox
                     ref={chargingFilterRef}

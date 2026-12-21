@@ -9,6 +9,12 @@
 	--sb-border-color: rgba(255, 255, 255, 0.09);
 	--sb-red-bg-color: #009ce0;
 	--sb-color-scheme: dark;
+	--sb-kind-ui: #38bdf8;
+	--sb-kind-video: #f472b6;
+	--sb-kind-status: #a78bfa;
+	--sb-kind-comment: #fbbf24;
+	--sb-kind-selector: #2dd4bf;
+	--sb-kind-sponsor: #4ade80;
 }
 
 @media (prefers-color-scheme: light) {
@@ -21,6 +27,12 @@
 		--sb-border-color: rgba(15, 23, 42, 0.09);
 		--sb-red-bg-color: #0084c7;
 		--sb-color-scheme: light;
+		--sb-kind-ui: #0284c7;
+		--sb-kind-video: #db2777;
+		--sb-kind-status: #7c3aed;
+		--sb-kind-comment: #b45309;
+		--sb-kind-selector: #0f766e;
+		--sb-kind-sponsor: #15803d;
 	}
 }
 
@@ -33,6 +45,12 @@
 	--sb-border-color: rgba(15, 23, 42, 0.09);
 	--sb-red-bg-color: #0084c7;
 	--sb-color-scheme: light;
+	--sb-kind-ui: #0284c7;
+	--sb-kind-video: #db2777;
+	--sb-kind-status: #7c3aed;
+	--sb-kind-comment: #b45309;
+	--sb-kind-selector: #0f766e;
+	--sb-kind-sponsor: #15803d;
 }
 
 #sponsorBlockPopupBody input,
@@ -1032,5 +1050,173 @@
 }
 .sbChargingList-remove:hover {
 	color: #ef4444;
+}
+
+/* Hidden Items Inspector (collapsed by default) */
+.sbHiddenBox {
+	margin: 10px 14px 6px;
+	padding: 8px 11px;
+	border-radius: 10px;
+	border: 1px solid var(--sb-border-color);
+	background: var(--sb-grey-bg-color);
+	text-align: left;
+}
+.sbHiddenBox-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	padding: 2px 0;
+	border: 0;
+	background: transparent;
+	color: var(--sb-main-fg-color);
+	cursor: pointer;
+	text-align: left;
+}
+.sbHiddenBox-toggle:focus-visible {
+	outline: 2px solid var(--sb-red-bg-color);
+	outline-offset: 2px;
+	border-radius: 4px;
+}
+.sbHiddenBox-titleGroup {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.sbHiddenBox-title {
+	font-size: 12.5px;
+	font-weight: 600;
+	color: var(--sb-main-fg-color);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.sbHiddenBox-count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 999px;
+	background: var(--sb-red-bg-color);
+	color: #ffffff;
+	font-size: 11px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	flex-shrink: 0;
+}
+.sbHiddenBox-count.is-zero {
+	background: var(--sb-main-bg-color);
+	border: 1px solid var(--sb-border-color);
+	color: var(--sb-grey-fg-color);
+}
+.sbHiddenBox-caret {
+	display: inline-block;
+	color: var(--sb-grey-fg-color);
+	font-size: 12px;
+	transition: transform 0.16s ease;
+	flex-shrink: 0;
+}
+.sbHiddenBox-caret.open {
+	transform: rotate(180deg);
+}
+.sbHiddenDrawer {
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid var(--sb-border-color);
+}
+.sbHiddenEmpty {
+	padding: 4px 2px 2px;
+	font-size: 11.5px;
+	color: var(--sb-grey-fg-color);
+	text-align: center;
+}
+.sbHiddenList {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	max-height: 220px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+.sbHiddenItem {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	padding: 6px 8px;
+	border-radius: 7px;
+	background: var(--sb-main-bg-color);
+	border: 1px solid var(--sb-border-color);
+}
+.sbHiddenItem-top {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+}
+.sbHiddenKind {
+	display: inline-flex;
+	align-items: center;
+	padding: 1px 6px;
+	border-radius: 999px;
+	font-size: 10px;
+	font-weight: 600;
+	line-height: 1.4;
+	white-space: nowrap;
+	flex-shrink: 0;
+	background: var(--sb-grey-bg-color);
+	border: 1px solid var(--sb-border-color);
+	color: var(--sb-main-fg-color);
+}
+.sbHiddenKind-ui {
+	color: var(--sb-kind-ui);
+	border-color: rgba(56, 189, 248, 0.35);
+	background: rgba(56, 189, 248, 0.12);
+}
+.sbHiddenKind-video {
+	color: var(--sb-kind-video);
+	border-color: rgba(244, 114, 182, 0.35);
+	background: rgba(244, 114, 182, 0.12);
+}
+.sbHiddenKind-status {
+	color: var(--sb-kind-status);
+	border-color: rgba(167, 139, 250, 0.35);
+	background: rgba(167, 139, 250, 0.12);
+}
+.sbHiddenKind-comment {
+	color: var(--sb-kind-comment);
+	border-color: rgba(251, 191, 36, 0.35);
+	background: rgba(251, 191, 36, 0.12);
+}
+.sbHiddenKind-selector {
+	color: var(--sb-kind-selector);
+	border-color: rgba(45, 212, 191, 0.35);
+	background: rgba(45, 212, 191, 0.12);
+}
+.sbHiddenKind-sponsor {
+	color: var(--sb-kind-sponsor);
+	border-color: rgba(74, 222, 128, 0.35);
+	background: rgba(74, 222, 128, 0.12);
+}
+.sbHiddenItem-label {
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--sb-main-fg-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	min-width: 0;
+}
+.sbHiddenItem-reason {
+	font-size: 11px;
+	color: var(--sb-grey-fg-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .sbContributionHint .sbContributionDismiss:hover { text-decoration: underline; }
