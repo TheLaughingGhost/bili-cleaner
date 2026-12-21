@@ -103,6 +103,8 @@ export async function injectUpdatedScripts(extraScripts: InjectedScript[] = [], 
 
 const bsbElementsSelector = [
     "#categoryPill",
+    "#bcVideoFragmentPanel",
+    "#bsbPlayerButtonContainer",
     ".playerButton",
     ".sponsorThumbnailLabel",
     "#submissionNoticeContainer",

@@ -234,13 +234,13 @@
         "message": "Options"
     },
     "showButtons": {
-        "message": "Show Buttons On Bilibili Player"
+        "message": "Show Video Fragments Panel in Right Sidebar"
     },
     "hideButtons": {
-        "message": "Hide Buttons On Bilibili Player"
+        "message": "Hide Video Fragments Panel in Right Sidebar"
     },
     "hideButtonsDescription": {
-        "message": "Show or hide segment submission controls on the Bilibili video player."
+        "message": "Show or hide the video fragment management panel at the top of the right sidebar on Bilibili watch pages."
     },
     "showSkipButton": {
         "message": "Keep Skip To Highlight Button On Player"
@@ -1852,22 +1852,22 @@
         "message": "Hides the trending topics card in the dynamic feed sidebar."
     },
     "playerIconsGroupTitle": {
-        "message": "Player Control Icons"
+        "message": "Sidebar Panel Controls"
     },
     "playerIconInfo": {
-        "message": "Info / Popup Icon"
+        "message": "Segments List & Import/Export"
     },
     "playerIconStart": {
-        "message": "Start / Stop Segment Icon"
+        "message": "Start / End Segment Controls"
     },
     "playerIconUpload": {
-        "message": "Submit Segments Icon"
+        "message": "Submit & Chapters Controls"
     },
     "playerIconDelete": {
-        "message": "Clear Segments Icon"
+        "message": "Clear Drafts Action"
     },
     "playerIconSkip": {
-        "message": "Skip Segment Icon"
+        "message": "Jump to Highlight Action"
     },
     "bcFilterCommentsTitle": {
         "message": "Filter Comments"
@@ -2433,7 +2433,7 @@
         "message": "Expand upload filter pills inline on creator pages for faster video browsing."
     },
     "bcSubtitleSkipControls": {
-        "message": "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
+        "message": "Customize the right-sidebar video fragment management panel, skip-adjusted duration display, and popup layout."
     },
     "bcSubtitleFilters": {
         "message": "Automatically filter charge-only videos and dynamic posts per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
@@ -2583,5 +2583,29 @@
     },
     "bcHiddenSourceSponsorBlock": {
         "message": "Sponsor Block"
+    },
+    "bcFragmentPanelTitle": {
+        "message": "Video Fragments"
+    },
+    "bcFragmentRecordingFrom": {
+        "message": "Recording from"
+    },
+    "bcFragmentSubmitting": {
+        "message": "Submitting..."
+    },
+    "bcFragmentSubmitFailed": {
+        "message": "Retry"
+    },
+    "bcFragmentTabSegments": {
+        "message": "Segments"
+    },
+    "bcFragmentTabChapters": {
+        "message": "Chapters"
+    },
+    "bcFragmentExpand": {
+        "message": "Expand panel"
+    },
+    "bcFragmentCollapse": {
+        "message": "Collapse panel"
     }
 }

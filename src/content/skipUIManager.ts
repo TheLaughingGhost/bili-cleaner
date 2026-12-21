@@ -33,7 +33,7 @@ function setupSkipButtonControlBar(snapshot?: PlayerUIReadySnapshot): void {
         getContentApp().ui.patchState({ skipButtonControlBar: nextSkipButtonControlBar });
     }
 
-    if (snapshot) getSkipButtonControlBar()?.attachToPage(snapshot);
+    if (snapshot) getSkipButtonControlBar()?.attachToPage();
 }
 
 function selectNoticeTarget(preferred?: SkipNotice): void {

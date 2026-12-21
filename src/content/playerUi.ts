@@ -131,7 +131,7 @@ export function registerPlayerUiLifecycle(): void {
         app.bus.on(CONTENT_EVENTS.PLAYER_DURATION_CHANGED, controller.requestCheck),
     ];
     const hostSelector = ".bpx-player-ctrl-time, .bpx-player-container, .bpx-player-control-bottom-left, .bpx-player-control-bottom-right, .bpx-player-progress, .bpx-player-shadow-progress-area, .bpx-player-ctrl-time-duration, video";
-    const uiSelector = "#previewbar, #shadowPreviewbar, #bsbPlayerButtonContainer, .skipButtonControlBarContainer";
+    const uiSelector = "#previewbar, #shadowPreviewbar";
     const contains = (node: Node, selector: string) => node instanceof Element &&
         (node.matches(selector) || !!node.querySelector(selector));
     const observer = new MutationObserver((records) => {

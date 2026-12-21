@@ -229,27 +229,27 @@ function getPlayerToolbarIcons(): readonly PlayerToolbarIconDef[] {
         {
             key: "hideInfoButtonPlayerControls",
             iconSrc: "../icons/PlayerInfoIconSponsorBlocker.svg",
-            label: t("playerIconInfo", "Info / Popup Icon"),
+            label: t("playerIconInfo", "Segments List & Import/Export"),
         },
         {
             key: "hideStartButtonPlayerControls",
             iconSrc: "../icons/PlayerStartIconSponsorBlocker.svg",
-            label: t("playerIconStart", "Start / Stop Segment Icon"),
+            label: t("playerIconStart", "Start / End Segment Controls"),
         },
         {
             key: "hideUploadButtonPlayerControls",
             iconSrc: "../icons/PlayerUploadIconSponsorBlocker.svg",
-            label: t("playerIconUpload", "Submit Segments Icon"),
+            label: t("playerIconUpload", "Submit & Chapters Controls"),
         },
         {
             key: "hideDeleteButtonPlayerControls",
             iconSrc: "../icons/PlayerDeleteIconSponsorBlocker.svg",
-            label: t("playerIconDelete", "Clear Segments Icon"),
+            label: t("playerIconDelete", "Clear Drafts Action"),
         },
         {
             key: "hideSkipButtonPlayerControls",
             iconSrc: "../icons/skipIcon.svg",
-            label: t("playerIconSkip", "Skip Segment Icon"),
+            label: t("playerIconSkip", "Jump to Highlight Action"),
         },
     ];
 }
@@ -476,10 +476,10 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
         {
             key: "hideVideoPlayerControls",
             tab: "skip-controls",
-            title: t("showButtons", "Show Buttons On Bilibili Player"),
+            title: t("showButtons", "Show Video Fragments Panel in Right Sidebar"),
             description: t(
                 "hideButtonsDescription",
-                "Show or hide segment submission controls on the Bilibili video player."
+                "Show or hide the video fragment management panel at the top of the right sidebar on Bilibili watch pages."
             ),
             invertedConfig: true,
         },
@@ -1072,7 +1072,7 @@ export function CleanerPreferences({
         return (
             <div className="bc-player-icons-block">
                 <div className="bc-player-icons-header">
-                    {t("playerIconsGroupTitle", "Player Control Icons")}
+                    {t("playerIconsGroupTitle", "Sidebar Panel Controls")}
                 </div>
                 <div className="bc-player-icons-grid">
                     {playerToolbarIcons.map((iconItem) => {
@@ -1296,7 +1296,7 @@ export function CleanerPreferences({
         ),
         "skip-controls": t(
             "bcSubtitleSkipControls",
-            "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
+            "Customize the right-sidebar video fragment management panel, skip-adjusted duration display, and popup layout."
         ),
         player: t(
             "bcSubtitleFrameStepping",

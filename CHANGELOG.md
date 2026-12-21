@@ -13,6 +13,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Extension Icon Hidden-Item Count Badge**: Displays a live corner count badge on the extension toolbar icon (and localized hover tooltip) showing how many items are currently hidden on the active Bilibili page across UI Cleaner, Content Cleaner, and Dynamic/Comment Sponsor Block, with deduplicated per-tab counting across Chrome (MV3), Edge (MV3), and Firefox (MV2).
 - **Per-Creator Charge-Only Dynamic Status Filtering**: Extended the per-creator charge-only ("powered-only") filter (Blocklist / Allowlist mode) so hiding a creator's charge-only videos also hides their charge-only dynamic statuses (`bili-dyn-upower-common`, charge-locked `.dyn-blocked-mask` cards, upower lottery/promo cards, charge-only video posts, unlocked charge-only posts, and reposts) on both `t.bilibili.com` and `space.bilibili.com/<uid>/dynamic` — with upgraded Vue 2/3 dynamic author/charging hydration, exhaustive `assertNever` mode checks, live toggle restoration, and updated Options/Popup hint copy.
 
+### Changed
+- **Right-Sidebar Video Fragment Management Panel**: Removed all Bili-Cleaner action icons from the Bilibili bottom player control bar (`#bsbPlayerButtonContainer` and `.skipButtonControlBarContainer`), and moved video fragment management into a redesigned Shadow-DOM **Architectural Studio** utils card (`#bcVideoFragmentPanel`) at the top of the right sidebar (with automatic widescreen clearance below the expanded player, Light/Dark Bilibili page theme adaptation, 1-click Start/End/Cancel/Clear/Submit capture workflow, Highlight quick-jump, collapsible Community Segments & Built-in Bilibili Chapters drawers, Import/Export, Refresh, and Channel Whitelist toggle).
+
 ## [1.1.1] - 2026-12-15
 
 ### Fixed
