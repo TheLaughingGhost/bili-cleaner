@@ -9,33 +9,6 @@
 	--sb-brand-blue-rgb: 0, 174, 236;
 }
 
-#sponsorBlockPopupContainer {
-	position: relative;
-	margin-bottom: 16px;
-}
-
-#sponsorBlockPopupContainer iframe {
-	box-sizing: border-box;
-	width: 100%;
-}
-
-#sponsorBlockPopupContainer.sb-popup-wide {
-	position: absolute;
-	top: 12px;
-	right: 12px;
-	width: min(374px, calc(100% - 24px));
-	height: min(500px, calc(100% - 72px));
-	margin: 0;
-	z-index: 80;
-	border-radius: 6px;
-	box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35);
-}
-
-#sponsorBlockPopupContainer.sb-popup-wide iframe {
-	display: block;
-	height: 100%;
-}
-
 .sbhidden {
 	display: none;
 }
@@ -1202,19 +1175,20 @@ input::-webkit-inner-spin-button {
 /* Bili-Cleaner UI Elements Cleaner (granular per-icon & per-element toggles) */
 
 /* Top Navigation Bar Icons & Search Placeholder */
-html[data-bc-hide-nav-app="on"] div.v-popover-wrap:has([href="//app.bilibili.com/"]) {
+html[data-bc-hide-nav-app="on"] .v-popover-wrap:has([href="//app.bilibili.com/"]),
+html[data-bc-hide-nav-app="on"] .v-popover-wrap:has([href="//app.bilibili.com"]) {
     display: none;
 }
-html[data-bc-hide-nav-match="on"] div.v-popover-wrap:has([href="//www.bilibili.com/match/home/"]) {
+html[data-bc-hide-nav-match="on"] .v-popover-wrap:has([href="//www.bilibili.com/match/home/"]) {
     display: none;
 }
-html[data-bc-hide-nav-show="on"] div.v-popover-wrap:has([href="//show.bilibili.com/platform/home.html?msource=pc_web"]) {
+html[data-bc-hide-nav-show="on"] .v-popover-wrap:has([href="//show.bilibili.com/platform/home.html?msource=pc_web"]) {
     display: none;
 }
-html[data-bc-hide-nav-game="on"] div.v-popover-wrap:has([href="//game.bilibili.com/platform"]) {
+html[data-bc-hide-nav-game="on"] .v-popover-wrap:has([href="//game.bilibili.com/platform"]) {
     display: none;
 }
-html[data-bc-hide-nav-location="on"] div.v-popover-wrap:has(.loc-entry) {
+html[data-bc-hide-nav-location="on"] .v-popover-wrap:has(.loc-entry) {
     display: none;
 }
 /* Scope placeholder hiding strictly to the top navigation & search-page inputs so creator Space inner search tips stay intact */

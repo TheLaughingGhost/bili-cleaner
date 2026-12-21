@@ -12,10 +12,9 @@ import { checkVideoIDChange, getChannelIDInfo, getPageType, getVideo, getVideoID
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
 import { extractSpaceUidFromUrl } from "./cleanerCore";
-import { handlePopupInfoRequest } from "./popupManager";
 import { contentState, syncContentStateStore } from "./state";
 import { refreshMinimumDuration } from "./segmentVisibility";
-import { getSpaceOwnerInfo } from "./uiCleaner";
+import { getHiddenItemsOnPage, getSpaceOwnerInfo } from "./uiCleaner";
 
 const utils = new Utils();
 
@@ -56,7 +55,6 @@ export function handleContentMessage(
                 time: getVideo()?.currentTime ?? 0,
             });
 
-            handlePopupInfoRequest(request.updating);
             return;
         case "getVideoID":
             (async () => {
@@ -142,6 +140,16 @@ export function handleContentMessage(
                     channelID,
                     channelName,
                     isSpacePage: false,
+                });
+            }
+            return;
+        case "getPageHiddenItems":
+            {
+                if (window !== window.top) return;
+                const items = getHiddenItemsOnPage();
+                sendResponse({
+                    items,
+                    total: items.length,
                 });
             }
             return;
@@ -257,9 +265,6 @@ export function handleContentMessage(
                 );
             }
             break;
-        case "closePopup":
-            void app.commands.execute("popup/closeInfoMenu", undefined);
-            break;
         case "copyToClipboard":
             navigator.clipboard.writeText(request.text);
             break;
@@ -301,11 +306,16 @@ function contentConfigUpdateListener(changes: StorageChangesObject) {
 
     for (const key in changes) {
         switch (key) {
+            case "disableSkipping":
+                void app.commands.execute("ui/updatePlayerButtons", undefined);
+                void app.commands.execute("ui/updatePreviewBar", undefined);
+                break;
             case "hideVideoPlayerControls":
             case "hideInfoButtonPlayerControls":
             case "hideStartButtonPlayerControls":
             case "hideDeleteButtonPlayerControls":
             case "hideUploadButtonPlayerControls":
+            case "hideSkipButtonPlayerControls":
                 void app.commands.execute("ui/updatePlayerButtons", undefined);
                 break;
             case "categorySelections":

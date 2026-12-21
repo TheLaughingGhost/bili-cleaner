@@ -5,7 +5,7 @@ import { keybindToString } from "../config/config";
 import { VoteResponse } from "../messageTypes";
 import { CategoryPill } from "../render/CategoryPill";
 import { showMessage } from "../render/MessageNotice";
-import { PlayerButton } from "../render/PlayerButton";
+import { VideoFragmentPanel } from "../render/VideoFragmentPanel";
 import SubmissionNotice from "../render/SubmissionNotice";
 import { showPlayerMessage } from "../render/playerMessage";
 import { getPlayerSurface, getPlayerSurfaces, observePlayerSurfaces } from "../player/PlayerSurface";
@@ -25,7 +25,6 @@ import {
     SponsorTime,
 } from "../types";
 import Utils from "../utils";
-import { AnimationUtils } from "../utils/animationUtils";
 import { BuiltinFragment, fetchBuiltinFragments, isBuiltinFragmentMarked } from "../utils/builtinFragments";
 import { defaultPreviewTime } from "../utils/constants";
 import { checkCidReplacement } from "./cidReplacement";
@@ -42,7 +41,6 @@ import { openWarningDialog } from "../utils/warnings";
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
 import { seekFrameByKeyPressListener } from "./hotkeyHandler";
-import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
 import { isSponsorCounted, unmarkSponsorCounted } from "./skipScheduler";
 import { contentState, syncContentStateStore } from "./state";
@@ -59,22 +57,18 @@ function patchUIState(patch: Partial<ReturnType<typeof getUIState>>): void {
     getContentApp().ui.patchState(patch);
 }
 
-function getPlayerButton(): PlayerButton {
+function getVideoFragmentPanel(): VideoFragmentPanel {
     const app = getContentApp();
-    const existingButton = app.ui.getState().playerButton;
-    if (existingButton) {
-        return existingButton;
+    const existingPanel = app.ui.getState().videoFragmentPanel;
+    if (existingPanel) {
+        return existingPanel;
     }
 
-    const playerButton = new PlayerButton(
-        () => void app.commands.execute("segment/toggleCapture", undefined),
-        () => void app.commands.execute("segment/cancelCapture", undefined),
+    const videoFragmentPanel = new VideoFragmentPanel({
         clearSponsorTimes,
-        () => void app.commands.execute("segment/openSubmissionMenu", undefined),
-        () => void app.commands.execute("popup/openInfoMenu", undefined)
-    );
-    app.ui.patchState({ playerButton });
-    return playerButton;
+    });
+    app.ui.patchState({ videoFragmentPanel });
+    return videoFragmentPanel;
 }
 
 function emitSubmittingChanged(getFromConfig: boolean, source: string): void {
@@ -277,10 +271,9 @@ export function resetSubmissionState(): void {
     if (submissionNotice) {
         submissionNotice.close();
     }
-    // The category pill belongs to the page, not the video element. The route
-    // reset clears its segment while preserving its root and title observer.
+    // The category pill and sidebar panel belong to the page, not the video element.
+    // The route reset clears their state while preserving their roots and observers.
     patchUIState({
-        playerButtons: {},
         submissionNotice: null,
         skipButtonControlBar: null,
     });
@@ -288,6 +281,7 @@ export function resetSubmissionState(): void {
 
 export function registerSegmentSubmission(): void {
     const app = getContentApp();
+    getVideoFragmentPanel();
     addCleanupListener(observePlayerSurfaces(surface => {
         // Close before the site adopts the video area and its editor into PiP.
         // Drafts live in content state/storage and are retained when the panel closes.
@@ -329,9 +323,9 @@ export function registerSegmentSubmission(): void {
     app.commands.register("segments/import", ({ importedSegments }) => importSegments(importedSegments));
     app.commands.register("ui/updatePlayerButtons", () => updateVisibilityOfPlayerControlsButton());
 
-    app.bus.on(CONTENT_EVENTS.PLAYER_UI_READY, ({ snapshot }) => {
+    app.bus.on(CONTENT_EVENTS.PLAYER_UI_READY, () => {
         setupCategoryPill();
-        void updateVisibilityOfPlayerControlsButton(snapshot);
+        void updateVisibilityOfPlayerControlsButton();
     });
 
     app.bus.on(CONTENT_EVENTS.SEGMENTS_LOADED, ({ videoID }) => {
@@ -497,25 +491,24 @@ export async function lockedCategoriesLookup(): Promise<void> {
     }
 }
 
-/** Creates any missing buttons on the player and updates their visiblity. */
-export async function updateVisibilityOfPlayerControlsButton(snapshot?: PlayerUIReadySnapshot): Promise<void> {
+/** Synchronizes the right-sidebar video fragment management panel with current state. */
+export async function updateVisibilityOfPlayerControlsButton(): Promise<void> {
     if (!getVideoID()) return;
 
-    const playerButtons = await getPlayerButton().createButtons(snapshot);
-    patchUIState({ playerButtons: playerButtons ?? {} });
-    logUiLifecycle("playerButtons", "state", {
+    const panel = getVideoFragmentPanel();
+    panel.sync();
+    logUiLifecycle("videoFragmentPanel", "state", {
         action: "updateVisibility",
-        createdButtons: Object.keys(playerButtons ?? {}),
         videoID: getVideoID(),
     });
 
     updateSegmentSubmitting();
 }
 
-/** Updates the visibility of buttons on the player related to creating segments. */
+/** Updates the right-sidebar fragment panel with current unsubmitted segments. */
 export function updateSegmentSubmitting(): void {
     if (!getVideoID()) return;
-    getPlayerButton().updateSegmentSubmitting(contentState.sponsorTimesSubmitting);
+    getVideoFragmentPanel().updateSegmentSubmitting(contentState.sponsorTimesSubmitting);
 }
 
 /**
@@ -846,7 +839,6 @@ export function openSubmissionMenu(): void {
     }
 
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        void getContentApp().commands.execute("popup/closeInfoMenu", { onlyOverlay: true });
         patchUIState({
             submissionNotice: new SubmissionNotice(getSkipNoticeContentContainer, sendSubmitMessage),
         });
@@ -864,7 +856,6 @@ export function ensureSubmissionMenuOpen(): void {
     }
 
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        void getContentApp().commands.execute("popup/closeInfoMenu", { onlyOverlay: true });
         patchUIState({
             submissionNotice: new SubmissionNotice(getSkipNoticeContentContainer, sendSubmitMessage),
         });
@@ -930,16 +921,6 @@ export async function sendSubmitMessage(): Promise<boolean> {
         return false;
     }
 
-    if (!getUIState().playerButtons.submit) {
-        await updateVisibilityOfPlayerControlsButton();
-    }
-
-    const submitButtons = getUIState().playerButtons;
-    submitButtons.submit.image.src = chrome.runtime.getURL("icons/PlayerUploadIconSponsorBlocker.svg");
-    const stopAnimation = AnimationUtils.applyLoadingAnimation(submitButtons.submit.button, 1, () =>
-        updateSegmentSubmitting()
-    );
-
     let adjustedSegmentDuration = false;
     const normalizedSegments = contentState.sponsorTimesSubmitting.map((segment) => {
         const nextSegment = cloneSubmittingSegment(segment);
@@ -967,6 +948,9 @@ export async function sendSubmitMessage(): Promise<boolean> {
         }
     }
 
+    const panel = getVideoFragmentPanel();
+    panel.setSubmitStatus("submitting");
+
     if (!Config.config.userID) {
         Config.config.userID = generateUserID();
     }
@@ -981,7 +965,7 @@ export async function sendSubmitMessage(): Promise<boolean> {
     });
 
     if (response.status === 200) {
-        stopAnimation();
+        panel.setSubmitStatus("idle");
 
         const newSegments = contentState.sponsorTimesSubmitting.map(cloneSubmittingSegment);
         try {
@@ -1011,8 +995,7 @@ export async function sendSubmitMessage(): Promise<boolean> {
 
         return true;
     } else {
-        submitButtons.submit.button.style.animation = "unset";
-        submitButtons.submit.image.src = chrome.runtime.getURL("icons/PlayerUploadFailedIconSponsorBlocker.svg");
+        panel.setSubmitStatus("failed");
 
         if (response.status === 403 && response.responseText.includes("USERNAME_REQUIRED")) {
             Config.config.usernameSet = false;

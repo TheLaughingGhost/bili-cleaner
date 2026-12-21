@@ -71,9 +71,11 @@ function DynamicListener() {
                 if (action !== DynamicSponsorOption.Hide) continue;
                 if (!meetsKeywordThreshold) continue;
 
-                const bodyElement = element.querySelector('.bili-dyn-content') as HTMLElement;
+                const bodyElement = element.querySelector<HTMLElement>('.bili-dyn-content');
                 const actionButton = element.querySelectorAll<HTMLElement>('.bili-dyn-item__action')[2];
-                if (bodyElement && actionButton) hideSponsorContent(bodyElement, actionButton);
+                if (bodyElement && actionButton) {
+                    hideSponsorContent(bodyElement, actionButton, false, category, dynamicSponsorMatch);
+                }
             }
         }
     };
@@ -189,14 +191,29 @@ function getCategorySelection(category: string): DynamicSponsorSelection {
     return { name: category, option: DynamicSponsorOption.Disabled } as DynamicSponsorSelection;
 }
 
-function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRoot?: boolean) {
+function hideSponsorContent(
+    content: HTMLElement,
+    button: HTMLElement,
+    inShadeRoot?: boolean,
+    category?: string,
+    matchedKeywords?: string[]
+) {
     if (inShadeRoot) {
         shadowRootStyle(button);
         insertSBIconDefinition(button);
     }
 
+    const joinedMatches =
+        Array.isArray(matchedKeywords) && matchedKeywords.length > 0 ? matchedKeywords.join(", ") : "";
+
     content.style.display = 'none';
     content.setAttribute('data-bc-sponsor-hidden', 'on');
+    if (category) {
+        content.setAttribute('data-bc-sponsor-category', category);
+    }
+    if (joinedMatches) {
+        content.setAttribute('data-bc-sponsor-matches', joinedMatches);
+    }
     scheduleHiddenCountUpdate();
 
     const toggleButton = getButton();
@@ -207,6 +224,8 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
 
         if (isHidden) {
             content.removeAttribute('data-bc-sponsor-hidden');
+            content.removeAttribute('data-bc-sponsor-category');
+            content.removeAttribute('data-bc-sponsor-matches');
             content.style.display = 'block';
             content.style.overflow = 'hidden';
             content.style.height = '0px';
@@ -217,6 +236,12 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
             content.style.height = `${targetHeight}px`;
         } else {
             content.setAttribute('data-bc-sponsor-hidden', 'on');
+            if (category) {
+                content.setAttribute('data-bc-sponsor-category', category);
+            }
+            if (joinedMatches) {
+                content.setAttribute('data-bc-sponsor-matches', joinedMatches);
+            }
             const targetHeight = content.scrollHeight;
             content.style.height = `${targetHeight}px`;
             content.offsetHeight;
@@ -445,7 +470,7 @@ function SponsorComment(root: HTMLElement) {
         const actions = shadow.querySelector("bili-comment-action-buttons-renderer")?.shadowRoot;
         const replyButton = actions?.querySelector<HTMLElement>("#reply");
         if (content && replyButton && !actions.querySelector("#showDynamicSponsor")) {
-            hideSponsorContent(content, replyButton, true);
+            hideSponsorContent(content, replyButton, true, "dynamicSponsor_sponsor");
         }
 
         if (Config.config.commentSponsorReplyBlock && !expandedReplyThreads.has(thread)) {

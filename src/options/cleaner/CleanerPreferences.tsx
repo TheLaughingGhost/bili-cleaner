@@ -16,7 +16,13 @@ import { UiCleanerExample, UiCleanerExampleKey } from "./UiCleanerExamples";
 import { translate as t } from "../../utils/i18n";
 
 export type UiPageTabId = "ui-header" | "ui-main" | "ui-video" | "ui-dynamic" | "ui-space";
-export type CleanerTabId = UiPageTabId | "text-rules" | "attribute-rules" | "skip-controls" | "player";
+export type CleanerTabId =
+    | UiPageTabId
+    | "text-rules"
+    | "attribute-rules"
+    | "charging-rules"
+    | "skip-controls"
+    | "player";
 
 export function isUiPageTab(tab: CleanerTabId): tab is UiPageTabId {
     return (
@@ -67,8 +73,7 @@ type BooleanCleanerKey =
     | "hideUploadButtonPlayerControls"
     | "hideDeleteButtonPlayerControls"
     | "hideSkipButtonPlayerControls"
-    | "showTimeWithSkips"
-    | "cleanPopup";
+    | "showTimeWithSkips";
 
 type PlayerToolbarIconKey =
     | "hideInfoButtonPlayerControls"
@@ -184,7 +189,6 @@ const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
     "hideDeleteButtonPlayerControls",
     "hideSkipButtonPlayerControls",
     "showTimeWithSkips",
-    "cleanPopup",
 ];
 
 function cloneConfigDefault<T>(value: T): T {
@@ -229,27 +233,27 @@ function getPlayerToolbarIcons(): readonly PlayerToolbarIconDef[] {
         {
             key: "hideInfoButtonPlayerControls",
             iconSrc: "../icons/PlayerInfoIconSponsorBlocker.svg",
-            label: t("playerIconInfo", "Info / Popup Icon"),
+            label: t("playerIconInfo", "Segments List & Import/Export"),
         },
         {
             key: "hideStartButtonPlayerControls",
             iconSrc: "../icons/PlayerStartIconSponsorBlocker.svg",
-            label: t("playerIconStart", "Start / Stop Segment Icon"),
+            label: t("playerIconStart", "Start / End Segment Controls"),
         },
         {
             key: "hideUploadButtonPlayerControls",
             iconSrc: "../icons/PlayerUploadIconSponsorBlocker.svg",
-            label: t("playerIconUpload", "Submit Segments Icon"),
+            label: t("playerIconUpload", "Submit & Chapters Controls"),
         },
         {
             key: "hideDeleteButtonPlayerControls",
             iconSrc: "../icons/PlayerDeleteIconSponsorBlocker.svg",
-            label: t("playerIconDelete", "Clear Segments Icon"),
+            label: t("playerIconDelete", "Clear Drafts Action"),
         },
         {
             key: "hideSkipButtonPlayerControls",
             iconSrc: "../icons/skipIcon.svg",
-            label: t("playerIconSkip", "Skip Segment Icon"),
+            label: t("playerIconSkip", "Jump to Highlight Action"),
         },
     ];
 }
@@ -470,16 +474,14 @@ function getUiCleanerGroups(): readonly UiCleanerGroupDef[] {
 }
 
 function getPlayerControlsToggles(): readonly ToggleItemDef[] {
-    const isSafari = typeof navigator !== "undefined" && navigator.vendor === "Apple Computer, Inc.";
-
-    const items: ToggleItemDef[] = [
+    return [
         {
             key: "hideVideoPlayerControls",
             tab: "skip-controls",
-            title: t("showButtons", "Show Buttons On Bilibili Player"),
+            title: t("showButtons", "Show Video Fragments Panel in Right Sidebar"),
             description: t(
                 "hideButtonsDescription",
-                "Show or hide segment submission controls on the Bilibili video player."
+                "Show or hide the video fragment management panel at the top of the right sidebar on Bilibili watch pages."
             ),
             invertedConfig: true,
         },
@@ -493,20 +495,6 @@ function getPlayerControlsToggles(): readonly ToggleItemDef[] {
             ),
         },
     ];
-
-    if (!isSafari) {
-        items.push({
-            key: "cleanPopup",
-            tab: "skip-controls",
-            title: t("cleanPopup", "Compact popup"),
-            description: t(
-                "bcCleanPopupDesc",
-                "Hides top header controls inside the extension popup for a more compact layout."
-            ),
-        });
-    }
-
-    return items;
 }
 
 function getTextFilterToggles(): readonly ToggleItemDef[] {
@@ -552,16 +540,6 @@ function getTextFilterToggles(): readonly ToggleItemDef[] {
 
 function getAttributeFilterToggles(): readonly ToggleItemDef[] {
     return [
-        {
-            key: "cleanerHideChargingVideos",
-            tab: "attribute-rules",
-            title: t("bcChargingTitle", "Filter Charge-Only Videos & Posts by Creator"),
-            description: t(
-                "bcChargingDesc",
-                "Hides charge-only (powered-only) videos, dynamic posts, and the Space filter option per creator using Blocklist or Allowlist mode."
-            ),
-            badge: t("bcBadgePerCreator", "Per UP"),
-        },
         {
             key: "cleanerFilterShortVideos",
             tab: "attribute-rules",
@@ -802,6 +780,7 @@ export function CleanerPreferences({
 
     const isUiCleanerEnabled = Config.config.enableUiCleaner !== false;
     const isContentCleanerEnabled = Config.config.enableContentCleaner !== false;
+    const isChargingCleanerEnabled = Config.config.cleanerHideChargingVideos !== false;
     const isVideoCleanerEnabled = !Config.config.disableSkipping;
 
     const isModuleEnabledForKey = (key: BooleanCleanerKey): boolean => {
@@ -813,13 +792,14 @@ export function CleanerPreferences({
             key === "hideUploadButtonPlayerControls" ||
             key === "hideDeleteButtonPlayerControls" ||
             key === "hideSkipButtonPlayerControls" ||
-            key === "showTimeWithSkips" ||
-            key === "cleanPopup"
+            key === "showTimeWithSkips"
         ) {
             return isVideoCleanerEnabled;
         }
+        if (key === "cleanerHideChargingVideos") {
+            return isChargingCleanerEnabled;
+        }
         if (
-            key === "cleanerHideChargingVideos" ||
             key === "cleanerFilterComments" ||
             key === "cleanerFilterStatuses" ||
             key === "cleanerFilterShortVideos" ||
@@ -1072,7 +1052,7 @@ export function CleanerPreferences({
         return (
             <div className="bc-player-icons-block">
                 <div className="bc-player-icons-header">
-                    {t("playerIconsGroupTitle", "Player Control Icons")}
+                    {t("playerIconsGroupTitle", "Sidebar Panel Controls")}
                 </div>
                 <div className="bc-player-icons-grid">
                     {playerToolbarIcons.map((iconItem) => {
@@ -1261,7 +1241,8 @@ export function CleanerPreferences({
         "ui-space": t("optionsItemUiSpace", "Creator Space"),
         "text-rules": t("bcTabTextRules", "Text Rules"),
         "attribute-rules": t("bcTabAttributeRules", "Attribute Rules"),
-        "skip-controls": t("optionsItemSkipControls", "Player & Popup"),
+        "charging-rules": t("optionsGroupChargingCleaner", "Charge-Only Cleaner"),
+        "skip-controls": t("optionsItemSkipControls", "Sidebar & Player"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
 
@@ -1292,11 +1273,15 @@ export function CleanerPreferences({
         ),
         "attribute-rules": t(
             "bcSubtitleAttributeRules",
-            "Filter videos and dynamic posts by attributes such as charge-only status and minimum duration."
+            "Filter recommended videos by attributes such as minimum duration."
+        ),
+        "charging-rules": t(
+            "bcChargingDesc",
+            "Hides charge-only (powered-only) videos, dynamic posts, and the Space filter option per creator using Blocklist or Allowlist mode."
         ),
         "skip-controls": t(
             "bcSubtitleSkipControls",
-            "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
+            "Customize the right-sidebar video fragment management panel and skip-adjusted duration display on Bilibili watch pages."
         ),
         player: t(
             "bcSubtitleFrameStepping",
@@ -1583,39 +1568,41 @@ export function CleanerPreferences({
                         <span className="bc-section-summary">
                             {t(
                                 "bcAttributeRulesSummary",
-                                "Filter videos and dynamic posts using non-text attributes like creator charge-only status and video duration."
+                                "Filter recommended videos using non-text attributes like minimum video duration."
                             )}
                         </span>
-                        <div className="bc-bulk-actions">
-                            <button
-                                type="button"
-                                className="bc-link-btn"
-                                disabled={attributeFilterActiveCount === attributeFilterToggles.length}
-                                onClick={() =>
-                                    setBulkToggles(
-                                        attributeFilterToggles,
-                                        true,
-                                        viewTitles["attribute-rules"]
-                                    )
-                                }
-                            >
-                                {t("bcEnableAll", "Enable All")}
-                            </button>
-                            <button
-                                type="button"
-                                className="bc-link-btn"
-                                disabled={attributeFilterActiveCount === 0}
-                                onClick={() =>
-                                    setBulkToggles(
-                                        attributeFilterToggles,
-                                        false,
-                                        viewTitles["attribute-rules"]
-                                    )
-                                }
-                            >
-                                {t("bcDisableAll", "Disable All")}
-                            </button>
-                        </div>
+                        {attributeFilterToggles.length > 1 && (
+                            <div className="bc-bulk-actions">
+                                <button
+                                    type="button"
+                                    className="bc-link-btn"
+                                    disabled={attributeFilterActiveCount === attributeFilterToggles.length}
+                                    onClick={() =>
+                                        setBulkToggles(
+                                            attributeFilterToggles,
+                                            true,
+                                            viewTitles["attribute-rules"]
+                                        )
+                                    }
+                                >
+                                    {t("bcEnableAll", "Enable All")}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="bc-link-btn"
+                                    disabled={attributeFilterActiveCount === 0}
+                                    onClick={() =>
+                                        setBulkToggles(
+                                            attributeFilterToggles,
+                                            false,
+                                            viewTitles["attribute-rules"]
+                                        )
+                                    }
+                                >
+                                    {t("bcDisableAll", "Disable All")}
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <div className="bc-card-list">
@@ -1626,10 +1613,42 @@ export function CleanerPreferences({
                                 checked={getItemChecked(item)}
                                 onChange={(val) => setItemChecked(item, val)}
                             >
-                                {item.key === "cleanerHideChargingVideos" && renderChargingControl()}
                                 {item.key === "cleanerFilterShortVideos" && renderDurationControl()}
                             </SwitchRow>
                         ))}
+                    </div>
+                </section>
+            )}
+
+            {activeTab === "charging-rules" && (
+                <section
+                    id="bc-panel-charging-rules"
+                    className="bc-panel"
+                    aria-label={viewTitles["charging-rules"]}
+                >
+                    <div className="bc-card-list">
+                        <div
+                            className={`bc-card ${isChargingCleanerEnabled ? "bc-card-on" : ""}`}
+                            data-cleaner-key="cleanerHideChargingVideos"
+                        >
+                            <div className="bc-card-row">
+                                <div className="bc-card-copy">
+                                    <div className="bc-card-title-row">
+                                        <span className="bc-card-title">
+                                            {t("bcChargingTitle", "Filter Charge-Only Videos & Posts by Creator")}
+                                        </span>
+                                        <span className="bc-badge">{t("bcBadgePerCreator", "Per UP")}</span>
+                                    </div>
+                                    <div className="bc-card-desc">
+                                        {t(
+                                            "bcChargingDesc",
+                                            "Hides charge-only (powered-only) videos, dynamic posts, and the Space filter option per creator using Blocklist or Allowlist mode."
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                            {renderChargingControl()}
+                        </div>
                     </div>
                 </section>
             )}

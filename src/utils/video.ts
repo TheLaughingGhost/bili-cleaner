@@ -9,7 +9,7 @@ import { isVisible, waitForElement } from "./dom";
 import { getActivePlayerVideo } from "./pageUtils";
 import { getPropertyFromWindow } from "./injectedScriptMessageUtils";
 import { logUiLifecycle } from "./logger";
-import { getBilibiliVideoID } from "./parseVideoID";
+import { getBilibiliVideoID, stripBilibiliLocalePrefix } from "./parseVideoID";
 import { injectScript } from "./scriptInjector";
 import { parseBvidAndCidFromVideoId } from "./videoIdUtils";
 
@@ -274,30 +274,31 @@ export function getPageTypeFromUrl(url = document.URL): PageType {
 
     const urlObject = new URL(url);
     if (urlObject.hostname === "www.bilibili.com") {
-        if (urlObject.pathname.startsWith("/video/")) {
+        const normalizedPath = stripBilibiliLocalePrefix(urlObject.pathname);
+        if (normalizedPath.startsWith("/video/")) {
             nextPageType = PageType.Video;
-        } else if (urlObject.pathname.startsWith("/list/")) {
+        } else if (normalizedPath.startsWith("/list/")) {
             nextPageType = PageType.List;
-        } else if (urlObject.pathname.startsWith("/festival/")) {
+        } else if (normalizedPath.startsWith("/festival/")) {
             nextPageType = PageType.Festival;
-        } else if (urlObject.pathname.startsWith("/history")) {
+        } else if (normalizedPath.startsWith("/history")) {
             nextPageType = PageType.History;
-        } else if (urlObject.pathname.startsWith("/account/history")) {
+        } else if (normalizedPath.startsWith("/account/history")) {
             nextPageType = PageType.OldHistory;
-        } else if (urlObject.pathname.startsWith("/bangumi/")) {
+        } else if (normalizedPath.startsWith("/bangumi/")) {
             nextPageType = PageType.Anime;
-        } else if (urlObject.pathname.startsWith("/opus/")) {
+        } else if (normalizedPath.startsWith("/opus/")) {
             nextPageType = PageType.Opus;
-        } else if (urlObject.pathname === "/" && urlObject.searchParams.get("page") === "SearchResults") {
+        } else if (normalizedPath === "/" && urlObject.searchParams.get("page") === "SearchResults") {
             //BewlyBewly & BewlyCat
             nextPageType = PageType.Search;
-        } else if (urlObject.pathname === "/" && urlObject.searchParams.get("page") === "History") {
+        } else if (normalizedPath === "/" && urlObject.searchParams.get("page") === "History") {
             //BewlyBewly & BewlyCat
             nextPageType = PageType.History;
-        } else if (urlObject.pathname === "/" && urlObject.searchParams.get("page") === "WatchLater") {
+        } else if (normalizedPath === "/" && urlObject.searchParams.get("page") === "WatchLater") {
             //BewlyBewly & BewlyCat
             nextPageType = PageType.List;
-        } else if (urlObject.pathname === "/" && urlObject.searchParams.get("page") === "Favorites") {
+        } else if (normalizedPath === "/" && urlObject.searchParams.get("page") === "Favorites") {
             //BewlyBewly & BewlyCat
             nextPageType = PageType.List;
         } else {

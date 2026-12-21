@@ -12,6 +12,8 @@ export interface DynamicItemMeta {
     origAuthorId: string | null;
     origAuthorIsNormal: boolean;
     isCharging: boolean;
+    dynamicId: string | null;
+    dynamicUrl: string | null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -45,6 +47,67 @@ function readMidString(value: unknown): string | null {
         if (/^[1-9]\d*$/.test(trimmed)) return trimmed;
     }
     return null;
+}
+
+function readDynamicIdString(value: unknown): string | null {
+    if (typeof value === "number" && Number.isSafeInteger(value) && value > 0) {
+        const s = String(value);
+        return /^[1-9]\d{4,24}$/.test(s) ? s : null;
+    }
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (/^[1-9]\d{4,24}$/.test(trimmed)) return trimmed;
+    }
+    return null;
+}
+
+function extractDynamicUrlAndId(data: unknown, vue2: unknown, vue3: unknown): { id: string | null; url: string | null } {
+    const rawJumpCandidates = [
+        readString(readPath(data, "modules", "module_dynamic", "major", "opus", "jump_url")),
+        readString(readPath(data, "basic", "jump_url")),
+        readString(readPath(vue2, "jumpUrl")),
+    ];
+
+    let dynamicUrl: string | null = null;
+    let idFromUrl: string | null = null;
+    for (let i = 0; i < rawJumpCandidates.length; i++) {
+        const raw = rawJumpCandidates[i];
+        if (!raw) continue;
+        const opusMatch = raw.match(/(?:https?:)?\/\/(?:www\.)?bilibili\.com\/(?:[a-z]{2}(?:-[a-z]{2,4})?\/)?opus\/([1-9]\d{4,24})(?:[/?#]|$)/i);
+        if (opusMatch) {
+            dynamicUrl = `https://www.bilibili.com/opus/${opusMatch[1]}`;
+            idFromUrl = opusMatch[1];
+            break;
+        }
+        const tMatch = raw.match(/(?:https?:)?\/\/t\.bilibili\.com\/([1-9]\d{4,24})(?:[/?#]|$)/i);
+        if (tMatch) {
+            dynamicUrl = `https://t.bilibili.com/${tMatch[1]}`;
+            idFromUrl = tMatch[1];
+            break;
+        }
+    }
+
+    const idCandidates = [
+        readProp(data, "id_str"),
+        readProp(data, "id"),
+        readProp(vue2, "id_str"),
+        readPath(vue3, "props", "data", "id_str"),
+        readPath(vue3, "props", "item", "id_str"),
+        idFromUrl,
+    ];
+    let dynamicId: string | null = null;
+    for (let i = 0; i < idCandidates.length; i++) {
+        const parsed = readDynamicIdString(idCandidates[i]);
+        if (parsed) {
+            dynamicId = parsed;
+            break;
+        }
+    }
+
+    return {
+        id: dynamicId,
+        url: dynamicUrl,
+    };
 }
 
 function firstRecord(candidates: readonly unknown[]): Record<string, unknown> | null {
@@ -169,6 +232,7 @@ export function extractDynamicItemMeta(el: unknown): DynamicItemMeta {
     const author = extractAuthorMeta(authorObj);
     const origAuthor = extractAuthorMeta(origAuthorObj);
     const isCharging = isDynamicPayloadCharging(data) || isDynamicPayloadCharging(orig);
+    const dynamicLink = extractDynamicUrlAndId(data, vue2, vue3);
 
     return {
         hasVueData,
@@ -177,6 +241,8 @@ export function extractDynamicItemMeta(el: unknown): DynamicItemMeta {
         origAuthorId: origAuthor.id,
         origAuthorIsNormal: origAuthor.isNormal,
         isCharging,
+        dynamicId: dynamicLink.id,
+        dynamicUrl: dynamicLink.url,
     };
 }
 
@@ -211,6 +277,8 @@ export function observeDynamicAuthors(): () => void {
             syncAttr(item, "data-bc-userid", meta.authorId);
             syncAttr(item, "data-bc-orig-userid", meta.origAuthorId);
             syncAttr(item, "data-bc-dyn-charging", meta.isCharging ? "1" : null);
+            syncAttr(item, "data-bc-dyn-id", meta.dynamicId);
+            syncAttr(item, "data-bc-dyn-url", meta.dynamicUrl);
         }
     };
     const containsList = (node: Node) =>

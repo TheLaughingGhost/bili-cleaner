@@ -2,21 +2,40 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     assertNever,
+    buildBilibiliDynamicUrl,
+    buildBilibiliSpaceUrl,
     compileAllCleanerPatterns,
     evaluateStatusCard,
     evaluateVideoCard,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
     findMatchingPattern,
+    formatBilibiliOriginHostPath,
     formatDurationLabel,
+    formatVideoSegmentTimeRange,
+    getHiddenItemCleanerGroup,
+    groupHiddenPageItems,
+    HIDDEN_CLEANER_GROUPS,
+    isCompactUiIconReason,
+    isHiddenItemKind,
+    isHiddenItemReason,
+    isUiIconReason,
     isUploaderInChargingList,
+    isVideoSegmentAction,
+    normalizeBilibiliImageUrl,
+    normalizeBilibiliOriginUrl,
+    normalizeBilibiliStatusUrl,
+    normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
     normalizeChargingUpList,
+    normalizeHiddenPageItems,
+    normalizeOriginSvgIcon,
     parseDurationSeconds,
     parseManualChargingEntry,
     shouldHideChargingForUploader,
     testSampleAgainstGroup,
     toggleUploaderInChargingList,
+    truncateHiddenLabel,
     validateRegexPattern,
 } from "../src/content/cleanerCore.ts";
 import { extractDynamicItemMeta } from "../src/document/dynamicAuthors.ts";
@@ -318,7 +337,7 @@ test("evaluateStatusCard hides charge-only statuses per UP in Blocklist/Allowlis
     assert.equal(textHit.reason, "status");
 });
 
-test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all charge-only dynamic types", () => {
+test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, dynamic links, and all charge-only dynamic types", () => {
     // No Vue instance on plain element
     assert.deepEqual(extractDynamicItemMeta({}), {
         hasVueData: false,
@@ -327,13 +346,16 @@ test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all cha
         origAuthorId: null,
         origAuthorIsNormal: false,
         isCharging: false,
+        dynamicId: null,
+        dynamicUrl: null,
     });
 
-    // Vue 2 MAJOR_TYPE_UPOWER_COMMON
+    // Vue 2 MAJOR_TYPE_UPOWER_COMMON with id_str
     const upowerCommon = extractDynamicItemMeta({
         __vue__: {
             author: { mid: 10001, type: "AUTHOR_TYPE_NORMAL" },
             data: {
+                id_str: "990011223344556677",
                 modules: {
                     module_author: { mid: 10001, type: "AUTHOR_TYPE_NORMAL" },
                     module_dynamic: { major: { type: "MAJOR_TYPE_UPOWER_COMMON", upower_common: {} } },
@@ -345,6 +367,27 @@ test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all cha
     assert.equal(upowerCommon.authorId, "10001");
     assert.equal(upowerCommon.authorIsNormal, true);
     assert.equal(upowerCommon.isCharging, true);
+    assert.equal(upowerCommon.dynamicId, "990011223344556677");
+    assert.equal(upowerCommon.dynamicUrl, null);
+
+    // Vue 2 opus jump_url extracts canonical /opus/ URL and dynamic ID
+    const opusPost = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 10005, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: {
+                        major: {
+                            type: "MAJOR_TYPE_OPUS",
+                            opus: { jump_url: "//www.bilibili.com/opus/991122334455667788?spm_id_from=333" },
+                        },
+                    },
+                },
+            },
+        },
+    });
+    assert.equal(opusPost.dynamicId, "991122334455667788");
+    assert.equal(opusPost.dynamicUrl, "https://www.bilibili.com/opus/991122334455667788");
 
     // Vue 2 MAJOR_TYPE_BLOCKED (blocked_type === 3)
     const blockedCharge = extractDynamicItemMeta({
@@ -729,5 +772,489 @@ test("badge helpers format counts, cap 999+, format titles, and update MV3/MV2 a
     }
 });
 
+test("truncateHiddenLabel collapses whitespace and truncates long labels cleanly", () => {
+    assert.equal(truncateHiddenLabel(null), "");
+    assert.equal(truncateHiddenLabel("   \n\t  "), "");
+    assert.equal(truncateHiddenLabel("Short   title\nwith\tspaces", 40), "Short title with spaces");
+    assert.equal(truncateHiddenLabel("123456789012345", 10), "123456789\u2026");
+    assert.equal(truncateHiddenLabel("abcdefghijkl", 3), "abcdefg\u2026");
+});
 
+test("isHiddenItemKind and isHiddenItemReason validate known values and reject invalid input", () => {
+    assert.equal(isHiddenItemKind("ui"), true);
+    assert.equal(isHiddenItemKind("video"), true);
+    assert.equal(isHiddenItemKind("status"), true);
+    assert.equal(isHiddenItemKind("comment"), true);
+    assert.equal(isHiddenItemKind("selector"), true);
+    assert.equal(isHiddenItemKind("sponsor"), true);
+    assert.equal(isHiddenItemKind("unknown"), false);
+    assert.equal(isHiddenItemKind(null), false);
 
+    assert.equal(isHiddenItemReason("ui-nav-app"), true);
+    assert.equal(isHiddenItemReason("ui-search-trending"), true);
+    assert.equal(isHiddenItemReason("content-charging"), true);
+    assert.equal(isHiddenItemReason("content-duration"), true);
+    assert.equal(isHiddenItemReason("sponsor-dynamic"), true);
+    assert.equal(isHiddenItemReason("sponsor-comment"), true);
+    assert.equal(isHiddenItemReason("invalid-reason"), false);
+    assert.equal(isHiddenItemReason(123), false);
+});
+
+test("normalizeHiddenPageItems filters malformed entries and preserves structured rule metadata", () => {
+    assert.deepEqual(normalizeHiddenPageItems(null), []);
+    assert.deepEqual(normalizeHiddenPageItems("not-an-array"), []);
+
+    const normalized = normalizeHiddenPageItems([
+        null,
+        { kind: "invalid", reason: "ui-nav-app", label: "x" },
+        { kind: "ui", reason: "bad-reason", label: "x" },
+        {
+            id: "  item-1  ",
+            kind: "video",
+            reason: "content-charging",
+            label: "  Sample   Exclusive Video  ",
+            detail: "  CreatorAlpha  ",
+            chargingMode: "blocklist",
+            creatorName: "CreatorAlpha",
+            creatorId: "10001",
+        },
+        {
+            id: "item-2",
+            kind: "video",
+            reason: "content-title",
+            label: "Demo Clickbait Video",
+            ruleSource: "common",
+            matchField: "title",
+            rulePattern: "Clickbait|Promo",
+        },
+        {
+            kind: "ui",
+            reason: "ui-search-trending",
+            label: "   ",
+            detail: "",
+            ruleSource: "bad-source",
+            matchField: "bad-field",
+        },
+    ]);
+
+    assert.deepEqual(normalized, [
+        {
+            id: "item-1",
+            kind: "video",
+            reason: "content-charging",
+            label: "Sample Exclusive Video",
+            detail: "CreatorAlpha",
+            chargingMode: "blocklist",
+            creatorName: "CreatorAlpha",
+            creatorId: "10001",
+        },
+        {
+            id: "item-2",
+            kind: "video",
+            reason: "content-title",
+            label: "Demo Clickbait Video",
+            ruleSource: "common",
+            matchField: "title",
+            rulePattern: "Clickbait|Promo",
+        },
+        {
+            id: "ui-ui-search-trending-5",
+            kind: "ui",
+            reason: "ui-search-trending",
+            label: "",
+        },
+    ]);
+});
+
+test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, chargingMode, and duration details", () => {
+    const compiled = compileAllCleanerPatterns({
+        cleanerCustomCommonPatterns: ["GlobalSpam"],
+        cleanerCustomVideoPatterns: ["TitleOnly"],
+        cleanerCustomStatusPatterns: ["StatusOnly"],
+    });
+
+    const commonTitleHit = evaluateVideoCard(
+        { title: "Contains GlobalSpam here", durationStr: "05:00" },
+        compiled,
+        { cleanerFilterVideoTitles: true }
+    );
+    assert.equal(commonTitleHit.shouldRemove, true);
+    assert.equal(commonTitleHit.ruleSource, "common");
+    assert.equal(commonTitleHit.matchField, "title");
+    assert.equal(commonTitleHit.detail, "GlobalSpam");
+
+    const customTagHit = evaluateVideoCard(
+        { title: "Clean title", tagsText: "TitleOnly badge", durationStr: "05:00" },
+        compiled,
+        { cleanerFilterVideoTitles: true }
+    );
+    assert.equal(customTagHit.shouldRemove, true);
+    assert.equal(customTagHit.ruleSource, "custom");
+    assert.equal(customTagHit.matchField, "tag");
+    assert.equal(customTagHit.detail, "TitleOnly");
+
+    const shortHit = evaluateVideoCard(
+        { title: "Clip", durationStr: "0:12" },
+        compiled,
+        { cleanerFilterShortVideos: true, cleanerMinVideoDuration: 30 }
+    );
+    assert.equal(shortHit.shouldRemove, true);
+    assert.equal(shortHit.durationSeconds, 12);
+    assert.equal(shortHit.minDurationSeconds, 30);
+
+    const statusHit = evaluateStatusCard(
+        { text: "A StatusOnly dynamic post" },
+        compiled,
+        { cleanerFilterStatuses: true }
+    );
+    assert.equal(statusHit.shouldRemove, true);
+    assert.equal(statusHit.ruleSource, "custom");
+    assert.equal(statusHit.matchField, "status");
+    assert.equal(statusHit.detail, "StatusOnly");
+});
+
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Cleaner buckets", () => {
+    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "video"]);
+
+    assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
+    assert.equal(getHiddenItemCleanerGroup("ui-search-trending"), "ui");
+    assert.equal(getHiddenItemCleanerGroup("ui-video-vip-entry"), "ui");
+    assert.equal(getHiddenItemCleanerGroup("ui-dynamic-trending"), "ui");
+
+    assert.equal(getHiddenItemCleanerGroup("content-charging"), "charging");
+    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "charging");
+    assert.equal(getHiddenItemCleanerGroup("content-duration"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-title"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-uploader"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-status"), "content");
+    assert.equal(getHiddenItemCleanerGroup("content-comment"), "content");
+    assert.equal(getHiddenItemCleanerGroup("sponsor-dynamic"), "content");
+    assert.equal(getHiddenItemCleanerGroup("sponsor-comment"), "content");
+
+    assert.equal(getHiddenItemCleanerGroup("video-segment"), "video");
+
+    assert.equal(isHiddenItemKind("segment"), true);
+    assert.equal(isHiddenItemReason("video-segment"), true);
+    assert.equal(isVideoSegmentAction("auto-skip"), true);
+    assert.equal(isVideoSegmentAction("manual-skip"), true);
+    assert.equal(isVideoSegmentAction("mute"), true);
+    assert.equal(isVideoSegmentAction("poi-auto"), true);
+    assert.equal(isVideoSegmentAction("poi-manual"), true);
+    assert.equal(isVideoSegmentAction("full"), true);
+    assert.equal(isVideoSegmentAction("overlay"), true);
+    assert.equal(isVideoSegmentAction("invalid"), false);
+
+    assert.equal(formatVideoSegmentTimeRange([55, 120], "auto-skip"), "0:55 \u2013 2:00");
+    assert.equal(formatVideoSegmentTimeRange([3665, 3720], "mute"), "1:01:05 \u2013 1:02:00");
+    assert.equal(formatVideoSegmentTimeRange([185, 185], "poi-manual"), "3:05");
+    assert.equal(formatVideoSegmentTimeRange([185, 185], "poi-auto"), "3:05");
+    assert.equal(formatVideoSegmentTimeRange([0, 420], "full"), "");
+    assert.equal(formatVideoSegmentTimeRange([], "auto-skip"), "");
+
+    const normalized = normalizeHiddenPageItems([
+        { id: "u1", kind: "ui", reason: "ui-nav-app", label: "" },
+        { id: "c1", kind: "video", reason: "content-title", label: "Demo", rulePattern: "Clickbait" },
+        { id: "c2", kind: "sponsor", reason: "sponsor-dynamic", label: "Sponsored post" },
+        { id: "p1", kind: "video", reason: "content-charging", label: "Exclusive video" },
+        {
+            id: "v1",
+            kind: "segment",
+            reason: "video-segment",
+            label: "0:55 \u2013 2:00",
+            segmentCategory: "sponsor",
+            segmentAction: "auto-skip",
+            segmentTimeRange: "0:55 \u2013 2:00",
+        },
+        {
+            id: "v2",
+            kind: "segment",
+            reason: "video-segment",
+            label: "3:05",
+            segmentCategory: "poi_highlight",
+            segmentAction: "bad-action",
+            segmentTimeRange: "3:05",
+        },
+    ]);
+
+    assert.equal(normalized.length, 6);
+    assert.equal(normalized[4].segmentCategory, "sponsor");
+    assert.equal(normalized[4].segmentAction, "auto-skip");
+    assert.equal(normalized[4].segmentTimeRange, "0:55 \u2013 2:00");
+    assert.equal(normalized[5].segmentAction, undefined);
+
+    const grouped = groupHiddenPageItems(normalized);
+    assert.equal(grouped.ui.length, 1);
+    assert.equal(grouped.content.length, 2);
+    assert.equal(grouped.charging.length, 1);
+    assert.equal(grouped.video.length, 2);
+    assert.equal(
+        grouped.ui.length + grouped.content.length + grouped.charging.length + grouped.video.length,
+        normalized.length
+    );
+    assert.deepEqual(
+        grouped.content.map((item) => item.id),
+        ["c1", "c2"]
+    );
+    assert.deepEqual(
+        grouped.charging.map((item) => item.id),
+        ["p1"]
+    );
+    assert.deepEqual(
+        grouped.video.map((item) => item.id),
+        ["v1", "v2"]
+    );
+});
+
+test("normalizeBilibiliVideoUrl, normalizeBilibiliOriginUrl, and normalizeBilibiliImageUrl enforce strict Bilibili allowlists", () => {
+    assert.equal(
+        normalizeBilibiliVideoUrl("//www.bilibili.com/video/BV1Demo123456/?spm_id_from=333.1007&vd_source=abc"),
+        "https://www.bilibili.com/video/BV1Demo123456/"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("https://www.bilibili.com/zh-Hans/video/BV1Demo123456/?p=3&from=search"),
+        "https://www.bilibili.com/video/BV1Demo123456/?p=3"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("/video/av123456/?p=1&spm_id_from=1"),
+        "https://www.bilibili.com/video/av123456/"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("https://www.bilibili.com/list/watchlater?bvid=BV1Demo123456&p=2"),
+        "https://www.bilibili.com/video/BV1Demo123456/?p=2"
+    );
+    assert.equal(
+        normalizeBilibiliVideoUrl("https://www.bilibili.com/bangumi/play/ep12345?from=main"),
+        "https://www.bilibili.com/bangumi/play/ep12345"
+    );
+    assert.equal(normalizeBilibiliVideoUrl("javascript:alert(1)"), undefined);
+    assert.equal(normalizeBilibiliVideoUrl("https://evil.example.com/video/BV1Demo123456/"), undefined);
+
+    assert.equal(
+        normalizeBilibiliOriginUrl("//app.bilibili.com/?spm_id_from=333.1007"),
+        "https://app.bilibili.com/"
+    );
+    assert.equal(
+        normalizeBilibiliOriginUrl("//show.bilibili.com/platform/home.html?msource=pc_web&city=1"),
+        "https://show.bilibili.com/platform/home.html?city=1"
+    );
+    assert.equal(normalizeBilibiliOriginUrl("https://evil.example.com/app"), undefined);
+    assert.equal(normalizeBilibiliOriginUrl("javascript:void(0)"), undefined);
+
+    assert.equal(
+        normalizeBilibiliImageUrl("//i0.hdslb.com/bfs/activity-plat/static/demo.png"),
+        "https://i0.hdslb.com/bfs/activity-plat/static/demo.png"
+    );
+    assert.equal(normalizeBilibiliImageUrl("data:image/svg+xml,<svg/>"), undefined);
+    assert.equal(normalizeBilibiliImageUrl("https://cdn.example.com/icon.png"), undefined);
+
+    assert.equal(buildBilibiliSpaceUrl("123456"), "https://space.bilibili.com/123456");
+    assert.equal(buildBilibiliSpaceUrl("not-a-uid"), undefined);
+    assert.equal(formatBilibiliOriginHostPath("https://game.bilibili.com/platform/"), "game.bilibili.com/platform");
+    assert.equal(formatBilibiliOriginHostPath("https://app.bilibili.com/"), "app.bilibili.com");
+
+    assert.equal(isUiIconReason("ui-nav-app"), true);
+    assert.equal(isUiIconReason("ui-video-copyright"), true);
+    assert.equal(isUiIconReason("ui-search-trending"), true);
+    assert.equal(isUiIconReason("ui-feed-ad"), false);
+    assert.equal(isUiIconReason("content-title"), false);
+});
+
+test("normalizeHiddenPageItems preserves rich video & UI icon origin fields while stripping unsafe URLs", () => {
+    const items = normalizeHiddenPageItems([
+        {
+            id: "vid-1",
+            kind: "video",
+            reason: "content-title",
+            label: "Demo Filtered Video",
+            url: "//www.bilibili.com/video/BV1Demo123456/?spm_id_from=333",
+            creatorName: "DemoCreator",
+            creatorId: "889900",
+            durationText: "8:20",
+            viewsText: "12.5K",
+            publishText: "3-15",
+            ruleSource: "custom",
+            matchField: "title",
+            rulePattern: "Demo",
+        },
+        {
+            id: "vid-unsafe",
+            kind: "video",
+            reason: "content-uploader",
+            label: "Unsafe Link Video",
+            url: "https://app.bilibili.com/",
+        },
+        {
+            id: "ui-icon-1",
+            kind: "ui",
+            reason: "ui-nav-location",
+            label: "Spring Event",
+            url: "//www.bilibili.com/blackboard/activity-demo.html?spm_id_from=1",
+            originIconUrl: "//i0.hdslb.com/bfs/activity-plat/static/promo.png",
+        },
+        {
+            id: "ui-trend-1",
+            kind: "ui",
+            reason: "ui-search-trending",
+            label: "Trending Search",
+            detail: "Topic A \u00b7 Topic B",
+            originCount: 10,
+            originIconUrl: "https://evil.example.com/bad.png",
+        },
+    ]);
+
+    assert.equal(items.length, 4);
+    assert.equal(items[0].url, "https://www.bilibili.com/video/BV1Demo123456/");
+    assert.equal(items[0].creatorName, "DemoCreator");
+    assert.equal(items[0].creatorId, "889900");
+    assert.equal(items[0].durationText, "8:20");
+    assert.equal(items[0].viewsText, "12.5K");
+    assert.equal(items[0].publishText, "3-15");
+
+    // Non-video Bilibili URLs must not attach to video items
+    assert.equal(items[1].url, undefined);
+
+    assert.equal(items[2].url, "https://www.bilibili.com/blackboard/activity-demo.html");
+    assert.equal(items[2].originIconUrl, "https://i0.hdslb.com/bfs/activity-plat/static/promo.png");
+
+    assert.equal(items[3].originCount, 10);
+    assert.equal(items[3].originIconUrl, undefined);
+});
+
+test("buildBilibiliDynamicUrl and normalizeBilibiliStatusUrl strictly normalize status detail links", () => {
+    assert.equal(buildBilibiliDynamicUrl("990011223344556677"), "https://t.bilibili.com/990011223344556677");
+    assert.equal(buildBilibiliDynamicUrl("123"), undefined);
+    assert.equal(buildBilibiliDynamicUrl("abc12345"), undefined);
+
+    assert.equal(
+        normalizeBilibiliStatusUrl("//www.bilibili.com/opus/991122334455667788?spm_id_from=333.1365"),
+        "https://www.bilibili.com/opus/991122334455667788"
+    );
+    assert.equal(
+        normalizeBilibiliStatusUrl("https://www.bilibili.com/zh-Hans/opus/991122334455667788/"),
+        "https://www.bilibili.com/opus/991122334455667788"
+    );
+    assert.equal(
+        normalizeBilibiliStatusUrl("https://t.bilibili.com/990011223344556677?tab=2"),
+        "https://t.bilibili.com/990011223344556677"
+    );
+    assert.equal(
+        normalizeBilibiliStatusUrl("https://m.bilibili.com/dynamic/990011223344556677?share_source=copy"),
+        "https://t.bilibili.com/990011223344556677"
+    );
+    assert.equal(normalizeBilibiliStatusUrl("https://www.bilibili.com/video/BV1Demo123456/"), undefined);
+    assert.equal(normalizeBilibiliStatusUrl("https://evil.example.com/opus/991122334455667788"), undefined);
+    assert.equal(normalizeBilibiliStatusUrl("javascript:alert(1)"), undefined);
+});
+
+test("normalizeOriginSvgIcon validates SVG geometry, adapts monochrome paint, and rejects unsafe inputs", () => {
+    const monochrome = normalizeOriginSvgIcon({
+        viewBox: "0 0 16 16",
+        shapes: [
+            { tag: "path", d: "M2 2h12v12H2z", fill: "#18191C" },
+            { tag: "circle", cx: "8", cy: "8", r: "3", stroke: "rgb(255, 255, 255)", strokeWidth: "1.5", fill: "none" },
+            { tag: "rect", x: "1", y: "1", width: "4", height: "4" },
+        ],
+    });
+    assert.deepEqual(monochrome, {
+        viewBox: "0 0 16 16",
+        shapes: [
+            { tag: "path", d: "M2 2h12v12H2z", fill: "currentColor" },
+            { tag: "circle", cx: "8", cy: "8", r: "3", fill: "none", stroke: "currentColor", strokeWidth: "1.5" },
+            { tag: "rect", x: "1", y: "1", width: "4", height: "4", fill: "currentColor" },
+        ],
+    });
+
+    const chromatic = normalizeOriginSvgIcon({
+        viewBox: "0 0 24 24",
+        shapes: [{ tag: "path", d: "M4 12L20 12", stroke: "#00AEEC", strokeWidth: "2", strokeLinecap: "round" }],
+    });
+    assert.equal(chromatic?.shapes[0].stroke, "#00aeec");
+    assert.equal(chromatic?.shapes[0].strokeLinecap, "round");
+
+    // Rejects invalid tags, unsafe path syntax, missing required geometry, and malformed viewBox
+    assert.equal(
+        normalizeOriginSvgIcon({
+            viewBox: "0 0 16 16",
+            shapes: [
+                { tag: "script", d: "alert(1)" },
+                { tag: "path", d: "M0 0; javascript:alert(1)" },
+                { tag: "circle", cx: "8", cy: "8" },
+                { tag: "rect", x: "0", y: "0", width: "4" },
+            ],
+        }),
+        undefined
+    );
+    assert.equal(
+        normalizeOriginSvgIcon({
+            viewBox: "0 0 16 calc(100%)",
+            shapes: [{ tag: "path", d: "M0 0h10" }],
+        }),
+        undefined
+    );
+});
+
+test("isCompactUiIconReason distinguishes compact icon tiles from wide panels and content cards", () => {
+    assert.equal(isCompactUiIconReason("ui-nav-app"), true);
+    assert.equal(isCompactUiIconReason("ui-nav-game"), true);
+    assert.equal(isCompactUiIconReason("ui-nav-location"), true);
+    assert.equal(isCompactUiIconReason("ui-video-copyright"), true);
+    assert.equal(isCompactUiIconReason("ui-video-vip-entry"), true);
+
+    assert.equal(isCompactUiIconReason("ui-search-placeholder"), false);
+    assert.equal(isCompactUiIconReason("ui-search-trending"), false);
+    assert.equal(isCompactUiIconReason("ui-video-resource-list"), false);
+    assert.equal(isCompactUiIconReason("ui-dynamic-trending"), false);
+    assert.equal(isCompactUiIconReason("ui-feed-ad"), false);
+    assert.equal(isCompactUiIconReason("content-status"), false);
+    assert.equal(isCompactUiIconReason("video-segment"), false);
+});
+
+test("normalizeHiddenPageItems preserves status detail URLs, originSvg, and originBadge cleanly", () => {
+    const items = normalizeHiddenPageItems([
+        {
+            id: "st-opus",
+            kind: "status",
+            reason: "content-charging",
+            label: "Exclusive Q&A",
+            url: "//www.bilibili.com/opus/991122334455667788?spm_id_from=333",
+            creatorName: "CreatorAlpha",
+            creatorId: "10001",
+        },
+        {
+            id: "st-dyn",
+            kind: "sponsor",
+            reason: "sponsor-dynamic",
+            label: "Promo post",
+            url: "https://t.bilibili.com/990011223344556677",
+        },
+        {
+            id: "st-bad-url",
+            kind: "status",
+            reason: "content-status",
+            label: "Non-status URL stripped",
+            url: "https://app.bilibili.com/",
+        },
+        {
+            id: "ui-svg",
+            kind: "ui",
+            reason: "ui-nav-app",
+            label: "Download App",
+            url: "//app.bilibili.com/",
+            originBadge: "NEW",
+            originSvg: {
+                viewBox: "0 0 16 16",
+                shapes: [{ tag: "path", d: "M3 2h10v12H3z", fill: "#18191C" }],
+            },
+        },
+    ]);
+
+    assert.equal(items.length, 4);
+    assert.equal(items[0].url, "https://www.bilibili.com/opus/991122334455667788");
+    assert.equal(items[1].url, "https://t.bilibili.com/990011223344556677");
+    assert.equal(items[2].url, undefined);
+    assert.equal(items[3].originBadge, "NEW");
+    assert.deepEqual(items[3].originSvg, {
+        viewBox: "0 0 16 16",
+        shapes: [{ tag: "path", d: "M3 2h10v12H3z", fill: "currentColor" }],
+    });
+});

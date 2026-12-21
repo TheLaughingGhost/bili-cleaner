@@ -2,8 +2,7 @@ import { ContentUIRegistryState } from "./types";
 
 function createInitialState(): ContentUIRegistryState {
     return {
-        playerButton: null,
-        playerButtons: {},
+        videoFragmentPanel: null,
         submissionNotice: null,
         skipButtonControlBar: null,
         categoryPill: null,

@@ -150,7 +150,13 @@ function detectPageMountAndNotify(): void {
     check();
 }
 
+const DOCUMENT_INIT_KEY = "__bcDocumentMainInitialized";
+
 function init(): void {
+    if (Reflect.get(window, DOCUMENT_INIT_KEY)) {
+        return;
+    }
+    Reflect.set(window, DOCUMENT_INIT_KEY, true);
     window.addEventListener("message", windowMessageListener);
     detectPageMountAndNotify();
 }

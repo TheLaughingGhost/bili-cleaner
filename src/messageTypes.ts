@@ -2,6 +2,7 @@
 // Message and Response Types
 //
 
+import type { HiddenPageItem } from "./content/cleanerCore";
 import { NewVideoID, SegmentUUID, SponsorHideType, SponsorTime } from "./types";
 import type { BuiltinFragment } from "./utils/builtinFragments";
 
@@ -17,11 +18,11 @@ interface DefaultMessage {
     | "getChannelID"
     | "getChannelInfo"
     | "getPageUploaderInfo"
+    | "getPageHiddenItems"
     | "isChannelWhitelisted"
     | "submitTimes"
     | "refreshSegments"
     | "getLogs"
-    | "closePopup"
     | "getBuiltinFragments";
 }
 
@@ -127,6 +128,11 @@ export interface GetPageUploaderInfoResponse {
     isSpacePage: boolean;
 }
 
+export interface GetPageHiddenItemsResponse {
+    items: HiddenPageItem[];
+    total: number;
+}
+
 export interface SponsorStartResponse {
     creatingSegment: boolean;
 }
@@ -171,6 +177,7 @@ export type MessageResponse =
     | GetChannelIDResponse
     | GetChannelInfoResponse
     | GetPageUploaderInfoResponse
+    | GetPageHiddenItemsResponse
     | SponsorStartResponse
     | IsChannelWhitelistedResponse
     | Record<string, never> // empty object response {}
@@ -210,4 +217,13 @@ export interface VideoChangedPopupMessage {
     whitelisted: boolean;
 }
 
-export type PopupMessage = TimeUpdateMessage | InfoUpdatedMessage | VideoChangedPopupMessage;
+export interface HiddenItemsUpdatedPopupMessage {
+    message: "hiddenItemsUpdated";
+    count: number;
+}
+
+export type PopupMessage =
+    | TimeUpdateMessage
+    | InfoUpdatedMessage
+    | VideoChangedPopupMessage
+    | HiddenItemsUpdatedPopupMessage;

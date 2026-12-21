@@ -26,7 +26,6 @@ export const CONTENT_EVENTS = {
     PLAYER_PAUSE: "player/pause",
     PLAYER_WAITING: "player/waiting",
     PLAYER_RATE_CHANGED: "player/rateChanged",
-    UI_POPUP_CLOSED: "ui/popupClosed",
 } as const;
 
 export type ContentEventName = typeof CONTENT_EVENTS[keyof typeof CONTENT_EVENTS];

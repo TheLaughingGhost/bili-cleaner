@@ -234,13 +234,13 @@
         "message": "Options"
     },
     "showButtons": {
-        "message": "Show Buttons On Bilibili Player"
+        "message": "Show Video Fragments Panel in Right Sidebar"
     },
     "hideButtons": {
-        "message": "Hide Buttons On Bilibili Player"
+        "message": "Hide Video Fragments Panel in Right Sidebar"
     },
     "hideButtonsDescription": {
-        "message": "Show or hide segment submission controls on the Bilibili video player."
+        "message": "Show or hide the video fragment management panel at the top of the right sidebar on Bilibili watch pages."
     },
     "showSkipButton": {
         "message": "Keep Skip To Highlight Button On Player"
@@ -1852,22 +1852,22 @@
         "message": "Hides the trending topics card in the dynamic feed sidebar."
     },
     "playerIconsGroupTitle": {
-        "message": "Player Control Icons"
+        "message": "Sidebar Panel Controls"
     },
     "playerIconInfo": {
-        "message": "Info / Popup Icon"
+        "message": "Segments List & Import/Export"
     },
     "playerIconStart": {
-        "message": "Start / Stop Segment Icon"
+        "message": "Start / End Segment Controls"
     },
     "playerIconUpload": {
-        "message": "Submit Segments Icon"
+        "message": "Submit & Chapters Controls"
     },
     "playerIconDelete": {
-        "message": "Clear Segments Icon"
+        "message": "Clear Drafts Action"
     },
     "playerIconSkip": {
-        "message": "Skip Segment Icon"
+        "message": "Jump to Highlight Action"
     },
     "bcFilterCommentsTitle": {
         "message": "Filter Comments"
@@ -2191,6 +2191,9 @@
     "optionsGroupContentCleaner": {
         "message": "Content Cleaner"
     },
+    "optionsGroupChargingCleaner": {
+        "message": "Charge-Only Cleaner"
+    },
     "optionsGroupVideoCleaner": {
         "message": "Video Cleaner"
     },
@@ -2202,6 +2205,9 @@
     },
     "bcToggleContentCleaner": {
         "message": "Toggle Content Cleaner"
+    },
+    "bcToggleChargingCleaner": {
+        "message": "Toggle Charge-Only Cleaner"
     },
     "bcToggleVideoCleaner": {
         "message": "Toggle Video Cleaner"
@@ -2397,7 +2403,7 @@
         "message": "Control on-player skip notifications, display duration, and pre-skip countdown alerts."
     },
     "optionsItemSkipControls": {
-        "message": "Player & Popup"
+        "message": "Sidebar & Player"
     },
     "bcUiGroupHomeAdsTitle": {
         "message": "Homepage Feed Ad & Promo Cards"
@@ -2412,7 +2418,7 @@
         "message": "Individually hide sidebar ad cards, promotional banners, and clutter blocks on video watch pages."
     },
     "bcPlayerControlsGroupDesc": {
-        "message": "Control extension buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup header."
+        "message": "Control the right-sidebar video fragment management panel and skip-adjusted duration display on watch pages."
     },
     "bcCleanPopupDesc": {
         "message": "Hides top header controls inside the extension popup for a more compact layout."
@@ -2433,7 +2439,7 @@
         "message": "Expand upload filter pills inline on creator pages for faster video browsing."
     },
     "bcSubtitleSkipControls": {
-        "message": "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
+        "message": "Customize the right-sidebar video fragment management panel and skip-adjusted duration display on Bilibili watch pages."
     },
     "bcSubtitleFilters": {
         "message": "Automatically filter charge-only videos and dynamic posts per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
@@ -2450,17 +2456,20 @@
     "bcTabAttributeRules": {
         "message": "Attribute Rules"
     },
+    "bcTabChargingRules": {
+        "message": "Creator Rules"
+    },
     "bcSubtitleTextRules": {
         "message": "Filter comments, dynamic posts, video titles, and uploaders with keywords or regular expressions."
     },
     "bcSubtitleAttributeRules": {
-        "message": "Filter videos and dynamic posts by attributes such as charge-only status and minimum duration."
+        "message": "Filter recommended videos by attributes such as minimum duration."
     },
     "bcTextRulesSummary": {
         "message": "Toggle each text filter and manage its keywords or regular expressions directly in one place."
     },
     "bcAttributeRulesSummary": {
-        "message": "Filter videos and dynamic posts using non-text attributes like creator charge-only status and video duration."
+        "message": "Filter recommended videos using non-text attributes like minimum video duration."
     },
     "bcBadgeShared": {
         "message": "Shared"
@@ -2486,5 +2495,165 @@
                 "content": "$2"
             }
         }
+    },
+    "bcPopupHiddenTitle": {
+        "message": "Hidden on this page"
+    },
+    "bcPopupHiddenEmpty": {
+        "message": "No items hidden on this page."
+    },
+    "bcHiddenKindUi": {
+        "message": "UI"
+    },
+    "bcHiddenKindVideo": {
+        "message": "Video"
+    },
+    "bcHiddenKindStatus": {
+        "message": "Post"
+    },
+    "bcHiddenKindComment": {
+        "message": "Comment"
+    },
+    "bcHiddenKindSelector": {
+        "message": "Filter"
+    },
+    "bcHiddenKindSponsor": {
+        "message": "Sponsor"
+    },
+    "bcHiddenReasonCharging": {
+        "message": "Charge-only"
+    },
+    "bcHiddenReasonChargingSelector": {
+        "message": "Charge-only filter"
+    },
+    "bcHiddenReasonDuration": {
+        "message": "Short video"
+    },
+    "bcHiddenReasonTitle": {
+        "message": "Title rule"
+    },
+    "bcHiddenReasonUploader": {
+        "message": "Uploader rule"
+    },
+    "bcHiddenReasonStatus": {
+        "message": "Post rule"
+    },
+    "bcHiddenReasonComment": {
+        "message": "Comment rule"
+    },
+    "bcHiddenReasonSponsorDynamic": {
+        "message": "Sponsored post"
+    },
+    "bcHiddenReasonSponsorComment": {
+        "message": "Sponsored comment"
+    },
+    "bcHiddenDetailRule": {
+        "message": "Rule"
+    },
+    "bcHiddenDetailCreator": {
+        "message": "Creator"
+    },
+    "bcHiddenDetailMatchedTag": {
+        "message": "Matched tag"
+    },
+    "bcHiddenDetailRepostOrigin": {
+        "message": "Reposted creator"
+    },
+    "bcHiddenDetailNotInAllowlist": {
+        "message": "Not in Allowlist"
+    },
+    "bcHiddenDetailDuration": {
+        "message": "Duration $ACTUAL$ (min $MIN$)",
+        "placeholders": {
+            "actual": {
+                "content": "$1"
+            },
+            "min": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcHiddenDetailSponsorGoods": {
+        "message": "Contains promotional goods card"
+    },
+    "bcHiddenDetailSponsorForward": {
+        "message": "Forwarded promotional goods link"
+    },
+    "bcHiddenDetailSponsorComment": {
+        "message": "Comment contains promotional goods link"
+    },
+    "bcHiddenDetailSponsorKeywords": {
+        "message": "Matched keywords: $MATCHES$",
+        "placeholders": {
+            "matches": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcHiddenSourceSponsorBlock": {
+        "message": "Sponsor Block"
+    },
+    "bcFragmentPanelTitle": {
+        "message": "Video Fragments"
+    },
+    "bcFragmentRecordingFrom": {
+        "message": "Recording from"
+    },
+    "bcFragmentSubmitting": {
+        "message": "Submitting..."
+    },
+    "bcFragmentSubmitFailed": {
+        "message": "Retry"
+    },
+    "bcFragmentTabSegments": {
+        "message": "Segments"
+    },
+    "bcFragmentTabChapters": {
+        "message": "Chapters"
+    },
+    "bcFragmentExpand": {
+        "message": "Expand panel"
+    },
+    "bcFragmentCollapse": {
+        "message": "Collapse panel"
+    },
+    "bcHiddenKindSegment": {
+        "message": "Segment"
+    },
+    "bcPopupHiddenUiEmpty": {
+        "message": "No UI elements hidden on this page."
+    },
+    "bcPopupHiddenContentEmpty": {
+        "message": "No content items hidden on this page."
+    },
+    "bcPopupHiddenChargingEmpty": {
+        "message": "No charge-only items hidden on this page."
+    },
+    "bcPopupHiddenVideoEmpty": {
+        "message": "No video segments active on this page."
+    },
+    "bcHiddenVideoActionFull": {
+        "message": "Full Video"
+    },
+    "bcHiddenVideoActionMute": {
+        "message": "Mute"
+    },
+    "bcPopupModuleOff": {
+        "message": "Off"
+    },
+    "bcHiddenOriginUp": {
+        "message": "UP"
+    },
+    "bcHiddenOriginOpenLink": {
+        "message": "Open on Bilibili"
+    },
+    "bcHiddenOriginItemsCount": {
+        "message": "$1 items"
+    },
+    "bcPopupToggleModule": {
+        "message": "Toggle $1"
+    },
+    "bcPopupModulePausedNotice": {
+        "message": "$1 is turned off."
     }
 }

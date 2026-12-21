@@ -260,7 +260,7 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
     const prefsTsx = fs.readFileSync(path.join(REPO_ROOT, "src/options/cleaner/CleanerPreferences.tsx"), "utf8");
     const popupMenuTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ControlMenu.tsx"), "utf8");
 
-    for (const group of ["ui-cleaner", "content-cleaner", "video-cleaner"]) {
+    for (const group of ["ui-cleaner", "content-cleaner", "charging-cleaner", "video-cleaner"]) {
         assert.ok(
             html.includes(`data-module-toggle="${group}"`),
             `options.html must provide a sidebar module toggle for ${group}`
@@ -270,6 +270,18 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
         html.includes('data-module-toggle="settings"'),
         false,
         "Settings group must not have a cleaner disable switch"
+    );
+
+    // Standalone Charge-Only Cleaner group sits between Content Cleaner and Video Cleaner
+    const chargingGroupMatch = html.match(/data-nav-group="charging-cleaner"[\s\S]*?data-nav-group="video-cleaner"/);
+    assert.ok(chargingGroupMatch, "charging-cleaner nav group must exist before video-cleaner");
+    assert.ok(
+        chargingGroupMatch[0].includes('data-tab-id="charging-rules"'),
+        "charging-rules must live inside the standalone charging-cleaner group"
+    );
+    assert.ok(
+        html.indexOf('data-nav-group="content-cleaner"') < html.indexOf('data-nav-group="charging-cleaner"'),
+        "charging-cleaner nav group must appear after content-cleaner"
     );
 
     // Split UI Cleaner items: Title Bar Icons, Main Page, Video Page, Dynamic Page, Creator Space

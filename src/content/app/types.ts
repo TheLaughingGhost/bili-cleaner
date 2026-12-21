@@ -6,7 +6,7 @@ import PreviewBar from "../../js-components/previewBar";
 import { SkipButtonControlBar } from "../../js-components/skipButtonControlBar";
 import SubmissionNotice from "../../render/SubmissionNotice";
 import { CategoryPill } from "../../render/CategoryPill";
-import { PlayerButton } from "../../render/PlayerButton";
+import { VideoFragmentPanel } from "../../render/VideoFragmentPanel";
 import SkipNotice from "../../render/SkipNotice";
 import { StorageChangesObject } from "../../config/config";
 import { VoteResponse } from "../../messageTypes";
@@ -44,8 +44,7 @@ export interface ContentAppState {
 }
 
 export interface ContentUIRegistryState {
-    playerButton: PlayerButton | null;
-    playerButtons: Record<string, { button: HTMLButtonElement; image: HTMLImageElement }>;
+    videoFragmentPanel: VideoFragmentPanel | null;
     submissionNotice: SubmissionNotice | null;
     skipButtonControlBar: SkipButtonControlBar | null;
     categoryPill: CategoryPill | null;
@@ -128,7 +127,6 @@ export interface ContentEventMap {
     [CONTENT_EVENTS.PLAYER_PAUSE]: { video: HTMLVideoElement };
     [CONTENT_EVENTS.PLAYER_WAITING]: { video: HTMLVideoElement };
     [CONTENT_EVENTS.PLAYER_RATE_CHANGED]: { video: HTMLVideoElement; playbackRate: number };
-    [CONTENT_EVENTS.UI_POPUP_CLOSED]: Record<string, never>;
 }
 
 export interface ContentCommandDefinition<Payload = void, Result = void> {
@@ -198,7 +196,5 @@ export interface ContentCommandMap {
     "ui/updatePreviewBar": ContentCommandDefinition<void, void>;
     "ui/updateActiveSegment": ContentCommandDefinition<{ currentTime: number }, void>;
     "ui/updatePlayerButtons": ContentCommandDefinition<void, void>;
-    "popup/openInfoMenu": ContentCommandDefinition<void, void>;
-    "popup/closeInfoMenu": ContentCommandDefinition<{ onlyOverlay?: boolean } | void, void>;
     "config/applyCategoryColors": ContentCommandDefinition<void, void>;
 }

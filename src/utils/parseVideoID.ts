@@ -7,15 +7,26 @@ import {
     getVideoInfoFromWindowOnplayerManifest,
 } from "./injectedScriptMessageUtils";
 import { CalculateAvidToBvid } from "./bvidAvidUtils";
+import { stripBilibiliLocalePrefix } from "../content/cleanerCore";
+
+export { stripBilibiliLocalePrefix };
 
 export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | null> {
     url ||= document?.URL;
 
+    let normalizedUrl = url;
+    try {
+        const parsed = new URL(url, window.location.origin);
+        normalizedUrl = `${parsed.host}${stripBilibiliLocalePrefix(parsed.pathname)}${parsed.search}`;
+    } catch {
+        // Keep raw URL string for regex fallback
+    }
+
     if (
-        url.includes("www.bilibili.com/video/") ||
-        url.includes("www.bilibili.com/list/") ||
-        url.includes("www.bilibili.com/festival/") ||
-        url.includes("www.bilibili.com/bangumi/") ||
+        normalizedUrl.includes("www.bilibili.com/video/") ||
+        normalizedUrl.includes("www.bilibili.com/list/") ||
+        normalizedUrl.includes("www.bilibili.com/festival/") ||
+        normalizedUrl.includes("www.bilibili.com/bangumi/") ||
         /www\.bilibili\.com.*((BV1[a-zA-Z0-9]{9})|(av\d+)|((ss\d+)|(ep\d+)))/.test(url)
     ) {
         const windowID = await getVideoIDFromWindow();
@@ -78,8 +89,9 @@ export async function getBvIDFromURL(url: string): Promise<BVID | null> {
 
     // Get ID from url
     // video page
-    if (urlObject.host == "www.bilibili.com" && urlObject.pathname.startsWith("/video/")) {
-        const idMatch = urlObject.pathname.match(BILIBILI_VIDEO_URL_REGEX);
+    const normalizedPath = stripBilibiliLocalePrefix(urlObject.pathname);
+    if (urlObject.host == "www.bilibili.com" && normalizedPath.startsWith("/video/")) {
+        const idMatch = normalizedPath.match(BILIBILI_VIDEO_URL_REGEX);
         if (idMatch && idMatch[2]) {
             // BV id
             return idMatch[2] as BVID;
@@ -134,10 +146,11 @@ export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null>
         // Extract common parameters
         const page = Number(urlObject.searchParams.get("p") ?? 1);
         let bvid: BVID | null = null;
+        const normalizedPath = stripBilibiliLocalePrefix(urlObject.pathname);
 
         // Video page
-        if (urlObject.pathname.startsWith("/video/")) {
-            const idMatch = urlObject.pathname.match(BILIBILI_VIDEO_URL_REGEX);
+        if (normalizedPath.startsWith("/video/")) {
+            const idMatch = normalizedPath.match(BILIBILI_VIDEO_URL_REGEX);
             if (idMatch && idMatch[2]) {
                 // BV id
                 bvid = idMatch[2] as BVID;

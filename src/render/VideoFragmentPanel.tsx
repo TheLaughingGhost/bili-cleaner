@@ -1,0 +1,607 @@
+import * as React from "react";
+import { createRoot, Root } from "react-dom/client";
+import {
+    VideoFragmentPanelCallbacks,
+    VideoFragmentPanelShadowView,
+    VideoFragmentPanelSnapshot,
+} from "../components/videoFragmentPanel/VideoFragmentPanelComponent";
+import Config from "../config";
+import { getContentApp } from "../content/app";
+import { CONTENT_EVENTS } from "../content/app/events";
+import { waitForPageReady } from "../content/pageReadiness";
+import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge";
+import { contentState, syncContentStateStore } from "../content/state";
+import {
+    hasBilibiliDarkThemeStylesheet,
+    resolveSidebarMountTarget,
+    resolveSidebarPanelTheme,
+    shouldShowVideoFragmentPanel,
+    sortCommunitySegments,
+    SubmitStatus,
+    VIDEO_FRAGMENT_PANEL_ID,
+} from "../content/videoFragmentPanelCore";
+import { VoteResponse } from "../messageTypes";
+import { NewVideoID, PageType, SegmentUUID, SponsorHideType, SponsorTime } from "../types";
+import Utils from "../utils";
+import type { BuiltinFragment } from "../utils/builtinFragments";
+import { addCleanupListener } from "../utils/cleanup";
+import { exportTimes, importTimes } from "../utils/exporter";
+import { getErrorMessage } from "../utils/formating";
+import { translate as t } from "../utils/i18n";
+import { logUiLifecycle } from "../utils/logger";
+import { getSystemPrefersDark, subscribeSystemTheme } from "../utils/theme";
+import { getChannelIDInfo, getPageType, getVideo, getVideoID } from "../utils/video";
+import { showMessage } from "./MessageNotice";
+
+const utils = new Utils();
+
+export interface VideoFragmentPanelOptions {
+    clearSponsorTimes: () => void;
+}
+
+function readCurrentChannelName(): string {
+    const headerRoot = document.querySelector(
+        "#v_upinfo, .up-info-container, .membersinfo-upcard, .up-detail, .up-panel-container"
+    );
+    const upEl = (headerRoot ?? document).querySelector(
+        "#v_upinfo a.up-name, .up-info-container a.up-name, .membersinfo-upcard a.staff-name, a.up-name"
+    );
+    const name = upEl?.textContent?.trim();
+    return name || t("whitelistUnknownUploader", "Unknown UP");
+}
+
+function readPageBackgroundColor(): string | null {
+    if (typeof window === "undefined" || typeof document === "undefined") return null;
+    try {
+        if (document.body) {
+            const bodyBg = window.getComputedStyle(document.body).backgroundColor;
+            if (bodyBg && bodyBg !== "transparent" && bodyBg !== "rgba(0, 0, 0, 0)") {
+                return bodyBg;
+            }
+        }
+        if (document.documentElement) {
+            return window.getComputedStyle(document.documentElement).backgroundColor;
+        }
+    } catch {
+        // Ignore computed style failures in synthetic contexts
+    }
+    return null;
+}
+
+function isEmbedContext(): boolean {
+    return window !== window.top || document.URL.includes("/embed/") || getPageType() === PageType.Embed;
+}
+
+export class VideoFragmentPanel {
+    private hostElement: HTMLDivElement | null = null;
+    private root: Root | null = null;
+    private pageReady = false;
+    private disposed = false;
+    private pageWait = new AbortController();
+    private mutationObserver: MutationObserver | null = null;
+    private headObserver: MutationObserver | null = null;
+    private attachRafId: number | null = null;
+    private unsubscribers: Array<() => void> = [];
+
+    private loadingSegments = false;
+    private submitStatus: SubmitStatus = "idle";
+    private highlightSegment: SponsorTime | null = null;
+    private builtinFragments: BuiltinFragment[] = [];
+    private loadedFragmentsVideoId: NewVideoID | null = null;
+    private lastRenderedSecond = -1;
+    private systemPrefersDark = getSystemPrefersDark();
+
+    private readonly clearSponsorTimes: () => void;
+    private readonly callbacks: VideoFragmentPanelCallbacks;
+
+    constructor(options: VideoFragmentPanelOptions) {
+        this.clearSponsorTimes = options.clearSponsorTimes;
+        this.callbacks = this.createCallbacks();
+
+        const existingHost = document.getElementById(VIDEO_FRAGMENT_PANEL_ID);
+        if (existingHost) {
+            existingHost.remove();
+        }
+
+        this.bindSubscriptions();
+        addCleanupListener(() => this.dispose());
+        void this.initializePageAttachment();
+    }
+
+    public sync(): void {
+        if (this.disposed) return;
+        const currentVideoId = getVideoID();
+        if (currentVideoId && this.loadedFragmentsVideoId !== currentVideoId) {
+            void this.loadBuiltinFragments(currentVideoId);
+        }
+        this.scheduleEnsureMounted();
+        this.renderPanel();
+    }
+
+    public updateSegmentSubmitting(segments: SponsorTime[]): void {
+        if (this.disposed) return;
+        if (this.submitStatus === "failed" && segments.length === 0) {
+            this.submitStatus = "idle";
+        }
+        this.scheduleEnsureMounted();
+        this.renderPanel();
+    }
+
+    public setSubmitStatus(status: SubmitStatus): void {
+        if (this.disposed) return;
+        this.submitStatus = status;
+        this.renderPanel();
+    }
+
+    public dispose(): void {
+        if (this.disposed) return;
+        this.disposed = true;
+        this.pageWait.abort();
+        if (this.attachRafId !== null) {
+            window.cancelAnimationFrame(this.attachRafId);
+            this.attachRafId = null;
+        }
+        this.mutationObserver?.disconnect();
+        this.mutationObserver = null;
+        this.headObserver?.disconnect();
+        this.headObserver = null;
+        for (const unsubscribe of this.unsubscribers) {
+            unsubscribe();
+        }
+        this.unsubscribers = [];
+        this.root?.unmount();
+        this.root = null;
+        this.hostElement?.remove();
+        this.hostElement = null;
+    }
+
+    private bindSubscriptions(): void {
+        const app = getContentApp();
+        this.unsubscribers.push(
+            app.bus.on(CONTENT_EVENTS.VIDEO_ID_CHANGED, ({ videoID }) => {
+                this.submitStatus = "idle";
+                this.highlightSegment = null;
+                this.builtinFragments = [];
+                this.loadedFragmentsVideoId = null;
+                this.lastRenderedSecond = -1;
+                this.loadingSegments = Boolean(videoID);
+                if (videoID) {
+                    void this.loadBuiltinFragments(videoID);
+                }
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.VIDEO_RESET_REQUESTED, () => {
+                this.submitStatus = "idle";
+                this.highlightSegment = null;
+                this.builtinFragments = [];
+                this.loadedFragmentsVideoId = null;
+                this.loadingSegments = false;
+                this.lastRenderedSecond = -1;
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.SEGMENTS_LOADED, ({ videoID }) => {
+                if (videoID !== getVideoID()) return;
+                this.loadingSegments = false;
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.SEGMENTS_SUBMITTING_CHANGED, ({ videoID }) => {
+                if (videoID !== getVideoID()) return;
+                if (this.submitStatus === "failed") {
+                    this.submitStatus = "idle";
+                }
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.SEGMENT_UPDATED, ({ videoID }) => {
+                if (videoID !== getVideoID()) return;
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED, ({ videoID }) => {
+                if (videoID !== getVideoID()) return;
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.SKIP_BUTTON_STATE_CHANGED, ({ enabled, segment }) => {
+                this.highlightSegment = enabled && segment ? segment : null;
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.PLAYER_TIME_UPDATED, ({ time }) => {
+                if (!this.hostElement || contentState.sponsorTimes.length === 0) return;
+                const wholeSecond = Math.floor(time);
+                if (wholeSecond === this.lastRenderedSecond) return;
+                this.lastRenderedSecond = wholeSecond;
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.CONFIG_CHANGED, () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.PAGE_CONTEXT_CHANGED, () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.PLAYER_UI_READY, () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            app.bus.on(CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED, () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            }),
+            subscribeSystemTheme((prefersDark) => {
+                this.systemPrefersDark = prefersDark;
+                this.renderPanel();
+            })
+        );
+    }
+
+    private async initializePageAttachment(): Promise<void> {
+        if (isEmbedContext()) return;
+        try {
+            await waitForPageReady(undefined, this.pageWait.signal);
+            if (this.disposed) return;
+            this.pageReady = true;
+
+            this.mutationObserver = new MutationObserver(() => {
+                this.scheduleEnsureMounted();
+            });
+            const observeRoot = document.documentElement ?? document.body;
+            if (observeRoot) {
+                this.mutationObserver.observe(observeRoot, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["data-screen", "class", "data-theme"],
+                });
+            }
+
+            if (document.head) {
+                this.headObserver = new MutationObserver(() => {
+                    this.renderPanel();
+                });
+                this.headObserver.observe(document.head, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["href"],
+                });
+            }
+
+            const onPageLoad = () => {
+                this.scheduleEnsureMounted();
+                this.renderPanel();
+            };
+            if (document.readyState === "loading") {
+                document.addEventListener("DOMContentLoaded", onPageLoad, { once: true });
+                this.unsubscribers.push(() => document.removeEventListener("DOMContentLoaded", onPageLoad));
+            }
+            if (document.readyState !== "complete") {
+                window.addEventListener("load", onPageLoad, { once: true });
+                this.unsubscribers.push(() => window.removeEventListener("load", onPageLoad));
+            }
+
+            const currentVideoId = getVideoID();
+            if (currentVideoId && this.loadedFragmentsVideoId !== currentVideoId) {
+                void this.loadBuiltinFragments(currentVideoId);
+            }
+
+            this.scheduleEnsureMounted();
+            this.renderPanel();
+        } catch (error) {
+            if (!this.disposed) {
+                logUiLifecycle("videoFragmentPanel", "error", {
+                    action: "attach",
+                    error: String(error),
+                });
+            }
+        }
+    }
+
+    private scheduleEnsureMounted(): void {
+        if (this.disposed || !this.pageReady || this.attachRafId !== null) return;
+        this.attachRafId = window.requestAnimationFrame(() => {
+            this.attachRafId = null;
+            if (this.disposed) return;
+            this.ensureMounted();
+        });
+    }
+
+    private shouldRenderVisible(): boolean {
+        return shouldShowVideoFragmentPanel({
+            hasVideoId: Boolean(getVideoID()),
+            isEmbed: isEmbedContext(),
+            disableSkipping: Boolean(Config.config?.disableSkipping),
+            hideVideoPlayerControls: Boolean(Config.config?.hideVideoPlayerControls),
+        });
+    }
+
+    private ensureMounted(): void {
+        if (this.disposed || !this.pageReady || isEmbedContext()) return;
+
+        const visible = this.shouldRenderVisible();
+        if (!visible) {
+            if (this.hostElement) {
+                this.hostElement.style.display = "none";
+            }
+            return;
+        }
+
+        const target = resolveSidebarMountTarget(document);
+        if (!target) return;
+
+        let createdHost = false;
+        if (!this.hostElement) {
+            const host = document.createElement("div");
+            host.id = VIDEO_FRAGMENT_PANEL_ID;
+            host.setAttribute("data-bc-role", "video-fragment-panel");
+            const shadowRoot = host.attachShadow({ mode: "open" });
+            const mountNode = document.createElement("div");
+            shadowRoot.appendChild(mountNode);
+            this.hostElement = host;
+            this.root = createRoot(mountNode);
+            createdHost = true;
+        }
+
+        const wasHidden = this.hostElement.style.display === "none";
+        this.hostElement.style.display = "block";
+        this.hostElement.setAttribute("data-bc-layout-mode", target.mode);
+
+        const alreadyAtTarget =
+            this.hostElement.parentElement === target.container &&
+            (this.hostElement.nextSibling === target.referenceNode ||
+                this.hostElement.nextElementSibling === target.referenceNode);
+        const alreadySameNodeRef =
+            target.referenceNode === this.hostElement &&
+            this.hostElement.parentElement === target.container;
+
+        if (!alreadyAtTarget && !alreadySameNodeRef) {
+            if (target.referenceNode && target.referenceNode.parentNode === target.container) {
+                target.container.insertBefore(this.hostElement, target.referenceNode);
+            } else {
+                target.container.appendChild(this.hostElement);
+            }
+            logUiLifecycle("videoFragmentPanel", "attach", {
+                action: "mount",
+                mode: target.mode,
+                container: target.container,
+            });
+            this.renderPanel();
+        } else if (createdHost || wasHidden) {
+            this.renderPanel();
+        }
+    }
+
+    private buildSnapshot(): VideoFragmentPanelSnapshot {
+        const visible = this.shouldRenderVisible();
+        const effectiveSegments = isRuleEngineEnabled()
+            ? contentState.sponsorTimes.map((segment) =>
+                  getRuleRuntime().isExcluded(segment.UUID)
+                      ? { ...segment, hidden: SponsorHideType.Hidden }
+                      : segment
+              )
+            : contentState.sponsorTimes;
+
+        return {
+            visible,
+            videoID: getVideoID(),
+            effectiveTheme: resolveSidebarPanelTheme({
+                themeMode: Config.config?.themeMode,
+                darkMode: Config.config?.darkMode,
+                pageBgColor: readPageBackgroundColor(),
+                hasDarkThemeSheet: hasBilibiliDarkThemeStylesheet(document),
+                systemPrefersDark: this.systemPrefersDark,
+            }),
+            sponsorTimes: effectiveSegments,
+            sponsorTimesSubmitting: contentState.sponsorTimesSubmitting,
+            lastResponseStatus: contentState.lastResponseStatus ?? 0,
+            loadingSegments: this.loadingSegments,
+            currentTime: getVideo()?.currentTime ?? 0,
+            channelWhitelisted: contentState.channelWhitelisted,
+            highlightSegment: this.highlightSegment,
+            builtinFragments: this.builtinFragments,
+            submitStatus: this.submitStatus,
+            hideInfoSection: Boolean(Config.config?.hideInfoButtonPlayerControls),
+            hideStartControls: Boolean(Config.config?.hideStartButtonPlayerControls),
+            hideUploadControls: Boolean(Config.config?.hideUploadButtonPlayerControls),
+            hideDeleteControls: Boolean(Config.config?.hideDeleteButtonPlayerControls),
+            hideSkipHighlight: Boolean(Config.config?.hideSkipButtonPlayerControls),
+            startKeybind: Config.config?.startSponsorKeybind ?? null,
+            submitKeybind: Config.config?.submitKeybind ?? null,
+            skipHighlightKeybind: Config.config?.skipToHighlightKeybind ?? null,
+        };
+    }
+
+    private renderPanel(): void {
+        if (this.disposed || !this.root) return;
+        const snapshot = this.buildSnapshot();
+        if (this.hostElement) {
+            this.hostElement.style.display = snapshot.visible ? "block" : "none";
+        }
+        this.root.render(
+            <VideoFragmentPanelShadowView snapshot={snapshot} callbacks={this.callbacks} />
+        );
+    }
+
+    private async loadBuiltinFragments(videoID: NewVideoID): Promise<void> {
+        this.loadedFragmentsVideoId = videoID;
+        try {
+            const fragments = await Promise.resolve(
+                getContentApp().commands.execute("segment/getBuiltinFragments", undefined)
+            );
+            if (this.disposed || getVideoID() !== videoID) return;
+            this.builtinFragments = Array.isArray(fragments) ? fragments : [];
+            this.renderPanel();
+        } catch {
+            if (!this.disposed && getVideoID() === videoID) {
+                this.builtinFragments = [];
+                this.renderPanel();
+            }
+        }
+    }
+
+    private toggleChannelWhitelist(): void {
+        const channelID = getChannelIDInfo()?.id ?? "";
+        if (!channelID) {
+            showMessage(t("channelDataNotFound", "Channel data not found"), "error");
+            return;
+        }
+
+        const existing = Array.isArray(Config.config.whitelistedChannels)
+            ? [...Config.config.whitelistedChannels]
+            : [];
+        const nextWhitelisted = !contentState.channelWhitelisted;
+
+        if (nextWhitelisted) {
+            if (!existing.some((ch) => ch.id === channelID)) {
+                existing.push({ id: channelID, name: readCurrentChannelName() });
+            }
+        } else {
+            const idx = existing.findIndex((ch) => ch.id === channelID);
+            if (idx !== -1) {
+                existing.splice(idx, 1);
+            }
+        }
+
+        Config.config.whitelistedChannels = existing;
+        contentState.channelWhitelisted = nextWhitelisted;
+        syncContentStateStore("videoFragmentPanel.toggleChannelWhitelist");
+        getContentApp().bus.emit(
+            CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED,
+            {
+                videoID: getVideoID(),
+                whitelisted: nextWhitelisted,
+                reason: "popupToggle",
+            },
+            { source: "videoFragmentPanel.toggleChannelWhitelist" }
+        );
+        this.renderPanel();
+    }
+
+    private toggleHideSegment(segment: SponsorTime): void {
+        const app = getContentApp();
+        const target = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, segment.UUID);
+        if (!target) return;
+
+        const isCurrentlyHidden = segment.hidden === SponsorHideType.Hidden;
+        const nextType = isCurrentlyHidden ? SponsorHideType.Visible : SponsorHideType.Hidden;
+
+        if (isRuleEngineEnabled() && target.hidden === undefined) {
+            getRuleRuntime().action({
+                kind: nextType === SponsorHideType.Hidden ? "dismiss" : "allow",
+                id: target.UUID,
+            });
+            this.renderPanel();
+            return;
+        }
+
+        target.hidden = nextType;
+        void utils.addHiddenSegment(getVideoID(), target.UUID, nextType);
+        syncContentStateStore("videoFragmentPanel.toggleHideSegment");
+        app.bus.emit(
+            CONTENT_EVENTS.SEGMENT_UPDATED,
+            {
+                videoID: getVideoID(),
+                UUID: target.UUID,
+                segment: target,
+                reason: "popupHide",
+            },
+            { source: "videoFragmentPanel.toggleHideSegment" }
+        );
+    }
+
+    private createCallbacks(): VideoFragmentPanelCallbacks {
+        const app = getContentApp();
+        return {
+            onStartOrEndSegment: () => {
+                void app.commands.execute("segment/toggleCapture", undefined);
+            },
+            onCancelSegment: () => {
+                void app.commands.execute("segment/cancelCapture", undefined);
+            },
+            onClearSegments: () => {
+                this.clearSponsorTimes();
+            },
+            onOpenSubmissionMenu: () => {
+                void app.commands.execute("segment/openSubmissionMenu", undefined);
+            },
+            onRefreshSegments: () => {
+                this.loadingSegments = true;
+                this.renderPanel();
+                void Promise.resolve(
+                    app.commands.execute("segments/lookup", {
+                        keepOldSubmissions: false,
+                        ignoreServerCache: true,
+                    })
+                ).finally(() => {
+                    if (!this.disposed) {
+                        this.loadingSegments = false;
+                        this.renderPanel();
+                    }
+                });
+            },
+            onToggleWhitelist: () => {
+                this.toggleChannelWhitelist();
+            },
+            onSkipHighlight: (segment: SponsorTime) => {
+                void app.commands.execute("skip/execute", {
+                    v: getVideo(),
+                    skipTime: segment.segment,
+                    skippingSegments: [segment],
+                    openNotice: true,
+                    forceAutoSkip: true,
+                });
+            },
+            onSelectSegment: (UUID: SegmentUUID | null) => {
+                void app.commands.execute("segments/select", { UUID });
+            },
+            onVoteSegment: async (type: number, UUID: SegmentUUID): Promise<VoteResponse | undefined> => {
+                const response = await Promise.resolve(
+                    app.commands.execute("segment/voteAsync", { type, UUID })
+                );
+                if (response !== undefined) {
+                    if (response.successType === 1 || (response.successType === -1 && response.statusCode === 429)) {
+                        showMessage(t("voted", "Voted!"), "success");
+                    } else if (response.successType === -1) {
+                        showMessage(getErrorMessage(response.statusCode, response.responseText), "error");
+                    }
+                }
+                return response;
+            },
+            onToggleHideSegment: (segment: SponsorTime) => {
+                this.toggleHideSegment(segment);
+            },
+            onSkipSegment: (segment: SponsorTime) => {
+                void app.commands.execute("skip/reskip", {
+                    segment,
+                    forceSeek: true,
+                });
+            },
+            onCopyText: (text: string) => {
+                void navigator.clipboard
+                    .writeText(text)
+                    .then(() => showMessage(t("CopiedExclamation", "Copied!"), "success"))
+                    .catch(() => undefined);
+            },
+            onExportSegments: () => {
+                const sorted = sortCommunitySegments(contentState.sponsorTimes);
+                void navigator.clipboard
+                    .writeText(exportTimes(sorted))
+                    .then(() => showMessage(t("CopiedExclamation", "Copied!"), "success"))
+                    .catch(() => undefined);
+            },
+            onImportSegments: (rawText: string) => {
+                const video = getVideo();
+                if (!video) return;
+                const importedSegments = importTimes(rawText, video.duration);
+                void app.commands.execute("segments/import", { importedSegments });
+            },
+            onMarkBuiltinFragment: (fragment: BuiltinFragment) => {
+                void app.commands.execute("segment/markBuiltinFragment", {
+                    start: fragment.start,
+                    end: fragment.end,
+                    openMenu: true,
+                });
+            },
+        };
+    }
+}

@@ -234,13 +234,13 @@
         "message": "設定"
     },
     "showButtons": {
-        "message": "在 Bilibili 播放器上顯示按鈕"
+        "message": "在右側欄顯示影片片段管理面板"
     },
     "hideButtons": {
-        "message": "隱藏 Bilibili 播放器上的按鈕"
+        "message": "隱藏右側欄影片片段管理面板"
     },
     "hideButtonsDescription": {
-        "message": "顯示或隱藏 Bilibili 播放器上用於標記與送出片段的控制按鈕。"
+        "message": "在 Bilibili 播放頁右側欄頂部顯示或隱藏影片片段管理區塊。"
     },
     "showSkipButton": {
         "message": "在播放器保留跳至亮點按鈕"
@@ -1852,22 +1852,22 @@
         "message": "隱藏動態頁側邊欄的熱搜話題區塊。"
     },
     "playerIconsGroupTitle": {
-        "message": "播放器控制列圖示"
+        "message": "側欄面板控制項目"
     },
     "playerIconInfo": {
-        "message": "資訊／彈窗圖示"
+        "message": "片段列表與匯入／匯出"
     },
     "playerIconStart": {
-        "message": "開始／結束標記圖示"
+        "message": "開始／結束標記控制"
     },
     "playerIconUpload": {
-        "message": "提交片段圖示"
+        "message": "送出片段與內建章節"
     },
     "playerIconDelete": {
-        "message": "清除標記圖示"
+        "message": "清除草稿按鈕"
     },
     "playerIconSkip": {
-        "message": "跳過片段圖示"
+        "message": "跳至亮點按鈕"
     },
     "bcFilterCommentsTitle": {
         "message": "過濾留言"
@@ -2191,6 +2191,9 @@
     "optionsGroupContentCleaner": {
         "message": "內容清理"
     },
+    "optionsGroupChargingCleaner": {
+        "message": "充電專屬清理"
+    },
     "optionsGroupVideoCleaner": {
         "message": "影片清理"
     },
@@ -2202,6 +2205,9 @@
     },
     "bcToggleContentCleaner": {
         "message": "切換內容清理開關"
+    },
+    "bcToggleChargingCleaner": {
+        "message": "切換充電專屬清理開關"
     },
     "bcToggleVideoCleaner": {
         "message": "切換影片清理開關"
@@ -2397,7 +2403,7 @@
         "message": "管理播放器上的跳過提示通知、顯示秒數與跳過前預告提醒。"
     },
     "optionsItemSkipControls": {
-        "message": "播放器與彈窗"
+        "message": "側欄與播放器"
     },
     "bcUiGroupHomeAdsTitle": {
         "message": "首頁推薦廣告與推廣卡片"
@@ -2412,7 +2418,7 @@
         "message": "分別隱藏播放頁側欄廣告卡片、推廣橫幅與多餘區塊。"
     },
     "bcPlayerControlsGroupDesc": {
-        "message": "自訂 Bilibili 播放器控制列上的擴充按鈕、扣除片段後的片長顯示與彈窗標題列。"
+        "message": "自訂播放頁右側欄的影片片段管理面板與扣除片段後的片長顯示。"
     },
     "bcCleanPopupDesc": {
         "message": "隱藏擴充功能彈出視窗頂部控制列，使版面更加精簡。"
@@ -2433,7 +2439,7 @@
         "message": "將創作者投稿頁面的篩選選項並排展開，加快瀏覽與篩選影片的速度。"
     },
     "bcSubtitleSkipControls": {
-        "message": "自訂 Bilibili 播放器控制列上的跳過器按鈕、扣除片段後的片長顯示與彈窗版面。"
+        "message": "自訂 Bilibili 播放頁右側欄的影片片段管理面板與扣除片段後的片長顯示。"
     },
     "bcSubtitleFilters": {
         "message": "依創作者過濾充電專屬影片與動態貼文，並自動隱藏過短影片、垃圾留言、動態貼文與不感興趣的推薦。"
@@ -2450,17 +2456,20 @@
     "bcTabAttributeRules": {
         "message": "屬性規則"
     },
+    "bcTabChargingRules": {
+        "message": "創作者規則"
+    },
     "bcSubtitleTextRules": {
         "message": "使用關鍵字或正規表示式過濾留言、動態貼文、影片標題與創作者。"
     },
     "bcSubtitleAttributeRules": {
-        "message": "依屬性過濾影片與動態貼文，例如充電專屬權限與最短影片時長。"
+        "message": "依影片屬性過濾推薦影片，例如最短影片時長。"
     },
     "bcTextRulesSummary": {
         "message": "在同一頁面直接啟用各類文字過濾並管理對應的關鍵字或正規表示式規則。"
     },
     "bcAttributeRulesSummary": {
-        "message": "依據創作者充電專屬狀態與影片時長等屬性自動過濾影片與動態貼文。"
+        "message": "依據最短影片時長等非文字屬性自動過濾推薦影片。"
     },
     "bcBadgeShared": {
         "message": "共用"
@@ -2486,5 +2495,165 @@
                 "content": "$2"
             }
         }
+    },
+    "bcPopupHiddenTitle": {
+        "message": "本頁已隱藏項目"
+    },
+    "bcPopupHiddenEmpty": {
+        "message": "本頁目前沒有隱藏項目。"
+    },
+    "bcHiddenKindUi": {
+        "message": "介面"
+    },
+    "bcHiddenKindVideo": {
+        "message": "影片"
+    },
+    "bcHiddenKindStatus": {
+        "message": "動態"
+    },
+    "bcHiddenKindComment": {
+        "message": "留言"
+    },
+    "bcHiddenKindSelector": {
+        "message": "篩選"
+    },
+    "bcHiddenKindSponsor": {
+        "message": "推廣"
+    },
+    "bcHiddenReasonCharging": {
+        "message": "充電專屬"
+    },
+    "bcHiddenReasonChargingSelector": {
+        "message": "充電專屬篩選選項"
+    },
+    "bcHiddenReasonDuration": {
+        "message": "短影片過濾"
+    },
+    "bcHiddenReasonTitle": {
+        "message": "標題規則"
+    },
+    "bcHiddenReasonUploader": {
+        "message": "創作者規則"
+    },
+    "bcHiddenReasonStatus": {
+        "message": "動態規則"
+    },
+    "bcHiddenReasonComment": {
+        "message": "留言規則"
+    },
+    "bcHiddenReasonSponsorDynamic": {
+        "message": "推廣動態"
+    },
+    "bcHiddenReasonSponsorComment": {
+        "message": "推廣留言"
+    },
+    "bcHiddenDetailRule": {
+        "message": "規則"
+    },
+    "bcHiddenDetailCreator": {
+        "message": "創作者"
+    },
+    "bcHiddenDetailMatchedTag": {
+        "message": "符合標籤"
+    },
+    "bcHiddenDetailRepostOrigin": {
+        "message": "轉發原作者"
+    },
+    "bcHiddenDetailNotInAllowlist": {
+        "message": "未在允許名單"
+    },
+    "bcHiddenDetailDuration": {
+        "message": "片長 $ACTUAL$，低於最短 $MIN$",
+        "placeholders": {
+            "actual": {
+                "content": "$1"
+            },
+            "min": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcHiddenDetailSponsorGoods": {
+        "message": "動態包含商品推廣卡片"
+    },
+    "bcHiddenDetailSponsorForward": {
+        "message": "轉發包含商品推廣連結"
+    },
+    "bcHiddenDetailSponsorComment": {
+        "message": "留言包含商品推廣連結"
+    },
+    "bcHiddenDetailSponsorKeywords": {
+        "message": "符合關鍵字：$MATCHES$",
+        "placeholders": {
+            "matches": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcHiddenSourceSponsorBlock": {
+        "message": "推廣過濾"
+    },
+    "bcFragmentPanelTitle": {
+        "message": "影片片段管理"
+    },
+    "bcFragmentRecordingFrom": {
+        "message": "標記起始時間"
+    },
+    "bcFragmentSubmitting": {
+        "message": "送出中..."
+    },
+    "bcFragmentSubmitFailed": {
+        "message": "重試送出"
+    },
+    "bcFragmentTabSegments": {
+        "message": "片段列表"
+    },
+    "bcFragmentTabChapters": {
+        "message": "內建章節"
+    },
+    "bcFragmentExpand": {
+        "message": "展開面板"
+    },
+    "bcFragmentCollapse": {
+        "message": "收合面板"
+    },
+    "bcHiddenKindSegment": {
+        "message": "片段"
+    },
+    "bcPopupHiddenUiEmpty": {
+        "message": "本頁目前沒有隱藏介面元素。"
+    },
+    "bcPopupHiddenContentEmpty": {
+        "message": "本頁目前沒有隱藏內容項目。"
+    },
+    "bcPopupHiddenChargingEmpty": {
+        "message": "本頁目前沒有隱藏充電專屬項目。"
+    },
+    "bcPopupHiddenVideoEmpty": {
+        "message": "本頁目前沒有生效的影片片段。"
+    },
+    "bcHiddenVideoActionFull": {
+        "message": "整支影片"
+    },
+    "bcHiddenVideoActionMute": {
+        "message": "靜音"
+    },
+    "bcPopupModuleOff": {
+        "message": "已停用"
+    },
+    "bcHiddenOriginUp": {
+        "message": "UP主"
+    },
+    "bcHiddenOriginOpenLink": {
+        "message": "在 Bilibili 開啟"
+    },
+    "bcHiddenOriginItemsCount": {
+        "message": "$1 項"
+    },
+    "bcPopupToggleModule": {
+        "message": "切換 $1"
+    },
+    "bcPopupModulePausedNotice": {
+        "message": "$1已停用。"
     }
 }
