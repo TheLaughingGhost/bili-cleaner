@@ -2467,5 +2467,24 @@
     },
     "bcCommonRulesTitle": {
         "message": "通用規則"
+    },
+    "bcBadgeTooltipOne": {
+        "message": "$APP$ — 本頁已隱藏 1 個項目",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcBadgeTooltip": {
+        "message": "$APP$ — 本頁已隱藏 $COUNT$ 個項目",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
     }
 }

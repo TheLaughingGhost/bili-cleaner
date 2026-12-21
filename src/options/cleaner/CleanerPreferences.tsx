@@ -2,6 +2,7 @@ import * as React from "react";
 import { createRoot } from "react-dom/client";
 import Config from "../../config";
 import {
+    assertNever,
     ChargingListMode,
     ChargingUpEntry,
     formatDurationLabel,
@@ -1115,10 +1116,17 @@ export function CleanerPreferences({
     const handleChargingModeChange = (nextMode: ChargingListMode) => {
         Config.config.cleanerChargingListMode = nextMode;
         forceRender();
-        const label =
-            nextMode === "allowlist"
-                ? t("bcChargingModeAllowlist", "Allowlist")
-                : t("bcChargingModeBlocklist", "Blocklist");
+        let label: string;
+        switch (nextMode) {
+            case "allowlist":
+                label = t("bcChargingModeAllowlist", "Allowlist");
+                break;
+            case "blocklist":
+                label = t("bcChargingModeBlocklist", "Blocklist");
+                break;
+            default:
+                label = assertNever(nextMode);
+        }
         showToast(t("bcChargingToastMode", `Charge-only mode: ${label}`, [label]));
     };
 

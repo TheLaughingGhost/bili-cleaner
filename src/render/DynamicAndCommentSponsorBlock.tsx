@@ -1,6 +1,7 @@
 import Config from "../config";
 import { waitForPageReady } from "../content/pageReadiness";
 import { getPageLoaded } from "../content/state";
+import { scheduleHiddenCountUpdate } from "../content/uiCleaner";
 import { DynamicSponsorOption, DynamicSponsorSelection } from "../types";
 import { addCleanupListener } from "../utils/cleanup";
 import { insertSBIconDefinition } from "../thumbnail-utils/thumbnails";
@@ -195,6 +196,8 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
     }
 
     content.style.display = 'none';
+    content.setAttribute('data-bc-sponsor-hidden', 'on');
+    scheduleHiddenCountUpdate();
 
     const toggleButton = getButton();
     toggleButton.textContent = chrome.i18n.getMessage('dynamicSponsorShow');
@@ -203,6 +206,7 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
         const isHidden = content.style.display === 'none' || !content.style.height === null;
 
         if (isHidden) {
+            content.removeAttribute('data-bc-sponsor-hidden');
             content.style.display = 'block';
             content.style.overflow = 'hidden';
             content.style.height = '0px';
@@ -212,6 +216,7 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
             content.style.transition = 'height 0.5s ease-in-out';
             content.style.height = `${targetHeight}px`;
         } else {
+            content.setAttribute('data-bc-sponsor-hidden', 'on');
             const targetHeight = content.scrollHeight;
             content.style.height = `${targetHeight}px`;
             content.offsetHeight;
@@ -219,6 +224,7 @@ function hideSponsorContent(content: HTMLElement, button: HTMLElement, inShadeRo
             content.style.transition = 'height 0.5s ease-in-out';
             content.style.height = '0px';
         }
+        scheduleHiddenCountUpdate();
         content.addEventListener('transitionend', () => {
             if (isHidden) {
                 content.style.height = '';

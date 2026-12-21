@@ -228,6 +228,10 @@ export function isUploaderInChargingList(
     return false;
 }
 
+export function assertNever(value: never): never {
+    throw new Error(`Unexpected value: ${String(value)}`);
+}
+
 export function shouldHideChargingForUploader(
     uploader: { id?: string | null; name?: string | null },
     cfg: Partial<CleanerFilterConfig>
@@ -238,7 +242,14 @@ export function shouldHideChargingForUploader(
     const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);
     const list = normalizeChargingUpList(cfg.cleanerChargingUpList);
     const inList = isUploaderInChargingList(uploader, list);
-    return mode === "blocklist" ? inList : !inList;
+    switch (mode) {
+        case "blocklist":
+            return inList;
+        case "allowlist":
+            return !inList;
+        default:
+            return assertNever(mode);
+    }
 }
 
 export function toggleUploaderInChargingList(
@@ -317,27 +328,34 @@ export function evaluateStatusCard(
         const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);
 
         if (status.isRepost && hasOrigAuthor) {
-            if (mode === "blocklist") {
-                if (shouldHideChargingForUploader(origAuthor, cfg)) {
-                    return {
-                        shouldRemove: true,
-                        reason: "charging",
-                        detail: status.origUpId || status.origUpName || "charging",
-                    };
-                }
-                if (shouldHideChargingForUploader(outerAuthor, cfg)) {
-                    return {
-                        shouldRemove: true,
-                        reason: "charging",
-                        detail: status.upId || status.upName || "charging",
-                    };
-                }
-            } else if (shouldHideChargingForUploader(origAuthor, cfg)) {
-                return {
-                    shouldRemove: true,
-                    reason: "charging",
-                    detail: status.origUpId || status.origUpName || "charging",
-                };
+            switch (mode) {
+                case "blocklist":
+                    if (shouldHideChargingForUploader(origAuthor, cfg)) {
+                        return {
+                            shouldRemove: true,
+                            reason: "charging",
+                            detail: status.origUpId || status.origUpName || "charging",
+                        };
+                    }
+                    if (shouldHideChargingForUploader(outerAuthor, cfg)) {
+                        return {
+                            shouldRemove: true,
+                            reason: "charging",
+                            detail: status.upId || status.upName || "charging",
+                        };
+                    }
+                    break;
+                case "allowlist":
+                    if (shouldHideChargingForUploader(origAuthor, cfg)) {
+                        return {
+                            shouldRemove: true,
+                            reason: "charging",
+                            detail: status.origUpId || status.origUpName || "charging",
+                        };
+                    }
+                    break;
+                default:
+                    assertNever(mode);
             }
         } else if (shouldHideChargingForUploader(outerAuthor, cfg)) {
             return {

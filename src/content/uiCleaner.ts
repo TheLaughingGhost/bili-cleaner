@@ -82,6 +82,7 @@ const PLACEHOLDER_HIDDEN_ATTR = "data-bc-placeholder-hidden";
 const EMPTY_PANEL_ATTR = "data-bc-empty-panel";
 const SAVED_INLINE_DISPLAY_ATTR = "data-bc-saved-display";
 const SHADOW_STYLE_ATTR = "data-bc-shadow-style";
+const SPONSOR_HIDDEN_ATTR = "data-bc-sponsor-hidden";
 
 const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
     ["cleanerHideNavApp", "data-bc-hide-nav-app"],
@@ -104,6 +105,31 @@ const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]>
     ["cleanerDynamicCompactWidth", "data-bc-dynamic-compact-width"],
     ["cleanerDynamicHideTrending", "data-bc-dynamic-hide-trending"],
     ["cleanerSpaceExpandMoreFilter", "data-bc-space-expand-more"],
+];
+
+const UI_CSS_HIDE_COUNT_RULES: ReadonlyArray<readonly [keyof typeof Config.config, string]> = [
+    ["cleanerHideNavApp", 'div.v-popover-wrap:has([href="//app.bilibili.com/"])'],
+    ["cleanerHideNavMatch", 'div.v-popover-wrap:has([href="//www.bilibili.com/match/home/"])'],
+    ["cleanerHideNavShow", 'div.v-popover-wrap:has([href="//show.bilibili.com/platform/home.html?msource=pc_web"])'],
+    ["cleanerHideNavGame", 'div.v-popover-wrap:has([href="//game.bilibili.com/platform"])'],
+    ["cleanerHideNavLocation", "div.v-popover-wrap:has(.loc-entry)"],
+    ["cleanerHideFeedAd", "div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40:has(.bili-video-card__info--ad)"],
+    ["cleanerHideFeedCheese", "div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40:has(.bili-video-card__info--cheese)"],
+    [
+        "cleanerHideFeedAdCreative",
+        "div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40:has(.bili-video-card__info--ad-creative)",
+    ],
+    ["cleanerHideVideoAdSmall", "div.video-card-ad-small"],
+    ["cleanerHideVideoGameSmall", "div.video-page-game-card-small"],
+    ["cleanerHideVideoResourceList", "div.video-resource-list"],
+    ["cleanerHideVideoCopyright", "div.copyright.item"],
+    ["cleanerHideVideoVipEntry", "div.vip-entry"],
+    ["cleanerHideVideoNote", "div.video-note"],
+    ["cleanerHideVideoPortButton", "#bsbPortButton"],
+    [
+        "cleanerDynamicHideTrending",
+        "div.bili-dyn-home--member > aside section:has(.bili-dyn-search-trendings), .bili-dyn-search-trendings",
+    ],
 ];
 
 const CLEANER_CONFIG_KEYS = new Set<string>([
@@ -159,6 +185,7 @@ let rootObserver: MutationObserver | null = null;
 let fallbackInterval: number | null = null;
 let scheduledTimer: number | null = null;
 let frameStepperBound = false;
+let lastReportedHiddenCount: number | null = null;
 
 interface FrameCallbackVideo {
     currentTime: number;
@@ -1009,7 +1036,142 @@ function syncSearchPopoverTrending(): void {
     }
 }
 
-function syncSearchUi(): void {
+function countRootElements(nodes: ReadonlySet<Element>): number {
+    let count = 0;
+    nodes.forEach((el) => {
+        let parent = el.parentElement;
+        while (parent) {
+            if (nodes.has(parent)) return;
+            parent = parent.parentElement;
+        }
+        count++;
+    });
+    return count;
+}
+
+function queryMatchesSafe(root: ParentNode, selector: string): Element[] {
+    try {
+        return Array.from(root.querySelectorAll(selector));
+    } catch {
+        return [];
+    }
+}
+
+export function countHiddenItemsOnPage(): number {
+    const cfg = Config.config;
+    if (!cfg || typeof document === "undefined") return 0;
+
+    const hiddenLightNodes = new Set<Element>();
+
+    if (cfg.enableUiCleaner !== false) {
+        for (let i = 0; i < UI_CSS_HIDE_COUNT_RULES.length; i++) {
+            const [configKey, selector] = UI_CSS_HIDE_COUNT_RULES[i];
+            if (cfg[configKey] === false) continue;
+            const matches = queryMatchesSafe(document, selector);
+            for (let j = 0; j < matches.length; j++) {
+                hiddenLightNodes.add(matches[j]);
+            }
+        }
+    }
+
+    if (cfg.enableContentCleaner !== false) {
+        const filteredContent = document.querySelectorAll(
+            `[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="video"], [${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="status"], .radio-filter__item[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="selector"]`
+        );
+        for (let i = 0; i < filteredContent.length; i++) {
+            hiddenLightNodes.add(filteredContent[i]);
+        }
+    }
+
+    const sponsorHiddenLight = document.querySelectorAll(`[${SPONSOR_HIDDEN_ATTR}="on"]`);
+    for (let i = 0; i < sponsorHiddenLight.length; i++) {
+        hiddenLightNodes.add(sponsorHiddenLight[i]);
+    }
+
+    let total = countRootElements(hiddenLightNodes);
+
+    // Shadow DOM comments (Content Cleaner filtered threads + Sponsor Block hidden comments)
+    const commentContainers = document.getElementsByTagName("bili-comments");
+    for (let i = 0; i < commentContainers.length; i++) {
+        const root = commentContainers[i].shadowRoot;
+        if (!root) continue;
+        const filteredThreads = new Set<Element>(
+            cfg.enableContentCleaner !== false && cfg.cleanerFilterComments !== false
+                ? Array.from(root.querySelectorAll(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="comment"]`))
+                : []
+        );
+        total += filteredThreads.size;
+
+        const threads = root.querySelectorAll("bili-comment-thread-renderer");
+        for (let t = 0; t < threads.length; t++) {
+            const thread = threads[t];
+            if (filteredThreads.has(thread)) continue;
+            const commentShadow = thread.shadowRoot?.querySelector("bili-comment-renderer")?.shadowRoot;
+            if (commentShadow?.querySelector(`[${SPONSOR_HIDDEN_ATTR}="on"]`)) {
+                total++;
+            }
+        }
+    }
+
+    // Search UI hidden items (across light DOM and open shadow roots)
+    if (cfg.enableUiCleaner !== false) {
+        if (cfg.cleanerHideSearchPlaceholder !== false) {
+            const placeholderInputs = queryAllInSearchRoots(`[${PLACEHOLDER_HIDDEN_ATTR}="on"][${SAVED_PLACEHOLDER_ATTR}]`);
+            for (let i = 0; i < placeholderInputs.length; i++) {
+                const input = placeholderInputs[i];
+                if (isExcludedSpaceInnerSearch(input)) continue;
+                const saved = input.getAttribute(SAVED_PLACEHOLDER_ATTR)?.trim() ?? "";
+                if (saved) total++;
+            }
+        }
+
+        if (cfg.cleanerHideSearchTrending !== false) {
+            const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR);
+            for (let i = 0; i < panels.length; i++) {
+                const panel = panels[i];
+                if (isExcludedSpaceInnerSearch(panel)) continue;
+                if (
+                    panel.querySelector(SEARCH_TRENDING_SELECTOR) ||
+                    panel.querySelector(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`)
+                ) {
+                    total++;
+                }
+            }
+        }
+    }
+
+    return total;
+}
+
+function syncHiddenCountBadge(force = false): void {
+    if (typeof window === "undefined" || window !== window.top) return;
+    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return;
+
+    const count = countHiddenItemsOnPage();
+    if (!force && count === lastReportedHiddenCount) return;
+    lastReportedHiddenCount = count;
+
+    try {
+        chrome.runtime.sendMessage({ message: "updateHiddenCount", count }, () => {
+            void chrome.runtime?.lastError;
+        });
+    } catch {
+        // Ignore extension context invalidation during reloads
+    }
+}
+
+let badgeUpdateTimer: number | null = null;
+
+export function scheduleHiddenCountUpdate(): void {
+    if (typeof window === "undefined" || window !== window.top) return;
+    if (badgeUpdateTimer !== null) return;
+    badgeUpdateTimer = window.setTimeout(() => {
+        badgeUpdateTimer = null;
+        syncHiddenCountBadge();
+    }, 80);
+}
+
+function syncSearchUi(skipBadgeSync = false): void {
     if (syncingSearchUi || !Config.config) return;
     syncingSearchUi = true;
     try {
@@ -1017,6 +1179,9 @@ function syncSearchUi(): void {
         syncSearchPopoverTrending();
     } finally {
         syncingSearchUi = false;
+    }
+    if (!skipBadgeSync) {
+        syncHiddenCountBadge();
     }
 }
 
@@ -1030,14 +1195,15 @@ function safeRunSubCleaner(label: string, fn: () => void): void {
     }
 }
 
-function runCleanerPass(): void {
+function runCleanerPass(forceBadgeSync = false): void {
     if (!Config.config) return;
     syncCssAttributes();
-    syncSearchUi();
+    syncSearchUi(true);
     safeRunSubCleaner("spaceChargingSelector", syncSpaceChargingSelector);
     safeRunSubCleaner("statuses", removeStatuses);
     safeRunSubCleaner("videos", removeVideos);
     safeRunSubCleaner("comments", removeComments);
+    syncHiddenCountBadge(forceBadgeSync);
 }
 
 function scheduleCleanerPass(): void {
@@ -1050,6 +1216,16 @@ function scheduleCleanerPass(): void {
             runCleanerPass();
         }
     }, 150);
+}
+
+function hasAnyUiHideFlagEnabled(): boolean {
+    const cfg = Config.config;
+    if (!cfg || cfg.enableUiCleaner === false) return false;
+    for (let i = 0; i < UI_CSS_HIDE_COUNT_RULES.length; i++) {
+        const [configKey] = UI_CSS_HIDE_COUNT_RULES[i];
+        if (cfg[configKey] !== false) return true;
+    }
+    return false;
 }
 
 function hasAnyDomFilterEnabled(): boolean {
@@ -1068,7 +1244,7 @@ function hasAnyDomFilterEnabled(): boolean {
                 cfg.cleanerFilterUploaders ||
                 cfg.cleanerHideChargingVideos !== false
         );
-    return uiDomActive || contentDomActive;
+    return uiDomActive || contentDomActive || hasAnyUiHideFlagEnabled();
 }
 
 function syncCssAttributes(): void {
@@ -1229,24 +1405,25 @@ function ensureRootObserver(): void {
     });
 }
 
-export function applyUiCleanerState(): void {
+export function applyUiCleanerState(forceBadgeSync = false): void {
     syncCssAttributes();
-    syncSearchUi();
+    syncSearchUi(true);
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
     resetMemoizedNodes();
 
     if (hasAnyDomFilterEnabled()) {
         ensureRootObserver();
-        runCleanerPass();
+        runCleanerPass(forceBadgeSync);
         if (fallbackInterval === null) {
             fallbackInterval = window.setInterval(() => {
                 if (document.visibilityState !== "visible") return;
                 ensureRootObserver();
                 syncCssAttributes();
-                syncSearchUi();
+                syncSearchUi(true);
                 if (Config.config?.enableContentCleaner !== false) {
                     safeRunSubCleaner("comments", removeComments);
                 }
+                syncHiddenCountBadge();
             }, 2500);
         }
     } else {
@@ -1263,7 +1440,12 @@ export function applyUiCleanerState(): void {
             window.clearTimeout(scheduledTimer);
             scheduledTimer = null;
         }
+        if (badgeUpdateTimer !== null) {
+            window.clearTimeout(badgeUpdateTimer);
+            badgeUpdateTimer = null;
+        }
         clearSearchFollowUpTimers();
+        syncHiddenCountBadge(true);
     }
 }
 
@@ -1319,7 +1501,7 @@ function setupReadinessListeners(): void {
 
     const onDocumentReady = () => {
         if (!Config.config) return;
-        applyUiCleanerState();
+        applyUiCleanerState(true);
     };
 
     if (document.readyState === "loading") {
@@ -1327,6 +1509,11 @@ function setupReadinessListeners(): void {
     }
     if (typeof window !== "undefined") {
         window.addEventListener("load", onDocumentReady, { once: true });
+        window.addEventListener("pageshow", (event: PageTransitionEvent) => {
+            if (event.persisted && Config.config) {
+                applyUiCleanerState(true);
+            }
+        });
     }
 }
 
@@ -1340,6 +1527,8 @@ function setupRouteListener(): void {
             syncCssAttributes();
             syncSearchUi();
             scheduleCleanerPass();
+        } else {
+            syncHiddenCountBadge(true);
         }
     };
 
@@ -1354,7 +1543,7 @@ export function setupUiCleaner(): void {
     setupSearchUiListeners();
     setupReadinessListeners();
     void Config.ready.then(() => {
-        applyUiCleanerState();
+        applyUiCleanerState(true);
         Config.configSyncListeners.push((changes) => {
             if (Object.keys(changes).some((key) => CLEANER_CONFIG_KEYS.has(key))) {
                 applyUiCleanerState();

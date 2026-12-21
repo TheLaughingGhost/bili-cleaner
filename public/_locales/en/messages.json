@@ -2467,5 +2467,24 @@
     },
     "bcCommonRulesTitle": {
         "message": "Common Rules"
+    },
+    "bcBadgeTooltipOne": {
+        "message": "$APP$ — 1 item hidden on this page",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcBadgeTooltip": {
+        "message": "$APP$ — $COUNT$ items hidden on this page",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
     }
 }

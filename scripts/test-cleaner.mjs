@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+    assertNever,
     compileAllCleanerPatterns,
     evaluateStatusCard,
     evaluateVideoCard,
@@ -77,6 +78,7 @@ test("per-UP charge-only Blocklist and Allowlist modes evaluate and toggle accur
     assert.equal(normalizeChargingListMode("allowlist"), "allowlist");
     assert.equal(normalizeChargingListMode("blocklist"), "blocklist");
     assert.equal(normalizeChargingListMode("invalid"), "blocklist");
+    assert.throws(() => assertNever("unexpected"), /Unexpected value: unexpected/);
 
     const deduped = normalizeChargingUpList([
         { id: "10001", name: "Alpha" },
@@ -598,5 +600,134 @@ test("i18n helpers normalize language preferences and format placeholders", asyn
         'Found 3 items for "ad" ($100)'
     );
 });
+
+test("badge helpers format counts, cap 999+, format titles, and update MV3/MV2 action APIs", async () => {
+    const {
+        HIDDEN_COUNT_BADGE_BG,
+        HIDDEN_COUNT_BADGE_TEXT,
+        applyTabHiddenCountBadge,
+        formatHiddenCountBadge,
+        formatHiddenCountTitle,
+        normalizeHiddenCount,
+    } = await import("../src/utils/badge.ts");
+
+    assert.equal(normalizeHiddenCount(0), 0);
+    assert.equal(normalizeHiddenCount(-5), 0);
+    assert.equal(normalizeHiddenCount(Number.NaN), 0);
+    assert.equal(normalizeHiddenCount("12"), 0);
+    assert.equal(normalizeHiddenCount(12.9), 12);
+
+    assert.equal(formatHiddenCountBadge(0), "");
+    assert.equal(formatHiddenCountBadge(-1), "");
+    assert.equal(formatHiddenCountBadge(1), "1");
+    assert.equal(formatHiddenCountBadge(42), "42");
+    assert.equal(formatHiddenCountBadge(999), "999");
+    assert.equal(formatHiddenCountBadge(1000), "999+");
+    assert.equal(formatHiddenCountBadge(15000), "999+");
+
+    assert.equal(formatHiddenCountTitle("Bili-Cleaner", 0), "Bili-Cleaner");
+    assert.equal(formatHiddenCountTitle("Bili-Cleaner", 5), "Bili-Cleaner (5)");
+    assert.equal(
+        formatHiddenCountTitle("Bili-Cleaner", 5, "Bili-Cleaner — 5 items hidden on this page"),
+        "Bili-Cleaner — 5 items hidden on this page"
+    );
+
+    const prevChrome = globalThis.chrome;
+    try {
+        const calls = [];
+        globalThis.chrome = {
+            runtime: {
+                lastError: undefined,
+                getManifest: () => ({ manifest_version: 3, name: "Bili-Cleaner", action: { default_title: "Bili-Cleaner" } }),
+            },
+            i18n: {
+                getMessage: (key, subs) =>
+                    key === "bcBadgeTooltipOne"
+                        ? `${subs[0]} — 1 item hidden on this page`
+                        : `${subs[0]} — ${subs[1]} items hidden on this page`,
+            },
+            action: {
+                setBadgeText: (details, cb) => {
+                    calls.push(["text", details]);
+                    cb?.();
+                },
+                setBadgeBackgroundColor: (details, cb) => {
+                    calls.push(["bg", details]);
+                    cb?.();
+                },
+                setBadgeTextColor: (details, cb) => {
+                    calls.push(["fg", details]);
+                    cb?.();
+                },
+                setTitle: (details, cb) => {
+                    calls.push(["title", details]);
+                    cb?.();
+                },
+            },
+        };
+
+        applyTabHiddenCountBadge(7, 1);
+        assert.deepEqual(calls, [
+            ["text", { tabId: 7, text: "1" }],
+            ["bg", { tabId: 7, color: HIDDEN_COUNT_BADGE_BG }],
+            ["fg", { tabId: 7, color: HIDDEN_COUNT_BADGE_TEXT }],
+            ["title", { tabId: 7, title: "Bili-Cleaner — 1 item hidden on this page" }],
+        ]);
+
+        calls.length = 0;
+        applyTabHiddenCountBadge(7, 1200);
+        assert.deepEqual(calls[0], ["text", { tabId: 7, text: "999+" }]);
+        assert.deepEqual(calls[3], ["title", { tabId: 7, title: "Bili-Cleaner — 1200 items hidden on this page" }]);
+
+        calls.length = 0;
+        applyTabHiddenCountBadge(7, 0);
+        assert.deepEqual(calls, [
+            ["text", { tabId: 7, text: "" }],
+            ["title", { tabId: 7, title: "Bili-Cleaner" }],
+        ]);
+
+        // MV2 Firefox browserAction fallback (no chrome.action)
+        const mv2Calls = [];
+        globalThis.chrome = {
+            runtime: {
+                lastError: undefined,
+                getManifest: () => ({
+                    manifest_version: 2,
+                    name: "Bili-Cleaner",
+                    browser_action: { default_title: "Bili-Cleaner" },
+                }),
+            },
+            i18n: { getMessage: () => "" },
+            browserAction: {
+                setBadgeText: (details, cb) => {
+                    mv2Calls.push(["text", details]);
+                    cb?.();
+                },
+                setBadgeBackgroundColor: (details, cb) => {
+                    mv2Calls.push(["bg", details]);
+                    cb?.();
+                },
+                setTitle: (details, cb) => {
+                    mv2Calls.push(["title", details]);
+                    cb?.();
+                },
+            },
+        };
+
+        applyTabHiddenCountBadge(9, 4);
+        assert.deepEqual(mv2Calls, [
+            ["text", { tabId: 9, text: "4" }],
+            ["bg", { tabId: 9, color: HIDDEN_COUNT_BADGE_BG }],
+            ["title", { tabId: 9, title: "Bili-Cleaner (4)" }],
+        ]);
+    } finally {
+        if (prevChrome === undefined) {
+            delete globalThis.chrome;
+        } else {
+            globalThis.chrome = prevChrome;
+        }
+    }
+});
+
 
 

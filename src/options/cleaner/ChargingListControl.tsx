@@ -1,5 +1,6 @@
 import * as React from "react";
 import {
+    assertNever,
     ChargingListMode,
     ChargingUpEntry,
     getChargingEntryKey,
@@ -17,6 +18,32 @@ interface ChargingListControlProps {
     onListChange: (list: ChargingUpEntry[], toastMessage: string) => void;
 }
 
+function getChargingModeCopy(mode: ChargingListMode): { hint: string; emptyText: string } {
+    switch (mode) {
+        case "allowlist":
+            return {
+                hint: t(
+                    "bcChargingAllowlistHint",
+                    "Hides charge-only videos, dynamic posts, and filter selector for all creators except those listed below."
+                ),
+                emptyText: t("bcChargingAllowlistEmpty", "All UPs' charge-only videos and dynamic posts are hidden."),
+            };
+        case "blocklist":
+            return {
+                hint: t(
+                    "bcChargingBlocklistHint",
+                    "Hides charge-only videos, dynamic posts, and filter selector only for creators listed below."
+                ),
+                emptyText: t(
+                    "bcChargingBlocklistEmpty",
+                    "No UPs added yet. You can also toggle any UP from the extension popup."
+                ),
+            };
+        default:
+            return assertNever(mode);
+    }
+}
+
 export const ChargingListControl: React.FC<ChargingListControlProps> = ({
     mode,
     list,
@@ -26,7 +53,7 @@ export const ChargingListControl: React.FC<ChargingListControlProps> = ({
 }) => {
     const [draft, setDraft] = React.useState("");
     const [error, setError] = React.useState("");
-    const isAllowlist = mode === "allowlist";
+    const modeCopy = getChargingModeCopy(mode);
 
     const handleAdd = (e: React.FormEvent) => {
         e.preventDefault();
@@ -80,17 +107,7 @@ export const ChargingListControl: React.FC<ChargingListControlProps> = ({
                     </button>
                 </div>
 
-                <span className="bc-charging-mode-hint">
-                    {isAllowlist
-                        ? t(
-                              "bcChargingAllowlistHint",
-                              "Hides charge-only videos, dynamic posts, and filter selector for all creators except those listed below."
-                          )
-                        : t(
-                              "bcChargingBlocklistHint",
-                              "Hides charge-only videos, dynamic posts, and filter selector only for creators listed below."
-                          )}
-                </span>
+                <span className="bc-charging-mode-hint">{modeCopy.hint}</span>
             </div>
 
             <form className="bc-charging-form" onSubmit={handleAdd}>
@@ -124,11 +141,7 @@ export const ChargingListControl: React.FC<ChargingListControlProps> = ({
             )}
 
             {list.length === 0 ? (
-                <div className="bc-charging-empty">
-                    {isAllowlist
-                        ? t("bcChargingAllowlistEmpty", "All UPs' charge-only videos and dynamic posts are hidden.")
-                        : t("bcChargingBlocklistEmpty", "No UPs added yet. You can also toggle any UP from the extension popup.")}
-                </div>
+                <div className="bc-charging-empty">{modeCopy.emptyText}</div>
             ) : (
                 <div className="bc-charging-chips">
                     {list.map((entry) => {

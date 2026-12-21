@@ -10,6 +10,7 @@ import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
 import { CacheStats, NewVideoID, Registration } from "./types";
+import { applyTabHiddenCountBadge } from "./utils/badge";
 import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
 import { generateUserID } from "./utils/setup";
@@ -22,6 +23,12 @@ const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
 setupTabUpdates(Config);
+
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+    if (changeInfo.status === "loading") {
+        applyTabHiddenCountBadge(tabId, 0);
+    }
+});
 
 void Config.ready
     .then(() => checkSponsorRegexConfigUpdate())
@@ -91,6 +98,11 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
                 } catch (e) {
                     // This can happen if the popup is closed
                 }
+            }
+            return false;
+        case "updateHiddenCount":
+            if (sender.tab?.id !== undefined && (sender.frameId === undefined || sender.frameId === 0)) {
+                applyTabHiddenCountBadge(sender.tab.id, request.count);
             }
             return false;
         default:
