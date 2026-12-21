@@ -349,11 +349,11 @@ export class VideoFragmentPanel {
         const alreadyAtTarget =
             this.hostElement.parentElement === target.container &&
             this.hostElement.nextSibling === target.referenceNode;
-        const alreadyFirstWhenEmptyRef =
+        const alreadySameNodeRef =
             target.referenceNode === this.hostElement &&
             this.hostElement.parentElement === target.container;
 
-        if (!alreadyAtTarget && !alreadyFirstWhenEmptyRef) {
+        if (!alreadyAtTarget && !alreadySameNodeRef) {
             if (target.referenceNode && target.referenceNode.parentNode === target.container) {
                 target.container.insertBefore(this.hostElement, target.referenceNode);
             } else {

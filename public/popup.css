@@ -395,18 +395,137 @@
 	border-top: 1px solid var(--sb-hairline);
 	background: var(--sb-surface-recessed);
 }
+.sbHiddenDrawerBody {
+	max-height: 232px;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
 .sbHiddenEmpty {
 	padding: 7px 4px;
 	font-size: 12px;
 	color: var(--sb-grey-fg-color);
 	text-align: center;
 }
+.sbHiddenIconGrid {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 6px;
+}
+.sbHiddenIconGrid.is-pair {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sbHiddenIconGrid.is-single {
+	grid-template-columns: minmax(0, 1fr);
+}
+.sbHiddenIconGrid > .sbHiddenIconCard:last-child:nth-child(odd) {
+	grid-column: 1 / -1;
+}
+.sbHiddenItem.sbHiddenIconCard {
+	padding: 0;
+	gap: 0;
+	overflow: hidden;
+	transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.sbHiddenItem.sbHiddenIconCard:hover {
+	border-color: var(--sb-border-strong);
+}
+.sbHiddenIconCard-surface {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 4px;
+	width: 100%;
+	height: 100%;
+	padding: 10px 9px 9px;
+	text-align: center;
+	text-decoration: none;
+	color: var(--sb-main-fg-color);
+	box-sizing: border-box;
+	transition: background-color 0.14s ease, color 0.14s ease;
+}
+.sbHiddenIconCard-surface.is-link:hover {
+	background: var(--sb-surface-hover);
+}
+.sbHiddenIconCard-surface.is-link:hover .sbHiddenIconCard-label {
+	color: var(--sb-red-bg-color);
+}
+.sbHiddenIconCard-surface.is-link:hover .sbHiddenItem-linkIcon {
+	opacity: 1;
+	transform: translate(1px, -1px);
+}
+.sbHiddenIconCard-corner {
+	position: absolute;
+	top: 6px;
+	right: 6px;
+	display: inline-flex;
+	align-items: center;
+	gap: 3px;
+	pointer-events: none;
+}
+.sbHiddenIconBadge {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 5px;
+	height: 15px;
+	border-radius: 999px;
+	background: rgba(251, 113, 133, 0.18);
+	border: 1px solid rgba(251, 113, 133, 0.34);
+	color: var(--sb-kind-video);
+	font-size: 9px;
+	font-weight: 700;
+	line-height: 1;
+	letter-spacing: 0.02em;
+	font-variant-numeric: tabular-nums;
+}
+.sbHiddenIconBadge.is-count {
+	background: var(--sb-surface-recessed);
+	border-color: var(--sb-border-color);
+	color: var(--sb-grey-fg-color);
+}
+.sbHiddenItem-label.sbHiddenIconCard-label {
+	flex: 0 0 auto;
+	width: 100%;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: normal;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+	word-break: break-word;
+}
+.sbHiddenIconCard-sub {
+	width: 100%;
+	font-family: var(--sb-mono-font-family);
+	font-size: 10px;
+	line-height: 1.32;
+	color: var(--sb-grey-fg-color);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.sbHiddenIconCard-preview {
+	width: 100%;
+	font-size: 10px;
+	line-height: 1.32;
+	color: var(--sb-muted-ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
 .sbHiddenList {
 	list-style: none;
 	margin: 0;
 	padding: 0;
-	max-height: 200px;
-	overflow-y: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
@@ -622,6 +741,22 @@ a.sbHiddenOriginUpName:hover {
 	overflow: hidden;
 	margin-top: 1px;
 }
+.sbHiddenIconTile-grid {
+	width: 34px;
+	height: 34px;
+	border-radius: 9px;
+	margin-top: 2px;
+}
+.sbHiddenIconTile-grid.is-origin-img {
+	width: auto;
+	min-width: 34px;
+	max-width: 72px;
+	padding: 3px 5px;
+}
+.sbHiddenIconTile-originSvg {
+	display: block;
+	flex-shrink: 0;
+}
 .sbHiddenIconTile-tone-nav {
 	color: var(--sb-kind-ui);
 	border-color: rgba(56, 189, 248, 0.24);
@@ -644,8 +779,10 @@ a.sbHiddenOriginUpName:hover {
 }
 .sbHiddenIconTile-img {
 	display: block;
-	width: 22px;
-	height: 22px;
+	max-width: 62px;
+	max-height: 24px;
+	width: auto;
+	height: auto;
 	object-fit: contain;
 	border-radius: 4px;
 }

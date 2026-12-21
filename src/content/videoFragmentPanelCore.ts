@@ -123,6 +123,16 @@ export function resolveSidebarMountTarget(doc: Document): SidebarMountTarget | n
 
     switch (mode) {
         case "normal": {
+            // Mount directly beneath the UP info card, aligned with Bilibili's builtin sidebar modules
+            // (#danmukuBox / .video-pod / .rcmd-tab) along the top edge of the video player.
+            const upPanel = findDirectChildBySelector(container, ".up-panel-container, #v_upinfo, .up-info-container");
+            if (upPanel) {
+                return {
+                    container,
+                    referenceNode: upPanel.nextSibling,
+                    mode,
+                };
+            }
             return {
                 container,
                 referenceNode: container.firstChild,

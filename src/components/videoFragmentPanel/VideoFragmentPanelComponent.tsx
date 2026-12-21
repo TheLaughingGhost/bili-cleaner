@@ -479,13 +479,6 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
             >
                 <header className="bc-vfp-header">
                     <div className="bc-vfp-brand">
-                        <img
-                            className="bc-vfp-logo"
-                            src={chrome.runtime.getURL("icons/IconSponsorBlocker.svg")}
-                            alt=""
-                            width={18}
-                            height={18}
-                        />
                         <h2 className="bc-vfp-title">
                             {t("bcFragmentPanelTitle", "Video Fragments")}
                         </h2>

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
     assertNever,
+    buildBilibiliDynamicUrl,
     buildBilibiliSpaceUrl,
     compileAllCleanerPatterns,
     evaluateStatusCard,
@@ -15,6 +16,7 @@ import {
     getHiddenItemCleanerGroup,
     groupHiddenPageItems,
     HIDDEN_CLEANER_GROUPS,
+    isCompactUiIconReason,
     isHiddenItemKind,
     isHiddenItemReason,
     isUiIconReason,
@@ -22,10 +24,12 @@ import {
     isVideoSegmentAction,
     normalizeBilibiliImageUrl,
     normalizeBilibiliOriginUrl,
+    normalizeBilibiliStatusUrl,
     normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
     normalizeChargingUpList,
     normalizeHiddenPageItems,
+    normalizeOriginSvgIcon,
     parseDurationSeconds,
     parseManualChargingEntry,
     shouldHideChargingForUploader,
@@ -333,7 +337,7 @@ test("evaluateStatusCard hides charge-only statuses per UP in Blocklist/Allowlis
     assert.equal(textHit.reason, "status");
 });
 
-test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all charge-only dynamic types", () => {
+test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, dynamic links, and all charge-only dynamic types", () => {
     // No Vue instance on plain element
     assert.deepEqual(extractDynamicItemMeta({}), {
         hasVueData: false,
@@ -342,13 +346,16 @@ test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all cha
         origAuthorId: null,
         origAuthorIsNormal: false,
         isCharging: false,
+        dynamicId: null,
+        dynamicUrl: null,
     });
 
-    // Vue 2 MAJOR_TYPE_UPOWER_COMMON
+    // Vue 2 MAJOR_TYPE_UPOWER_COMMON with id_str
     const upowerCommon = extractDynamicItemMeta({
         __vue__: {
             author: { mid: 10001, type: "AUTHOR_TYPE_NORMAL" },
             data: {
+                id_str: "990011223344556677",
                 modules: {
                     module_author: { mid: 10001, type: "AUTHOR_TYPE_NORMAL" },
                     module_dynamic: { major: { type: "MAJOR_TYPE_UPOWER_COMMON", upower_common: {} } },
@@ -360,6 +367,27 @@ test("extractDynamicItemMeta parses Vue 2/3 authors, repost authors, and all cha
     assert.equal(upowerCommon.authorId, "10001");
     assert.equal(upowerCommon.authorIsNormal, true);
     assert.equal(upowerCommon.isCharging, true);
+    assert.equal(upowerCommon.dynamicId, "990011223344556677");
+    assert.equal(upowerCommon.dynamicUrl, null);
+
+    // Vue 2 opus jump_url extracts canonical /opus/ URL and dynamic ID
+    const opusPost = extractDynamicItemMeta({
+        __vue__: {
+            data: {
+                modules: {
+                    module_author: { mid: 10005, type: "AUTHOR_TYPE_NORMAL" },
+                    module_dynamic: {
+                        major: {
+                            type: "MAJOR_TYPE_OPUS",
+                            opus: { jump_url: "//www.bilibili.com/opus/991122334455667788?spm_id_from=333" },
+                        },
+                    },
+                },
+            },
+        },
+    });
+    assert.equal(opusPost.dynamicId, "991122334455667788");
+    assert.equal(opusPost.dynamicUrl, "https://www.bilibili.com/opus/991122334455667788");
 
     // Vue 2 MAJOR_TYPE_BLOCKED (blocked_type === 3)
     const blockedCharge = extractDynamicItemMeta({
@@ -1083,7 +1111,141 @@ test("normalizeHiddenPageItems preserves rich video & UI icon origin fields whil
     assert.equal(items[3].originIconUrl, undefined);
 });
 
+test("buildBilibiliDynamicUrl and normalizeBilibiliStatusUrl strictly normalize status detail links", () => {
+    assert.equal(buildBilibiliDynamicUrl("990011223344556677"), "https://t.bilibili.com/990011223344556677");
+    assert.equal(buildBilibiliDynamicUrl("123"), undefined);
+    assert.equal(buildBilibiliDynamicUrl("abc12345"), undefined);
 
+    assert.equal(
+        normalizeBilibiliStatusUrl("//www.bilibili.com/opus/991122334455667788?spm_id_from=333.1365"),
+        "https://www.bilibili.com/opus/991122334455667788"
+    );
+    assert.equal(
+        normalizeBilibiliStatusUrl("https://www.bilibili.com/zh-Hans/opus/991122334455667788/"),
+        "https://www.bilibili.com/opus/991122334455667788"
+    );
+    assert.equal(
+        normalizeBilibiliStatusUrl("https://t.bilibili.com/990011223344556677?tab=2"),
+        "https://t.bilibili.com/990011223344556677"
+    );
+    assert.equal(
+        normalizeBilibiliStatusUrl("https://m.bilibili.com/dynamic/990011223344556677?share_source=copy"),
+        "https://t.bilibili.com/990011223344556677"
+    );
+    assert.equal(normalizeBilibiliStatusUrl("https://www.bilibili.com/video/BV1Demo123456/"), undefined);
+    assert.equal(normalizeBilibiliStatusUrl("https://evil.example.com/opus/991122334455667788"), undefined);
+    assert.equal(normalizeBilibiliStatusUrl("javascript:alert(1)"), undefined);
+});
 
+test("normalizeOriginSvgIcon validates SVG geometry, adapts monochrome paint, and rejects unsafe inputs", () => {
+    const monochrome = normalizeOriginSvgIcon({
+        viewBox: "0 0 16 16",
+        shapes: [
+            { tag: "path", d: "M2 2h12v12H2z", fill: "#18191C" },
+            { tag: "circle", cx: "8", cy: "8", r: "3", stroke: "rgb(255, 255, 255)", strokeWidth: "1.5", fill: "none" },
+            { tag: "rect", x: "1", y: "1", width: "4", height: "4" },
+        ],
+    });
+    assert.deepEqual(monochrome, {
+        viewBox: "0 0 16 16",
+        shapes: [
+            { tag: "path", d: "M2 2h12v12H2z", fill: "currentColor" },
+            { tag: "circle", cx: "8", cy: "8", r: "3", fill: "none", stroke: "currentColor", strokeWidth: "1.5" },
+            { tag: "rect", x: "1", y: "1", width: "4", height: "4", fill: "currentColor" },
+        ],
+    });
 
+    const chromatic = normalizeOriginSvgIcon({
+        viewBox: "0 0 24 24",
+        shapes: [{ tag: "path", d: "M4 12L20 12", stroke: "#00AEEC", strokeWidth: "2", strokeLinecap: "round" }],
+    });
+    assert.equal(chromatic?.shapes[0].stroke, "#00aeec");
+    assert.equal(chromatic?.shapes[0].strokeLinecap, "round");
 
+    // Rejects invalid tags, unsafe path syntax, missing required geometry, and malformed viewBox
+    assert.equal(
+        normalizeOriginSvgIcon({
+            viewBox: "0 0 16 16",
+            shapes: [
+                { tag: "script", d: "alert(1)" },
+                { tag: "path", d: "M0 0; javascript:alert(1)" },
+                { tag: "circle", cx: "8", cy: "8" },
+                { tag: "rect", x: "0", y: "0", width: "4" },
+            ],
+        }),
+        undefined
+    );
+    assert.equal(
+        normalizeOriginSvgIcon({
+            viewBox: "0 0 16 calc(100%)",
+            shapes: [{ tag: "path", d: "M0 0h10" }],
+        }),
+        undefined
+    );
+});
+
+test("isCompactUiIconReason distinguishes compact icon tiles from wide panels and content cards", () => {
+    assert.equal(isCompactUiIconReason("ui-nav-app"), true);
+    assert.equal(isCompactUiIconReason("ui-nav-game"), true);
+    assert.equal(isCompactUiIconReason("ui-nav-location"), true);
+    assert.equal(isCompactUiIconReason("ui-video-copyright"), true);
+    assert.equal(isCompactUiIconReason("ui-video-vip-entry"), true);
+
+    assert.equal(isCompactUiIconReason("ui-search-placeholder"), false);
+    assert.equal(isCompactUiIconReason("ui-search-trending"), false);
+    assert.equal(isCompactUiIconReason("ui-video-resource-list"), false);
+    assert.equal(isCompactUiIconReason("ui-dynamic-trending"), false);
+    assert.equal(isCompactUiIconReason("ui-feed-ad"), false);
+    assert.equal(isCompactUiIconReason("content-status"), false);
+    assert.equal(isCompactUiIconReason("video-segment"), false);
+});
+
+test("normalizeHiddenPageItems preserves status detail URLs, originSvg, and originBadge cleanly", () => {
+    const items = normalizeHiddenPageItems([
+        {
+            id: "st-opus",
+            kind: "status",
+            reason: "content-charging",
+            label: "Exclusive Q&A",
+            url: "//www.bilibili.com/opus/991122334455667788?spm_id_from=333",
+            creatorName: "CreatorAlpha",
+            creatorId: "10001",
+        },
+        {
+            id: "st-dyn",
+            kind: "sponsor",
+            reason: "sponsor-dynamic",
+            label: "Promo post",
+            url: "https://t.bilibili.com/990011223344556677",
+        },
+        {
+            id: "st-bad-url",
+            kind: "status",
+            reason: "content-status",
+            label: "Non-status URL stripped",
+            url: "https://app.bilibili.com/",
+        },
+        {
+            id: "ui-svg",
+            kind: "ui",
+            reason: "ui-nav-app",
+            label: "Download App",
+            url: "//app.bilibili.com/",
+            originBadge: "NEW",
+            originSvg: {
+                viewBox: "0 0 16 16",
+                shapes: [{ tag: "path", d: "M3 2h10v12H3z", fill: "#18191C" }],
+            },
+        },
+    ]);
+
+    assert.equal(items.length, 4);
+    assert.equal(items[0].url, "https://www.bilibili.com/opus/991122334455667788");
+    assert.equal(items[1].url, "https://t.bilibili.com/990011223344556677");
+    assert.equal(items[2].url, undefined);
+    assert.equal(items[3].originBadge, "NEW");
+    assert.deepEqual(items[3].originSvg, {
+        viewBox: "0 0 16 16",
+        shapes: [{ tag: "path", d: "M3 2h10v12H3z", fill: "currentColor" }],
+    });
+});

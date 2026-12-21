@@ -1,6 +1,7 @@
 import Config from "../config";
 import {
     assertNever,
+    buildBilibiliDynamicUrl,
     CompiledCleanerPatterns,
     compileAllCleanerPatterns,
     evaluateStatusCard,
@@ -13,8 +14,12 @@ import {
     HiddenPageItem,
     normalizeBilibiliImageUrl,
     normalizeBilibiliOriginUrl,
+    normalizeBilibiliStatusUrl,
     normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
+    normalizeOriginSvgIcon,
+    OriginSvgIcon,
+    OriginSvgShape,
     parseDurationSeconds,
     shouldHideChargingForUploader,
     truncateHiddenLabel,
@@ -75,6 +80,8 @@ const STATUS_EARLY_ACCESS_TEXT_RE = /^(?:\u62a2\u5148\u770b|\u6436\u5148\u770b)$
 const STATUS_USERID_ATTR = "data-bc-userid";
 const STATUS_ORIG_USERID_ATTR = "data-bc-orig-userid";
 const STATUS_CHARGING_ATTR = "data-bc-dyn-charging";
+const STATUS_DYN_ID_ATTR = "data-bc-dyn-id";
+const STATUS_DYN_URL_ATTR = "data-bc-dyn-url";
 const LEGACY_USERID_ATTR = "bilisponsor-userid";
 
 const UPLOADER_SELECTOR =
@@ -132,15 +139,15 @@ const CSS_FLAG_MAP: ReadonlyArray<readonly [keyof typeof Config.config, string]>
 ];
 
 const UI_CSS_HIDE_COUNT_RULES: ReadonlyArray<readonly [keyof typeof Config.config, string, HiddenItemReason]> = [
-    ["cleanerHideNavApp", 'div.v-popover-wrap:has([href="//app.bilibili.com/"])', "ui-nav-app"],
-    ["cleanerHideNavMatch", 'div.v-popover-wrap:has([href="//www.bilibili.com/match/home/"])', "ui-nav-match"],
+    ["cleanerHideNavApp", '.v-popover-wrap:has([href="//app.bilibili.com/"]), .v-popover-wrap:has([href="//app.bilibili.com"])', "ui-nav-app"],
+    ["cleanerHideNavMatch", '.v-popover-wrap:has([href="//www.bilibili.com/match/home/"])', "ui-nav-match"],
     [
         "cleanerHideNavShow",
-        'div.v-popover-wrap:has([href="//show.bilibili.com/platform/home.html?msource=pc_web"])',
+        '.v-popover-wrap:has([href="//show.bilibili.com/platform/home.html?msource=pc_web"])',
         "ui-nav-show",
     ],
-    ["cleanerHideNavGame", 'div.v-popover-wrap:has([href="//game.bilibili.com/platform"])', "ui-nav-game"],
-    ["cleanerHideNavLocation", "div.v-popover-wrap:has(.loc-entry)", "ui-nav-location"],
+    ["cleanerHideNavGame", '.v-popover-wrap:has([href="//game.bilibili.com/platform"])', "ui-nav-game"],
+    ["cleanerHideNavLocation", ".v-popover-wrap:has(.loc-entry)", "ui-nav-location"],
     [
         "cleanerHideFeedAd",
         "div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40:has(.bili-video-card__info--ad)",
@@ -584,9 +591,32 @@ function extractStatusUploaderId(status: Element, spaceOwnerId: string | null): 
     return spaceOwnerId;
 }
 
+function readElementTextExcluding(root: Element, excludeSelector: string): string {
+    if (!root.querySelector(excludeSelector)) {
+        return root.textContent?.trim() ?? "";
+    }
+    let out = "";
+    const stack: Node[] = Array.from(root.childNodes).reverse();
+    while (stack.length > 0) {
+        const node = stack.pop();
+        if (!node) continue;
+        if (node.nodeType === Node.TEXT_NODE) {
+            out += node.nodeValue ?? "";
+        } else if (node instanceof Element) {
+            if (node.matches(excludeSelector)) continue;
+            for (let i = node.childNodes.length - 1; i >= 0; i--) {
+                stack.push(node.childNodes[i]);
+            }
+        }
+    }
+    return out.trim();
+}
+
 function extractStatusUploader(status: Element, spaceOwnerName: string | null): string | null {
     const authorEl = status.querySelector(STATUS_AUTHOR_NAME_SELECTOR);
-    const name = authorEl?.textContent?.trim();
+    const name = authorEl
+        ? readElementTextExcluding(authorEl, "#dynamicSponsorLabel, #commentSponsorLabel")
+        : "";
     if (name) return name;
     return spaceOwnerName;
 }
@@ -661,6 +691,53 @@ function extractStatusSummaryLabel(
     return truncateHiddenLabel(fallbackText, 72);
 }
 
+function extractStatusDetailUrl(status: Element): string | undefined {
+    const inner = status.matches(STATUS_INNER_SELECTOR)
+        ? status
+        : status.querySelector(STATUS_INNER_SELECTOR);
+
+    const hydratedUrl =
+        normalizeBilibiliStatusUrl(inner?.getAttribute(STATUS_DYN_URL_ATTR)) ??
+        normalizeBilibiliStatusUrl(status.getAttribute(STATUS_DYN_URL_ATTR));
+    if (hydratedUrl) return hydratedUrl;
+
+    const hydratedId =
+        buildBilibiliDynamicUrl(inner?.getAttribute(STATUS_DYN_ID_ATTR)) ??
+        buildBilibiliDynamicUrl(status.getAttribute(STATUS_DYN_ID_ATTR));
+    if (hydratedId) return hydratedId;
+
+    const readDomStatusUrl = (ignoreRepost: boolean): string | undefined => {
+        const dataUrlNodes = status.querySelectorAll("[data-url]");
+        for (let i = 0; i < dataUrlNodes.length; i++) {
+            const node = dataUrlNodes[i];
+            if (ignoreRepost && node.closest(".reference")) continue;
+            const normalized = normalizeBilibiliStatusUrl(node.getAttribute("data-url"));
+            if (normalized) return normalized;
+        }
+        const anchors = status.querySelectorAll<HTMLAnchorElement>('a[href*="/opus/"], a[href*="t.bilibili.com/"]');
+        for (let i = 0; i < anchors.length; i++) {
+            const anchor = anchors[i];
+            if (ignoreRepost && anchor.closest(".reference")) continue;
+            const normalized = normalizeBilibiliStatusUrl(anchor.getAttribute("href"));
+            if (normalized) return normalized;
+        }
+        const idAttrNodes = [status, inner, ...Array.from(status.querySelectorAll("[data-dyn-id], [data-id]"))];
+        for (let i = 0; i < idAttrNodes.length; i++) {
+            const node = idAttrNodes[i];
+            if (!node) continue;
+            if (ignoreRepost && node !== status && node !== inner && node.closest(".reference")) continue;
+            const rawId = node.getAttribute("data-dyn-id") ?? node.getAttribute("data-id") ?? "";
+            if (/^[1-9]\d{9,24}$/.test(rawId.trim())) {
+                const url = buildBilibiliDynamicUrl(rawId);
+                if (url) return url;
+            }
+        }
+        return undefined;
+    };
+
+    return readDomStatusUrl(true) ?? readDomStatusUrl(false) ?? extractCardVideoUrl(status);
+}
+
 function removeStatuses(): void {
     const cfg = Config.config;
     if (
@@ -683,10 +760,11 @@ function removeStatuses(): void {
         const origUpId = isRepost ? extractStatusOrigUploaderId(status) : null;
         const origUpName = isRepost ? extractStatusOrigUploader(status) : null;
         const isCharging = isStatusCharging(status);
+        const statusDetailUrl = extractStatusDetailUrl(status);
 
         if (!text && !isCharging && !upId && !upName) continue;
 
-        const fingerprint = `${upId ?? ""}\0${upName ?? ""}\0${isRepost ? "1" : "0"}\0${origUpId ?? ""}\0${origUpName ?? ""}\0${isCharging ? "1" : "0"}\0${text}`;
+        const fingerprint = `${upId ?? ""}\0${upName ?? ""}\0${isRepost ? "1" : "0"}\0${origUpId ?? ""}\0${origUpName ?? ""}\0${isCharging ? "1" : "0"}\0${statusDetailUrl ?? ""}\0${text}`;
         if (processedStatusFingerprints.get(status) === fingerprint) continue;
         processedStatusFingerprints.set(status, fingerprint);
 
@@ -713,7 +791,6 @@ function removeStatuses(): void {
                 decision.reason === "charging"
                     ? formatChargingDetail(creatorName ?? null, creatorId ?? null)
                     : decision.detail;
-            const statusVideoUrl = extractCardVideoUrl(status);
             const statusDurationText = normalizeClockDurationText(extractCardDuration(status));
             const statusViewsText = extractCardViews(status);
             const statusPublishText = extractCardPublishDate(status, creatorName ?? null);
@@ -721,7 +798,7 @@ function removeStatuses(): void {
                 kind: "status",
                 reason,
                 label: extractStatusSummaryLabel(status, upName, origUpName, isRepost, text),
-                url: statusVideoUrl,
+                url: statusDetailUrl,
                 detail,
                 ruleSource: decision.ruleSource,
                 matchField: decision.matchField,
@@ -1368,10 +1445,155 @@ function extractOriginIconImageUrl(el: Element, excludePopover = false): string 
     return undefined;
 }
 
+function readInheritedSvgAttr(node: Element, svgRoot: Element, attr: string): string | undefined {
+    let cur: Element | null = node;
+    while (cur) {
+        const val = cur.getAttribute(attr)?.trim();
+        if (val) return val;
+        if (cur === svgRoot) break;
+        cur = cur.parentElement;
+    }
+    return undefined;
+}
+
+function extractOriginSvgIcon(el: Element, excludePopover = false): OriginSvgIcon | undefined {
+    const scope = excludePopover ? findDirectPopoverTrigger(el) : el;
+    const svgs = scope.querySelectorAll("svg");
+    for (let s = 0; s < svgs.length; s++) {
+        const svg = svgs[s];
+        if (excludePopover && svg.closest(".v-popover, .v-popover-content")) continue;
+        let viewBox = svg.getAttribute("viewBox")?.trim() ?? "";
+        if (!viewBox) {
+            const w = (svg.getAttribute("width") ?? "").replace(/px$/i, "").trim();
+            const h = (svg.getAttribute("height") ?? "").replace(/px$/i, "").trim();
+            if (/^\d+(?:\.\d+)?$/.test(w) && /^\d+(?:\.\d+)?$/.test(h)) {
+                viewBox = `0 0 ${w} ${h}`;
+            }
+        }
+        if (!viewBox) continue;
+
+        const rawShapes: OriginSvgShape[] = [];
+        const shapeEls = svg.querySelectorAll("path, circle, rect, line, polyline, polygon, ellipse");
+        for (let i = 0; i < shapeEls.length && rawShapes.length < 16; i++) {
+            const node = shapeEls[i];
+            if (node.closest("defs, clipPath, mask")) continue;
+            const tag = node.tagName.toLowerCase();
+            if (
+                tag !== "path" &&
+                tag !== "circle" &&
+                tag !== "rect" &&
+                tag !== "line" &&
+                tag !== "polyline" &&
+                tag !== "polygon" &&
+                tag !== "ellipse"
+            ) {
+                continue;
+            }
+            const shape: OriginSvgShape = { tag };
+            if (tag === "path") {
+                const d = node.getAttribute("d");
+                if (d) shape.d = d;
+            } else if (tag === "polyline" || tag === "polygon") {
+                const pts = node.getAttribute("points");
+                if (pts) shape.points = pts;
+            } else {
+                const cx = node.getAttribute("cx");
+                const cy = node.getAttribute("cy");
+                const r = node.getAttribute("r");
+                const rx = node.getAttribute("rx");
+                const ry = node.getAttribute("ry");
+                const x = node.getAttribute("x");
+                const y = node.getAttribute("y");
+                const width = node.getAttribute("width");
+                const height = node.getAttribute("height");
+                const x1 = node.getAttribute("x1");
+                const y1 = node.getAttribute("y1");
+                const x2 = node.getAttribute("x2");
+                const y2 = node.getAttribute("y2");
+                if (cx) shape.cx = cx;
+                if (cy) shape.cy = cy;
+                if (r) shape.r = r;
+                if (rx) shape.rx = rx;
+                if (ry) shape.ry = ry;
+                if (x) shape.x = x;
+                if (y) shape.y = y;
+                if (width) shape.width = width;
+                if (height) shape.height = height;
+                if (x1) shape.x1 = x1;
+                if (y1) shape.y1 = y1;
+                if (x2) shape.x2 = x2;
+                if (y2) shape.y2 = y2;
+            }
+
+            const fill = readInheritedSvgAttr(node, svg, "fill");
+            if (fill) shape.fill = fill;
+            const stroke = readInheritedSvgAttr(node, svg, "stroke");
+            if (stroke) shape.stroke = stroke;
+            const strokeWidth = readInheritedSvgAttr(node, svg, "stroke-width");
+            if (strokeWidth) shape.strokeWidth = strokeWidth;
+            const fillRule = node.getAttribute("fill-rule")?.trim();
+            if (fillRule === "evenodd" || fillRule === "nonzero") shape.fillRule = fillRule;
+            const clipRule = node.getAttribute("clip-rule")?.trim();
+            if (clipRule === "evenodd" || clipRule === "nonzero") shape.clipRule = clipRule;
+            const linecap = readInheritedSvgAttr(node, svg, "stroke-linecap");
+            if (linecap === "butt" || linecap === "round" || linecap === "square") shape.strokeLinecap = linecap;
+            const linejoin = readInheritedSvgAttr(node, svg, "stroke-linejoin");
+            if (linejoin === "miter" || linejoin === "round" || linejoin === "bevel") shape.strokeLinejoin = linejoin;
+
+            rawShapes.push(shape);
+        }
+
+        const normalized = normalizeOriginSvgIcon({ viewBox, shapes: rawShapes });
+        if (normalized) return normalized;
+    }
+    return undefined;
+}
+
+function extractOriginBadge(el: Element, excludePopover = false): string | undefined {
+    const scope = excludePopover ? findDirectPopoverTrigger(el) : el;
+    const badgeEl = scope.querySelector(".new-icon, .entry-badge, .red-dot, .bili-badge");
+    if (!badgeEl) return undefined;
+    if (excludePopover && badgeEl.closest(".v-popover, .v-popover-content")) return undefined;
+    const text = truncateHiddenLabel(badgeEl.textContent, 12);
+    if (text) return text;
+    if (badgeEl.classList.contains("new-icon")) return "NEW";
+    return undefined;
+}
+
+function extractPopoverOriginPreview(
+    el: Element,
+    triggerLabel: string
+): { detail?: string; originCount?: number } {
+    const popover = el.querySelector(".v-popover-content, .v-popover");
+    if (!popover) return {};
+    const triggerLower = triggerLabel.trim().toLowerCase();
+    const seen = new Set<string>();
+    const previews: string[] = [];
+    const candidates = popover.querySelectorAll(
+        ".game-name, .match-title, .title, .name, .download-title, .client-title, a[title], a, h3, h4, p"
+    );
+    for (let i = 0; i < candidates.length && previews.length < 3; i++) {
+        const node = candidates[i];
+        const raw = node.getAttribute("title") || node.textContent || "";
+        const text = truncateHiddenLabel(raw, 28);
+        if (!text || text.length < 2) continue;
+        const lower = text.toLowerCase();
+        if (lower === triggerLower || seen.has(lower)) continue;
+        seen.add(lower);
+        previews.push(text);
+    }
+    const anchorCount = popover.querySelectorAll("a[href]").length;
+    return {
+        detail: previews.length > 0 ? truncateHiddenLabel(previews.join(" \u00b7 "), 92) : undefined,
+        originCount: anchorCount >= 2 ? anchorCount : undefined,
+    };
+}
+
 function extractCompactTriggerText(el: Element, excludePopover = false): string {
     const scope = excludePopover ? findDirectPopoverTrigger(el) : el;
     const candidates: Array<string | null | undefined> = [
-        scope.querySelector(".loc-mc-box__text, .entry-title, .title, .label, span")?.textContent,
+        scope.querySelector(".loc-mc-box__text, .trigger-text, .entry-title, .title, .label")?.textContent,
+        scope.querySelector("span:not(.new-icon):not(.entry-badge):not(.red-dot):not(.bili-badge)")?.textContent,
         scope.getAttribute("title"),
         scope.getAttribute("aria-label"),
         scope.querySelector("a[title]")?.getAttribute("title"),
@@ -1414,14 +1636,21 @@ function extractUiElementMeta(el: Element, reason: HiddenItemReason): HiddenItem
         case "ui-nav-match":
         case "ui-nav-show":
         case "ui-nav-game":
-        case "ui-nav-location":
+        case "ui-nav-location": {
+            const label = extractCompactTriggerText(el, true);
+            const popoverInfo = extractPopoverOriginPreview(el, label);
             return {
                 kind: "ui",
                 reason,
-                label: extractCompactTriggerText(el, true),
+                label,
                 url: extractOriginAnchorUrl(el, true),
+                detail: popoverInfo.detail,
                 originIconUrl: extractOriginIconImageUrl(el, true),
+                originSvg: extractOriginSvgIcon(el, true),
+                originBadge: extractOriginBadge(el, true),
+                originCount: popoverInfo.originCount,
             };
+        }
         case "ui-feed-ad":
         case "ui-feed-cheese":
         case "ui-feed-ad-creative":
@@ -1456,6 +1685,8 @@ function extractUiElementMeta(el: Element, reason: HiddenItemReason): HiddenItem
                 label: extractCompactTriggerText(el),
                 url: extractCardVideoUrl(el) ?? extractOriginAnchorUrl(el),
                 originIconUrl: extractOriginIconImageUrl(el),
+                originSvg: extractOriginSvgIcon(el),
+                originBadge: extractOriginBadge(el),
             };
         case "ui-video-resource-list": {
             const resourceItems = el.querySelectorAll("li, .resource-item, .item, a[href]");
@@ -1465,6 +1696,7 @@ function extractUiElementMeta(el: Element, reason: HiddenItemReason): HiddenItem
                 label: extractCompactTriggerText(el),
                 url: extractOriginAnchorUrl(el),
                 originIconUrl: extractOriginIconImageUrl(el),
+                originSvg: extractOriginSvgIcon(el),
                 originCount: resourceItems.length > 0 ? resourceItems.length : undefined,
             };
         }
@@ -1494,7 +1726,7 @@ function extractUiElementMeta(el: Element, reason: HiddenItemReason): HiddenItem
 
 function extractSponsorDynamicLabel(contentEl: Element): string {
     const card = contentEl.closest(STATUS_ITEM_SELECTOR) ?? contentEl.closest(STATUS_INNER_SELECTOR);
-    const author = card?.querySelector(STATUS_AUTHOR_NAME_SELECTOR)?.textContent?.trim() ?? "";
+    const author = card ? extractStatusUploader(card, null) ?? "" : "";
     const summary = contentEl.querySelector(STATUS_SUMMARY_SELECTOR)?.textContent ?? contentEl.textContent ?? "";
     const snippet = truncateHiddenLabel(summary, 56);
     if (author && snippet) {
@@ -1522,7 +1754,7 @@ function resolveFilteredLightMeta(el: Element): HiddenItemMeta {
             kind: "status",
             reason: "content-status",
             label: extractStatusSummaryLabel(el, upName, null, false, el.textContent ?? ""),
-            url: extractCardVideoUrl(el),
+            url: extractStatusDetailUrl(el),
             creatorName: upName?.trim() || undefined,
             creatorId: upId?.trim() || undefined,
             durationText: normalizeClockDurationText(extractCardDuration(el)),
@@ -1590,12 +1822,18 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         if (!hiddenLightEntries.has(el)) {
             const category = el.getAttribute(SPONSOR_CATEGORY_ATTR)?.trim() || undefined;
             const matches = el.getAttribute(SPONSOR_MATCHES_ATTR)?.trim() || undefined;
+            const card = el.closest(STATUS_ITEM_SELECTOR) ?? el.closest(STATUS_INNER_SELECTOR) ?? el;
+            const upName = extractStatusUploader(card, null);
+            const upId = extractStatusUploaderId(card, null);
             hiddenLightEntries.set(el, {
                 kind: "sponsor",
                 reason: "sponsor-dynamic",
                 label: extractSponsorDynamicLabel(el),
-                url: extractCardVideoUrl(el),
+                url: extractStatusDetailUrl(card),
                 detail: category,
+                creatorName: upName?.trim() || undefined,
+                creatorId: upId?.trim() || undefined,
+                publishText: extractCardPublishDate(card, upName),
                 sponsorCategory: category,
                 sponsorMatches: matches,
             });
@@ -1701,7 +1939,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
             label: truncateHiddenLabel(meta.label, 72),
         };
         if (meta.url) item.url = meta.url;
-        if (meta.detail) item.detail = truncateHiddenLabel(meta.detail, 80);
+        if (meta.detail) item.detail = truncateHiddenLabel(meta.detail, 96);
         if (meta.ruleSource) item.ruleSource = meta.ruleSource;
         if (meta.matchField) item.matchField = meta.matchField;
         if (meta.rulePattern) item.rulePattern = truncateHiddenLabel(meta.rulePattern, 80);
@@ -1714,6 +1952,8 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         if (meta.viewsText) item.viewsText = truncateHiddenLabel(meta.viewsText, 24);
         if (meta.publishText) item.publishText = truncateHiddenLabel(meta.publishText, 32);
         if (meta.originIconUrl) item.originIconUrl = meta.originIconUrl;
+        if (meta.originSvg) item.originSvg = meta.originSvg;
+        if (meta.originBadge) item.originBadge = truncateHiddenLabel(meta.originBadge, 16);
         if (meta.originCount !== undefined && meta.originCount > 0) item.originCount = meta.originCount;
         if (meta.sponsorCategory) item.sponsorCategory = truncateHiddenLabel(meta.sponsorCategory, 60);
         if (meta.sponsorMatches) item.sponsorMatches = truncateHiddenLabel(meta.sponsorMatches, 80);
@@ -1771,6 +2011,8 @@ function buildHiddenItemsSignature(items: readonly HiddenPageItem[]): string {
             item.viewsText ?? "",
             item.publishText ?? "",
             item.originIconUrl ?? "",
+            item.originSvg ? `${item.originSvg.viewBox}#${item.originSvg.shapes.length}` : "",
+            item.originBadge ?? "",
             item.originCount !== undefined ? String(item.originCount) : "",
             item.sponsorCategory ?? "",
             item.sponsorMatches ?? "",
@@ -2041,6 +2283,8 @@ function ensureRootObserver(): void {
             STATUS_USERID_ATTR,
             STATUS_ORIG_USERID_ATTR,
             STATUS_CHARGING_ATTR,
+            STATUS_DYN_ID_ATTR,
+            STATUS_DYN_URL_ATTR,
         ],
     });
 }

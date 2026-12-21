@@ -60,7 +60,13 @@ class FakeElement {
     }
 }
 
-function createMockDoc({ screen = "normal", withRcmdTab = true, useDanmakuFallback = false, withHiddenDuplicate = false } = {}) {
+function createMockDoc({
+    screen = "normal",
+    withUpPanel = true,
+    withRcmdTab = true,
+    useDanmakuFallback = false,
+    withHiddenDuplicate = false,
+} = {}) {
     const player = new FakeElement("div", {
         classes: ["bpx-player-container"],
         attrs: screen ? { "data-screen": screen } : {},
@@ -90,7 +96,7 @@ function createMockDoc({ screen = "normal", withRcmdTab = true, useDanmakuFallba
           })
         : null;
     const inner = new FakeElement("div", { classes: ["right-container-inner", "scroll-sticky"] });
-    const upPanel = inner.append(new FakeElement("div", { classes: ["up-panel-container"] }));
+    const upPanel = withUpPanel ? inner.append(new FakeElement("div", { classes: ["up-panel-container"] })) : null;
     const aboveModules = inner.append(new FakeElement("div", { classes: ["video-pod-above-modules"] }));
     const rcmdTab = withRcmdTab ? inner.append(new FakeElement("div", { classes: ["rcmd-tab"] })) : null;
     const map = new Map([
@@ -110,16 +116,23 @@ function createMockDoc({ screen = "normal", withRcmdTab = true, useDanmakuFallba
     };
 }
 
-test("resolveSidebarMountTarget mounts at top of right sidebar in normal mode", () => {
+test("resolveSidebarMountTarget mounts directly under .up-panel-container in normal mode and falls back when absent", () => {
     const prevHtmlElement = globalThis.HTMLElement;
     globalThis.HTMLElement = FakeElement;
     try {
-        const { doc, inner, upPanel } = createMockDoc({ screen: "normal" });
+        const { doc, inner, aboveModules } = createMockDoc({ screen: "normal", withUpPanel: true });
         const target = resolveSidebarMountTarget(doc);
         assert.ok(target);
         assert.equal(target.mode, "normal");
         assert.equal(target.container, inner);
-        assert.equal(target.referenceNode, upPanel);
+        assert.equal(target.referenceNode, aboveModules);
+
+        const withoutUp = createMockDoc({ screen: "normal", withUpPanel: false });
+        const fallbackTarget = resolveSidebarMountTarget(withoutUp.doc);
+        assert.ok(fallbackTarget);
+        assert.equal(fallbackTarget.mode, "normal");
+        assert.equal(fallbackTarget.container, withoutUp.inner);
+        assert.equal(fallbackTarget.referenceNode, withoutUp.aboveModules);
     } finally {
         globalThis.HTMLElement = prevHtmlElement;
     }
@@ -129,11 +142,11 @@ test("resolveSidebarMountTarget skips hidden duplicate sidebar containers", () =
     const prevHtmlElement = globalThis.HTMLElement;
     globalThis.HTMLElement = FakeElement;
     try {
-        const { doc, inner, upPanel } = createMockDoc({ screen: "normal", withHiddenDuplicate: true });
+        const { doc, inner, aboveModules } = createMockDoc({ screen: "normal", withHiddenDuplicate: true });
         const target = resolveSidebarMountTarget(doc);
         assert.ok(target);
         assert.equal(target.container, inner);
-        assert.equal(target.referenceNode, upPanel);
+        assert.equal(target.referenceNode, aboveModules);
     } finally {
         globalThis.HTMLElement = prevHtmlElement;
     }

@@ -13,8 +13,11 @@ import {
     HiddenItemReason,
     HiddenPageItem,
     HiddenRuleSource,
+    isCompactUiIconReason,
     isUiIconReason,
     normalizeHiddenPageItems,
+    OriginSvgIcon,
+    OriginSvgShape,
     VideoSegmentAction,
 } from "../content/cleanerCore";
 import type { Message } from "../messageTypes";
@@ -323,11 +326,70 @@ function renderUiReasonGlyph(reason: HiddenItemReason): JSX.Element {
     }
 }
 
-const UiOriginIconTile: React.FC<{ reason: HiddenItemReason; iconUrl?: string; title?: string }> = ({
-    reason,
-    iconUrl,
-    title,
-}) => {
+function renderOriginSvgShape(shape: OriginSvgShape, index: number): JSX.Element {
+    const commonProps = {
+        fill: shape.fill,
+        stroke: shape.stroke,
+        strokeWidth: shape.strokeWidth,
+        fillRule: shape.fillRule,
+        clipRule: shape.clipRule,
+        strokeLinecap: shape.strokeLinecap,
+        strokeLinejoin: shape.strokeLinejoin,
+    };
+    switch (shape.tag) {
+        case "path":
+            return <path key={index} d={shape.d} {...commonProps} />;
+        case "circle":
+            return <circle key={index} cx={shape.cx} cy={shape.cy} r={shape.r} {...commonProps} />;
+        case "rect":
+            return (
+                <rect
+                    key={index}
+                    x={shape.x}
+                    y={shape.y}
+                    width={shape.width}
+                    height={shape.height}
+                    rx={shape.rx}
+                    ry={shape.ry}
+                    {...commonProps}
+                />
+            );
+        case "line":
+            return <line key={index} x1={shape.x1} y1={shape.y1} x2={shape.x2} y2={shape.y2} {...commonProps} />;
+        case "polyline":
+            return <polyline key={index} points={shape.points} {...commonProps} />;
+        case "polygon":
+            return <polygon key={index} points={shape.points} {...commonProps} />;
+        case "ellipse":
+            return <ellipse key={index} cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} {...commonProps} />;
+        default:
+            return assertNever(shape.tag);
+    }
+}
+
+function renderOriginSvg(icon: OriginSvgIcon, size: number): JSX.Element {
+    return (
+        <svg
+            className="sbHiddenIconTile-originSvg"
+            viewBox={icon.viewBox}
+            width={size}
+            height={size}
+            fill="none"
+            aria-hidden="true"
+            data-origin-svg="true"
+        >
+            {icon.shapes.map((shape, index) => renderOriginSvgShape(shape, index))}
+        </svg>
+    );
+}
+
+const UiOriginIconTile: React.FC<{
+    reason: HiddenItemReason;
+    iconUrl?: string;
+    originSvg?: OriginSvgIcon;
+    title?: string;
+    variant?: "row" | "grid";
+}> = ({ reason, iconUrl, originSvg, title, variant = "row" }) => {
     const [imgFailed, setImgFailed] = React.useState(false);
 
     React.useEffect(() => {
@@ -335,9 +397,23 @@ const UiOriginIconTile: React.FC<{ reason: HiddenItemReason; iconUrl?: string; t
     }, [iconUrl]);
 
     const tone = getUiIconTone(reason);
+    const useImg = Boolean(iconUrl && !imgFailed);
+    const useOriginSvg = !useImg && Boolean(originSvg);
+    const sourceTag = useImg ? "img" : useOriginSvg ? "svg" : "glyph";
+    const svgSize = variant === "grid" ? 20 : 16;
+
     return (
-        <span className={`sbHiddenIconTile sbHiddenIconTile-tone-${tone}`} title={title} aria-hidden="true">
-            {iconUrl && !imgFailed ? (
+        <span
+            className={
+                `sbHiddenIconTile sbHiddenIconTile-tone-${tone}` +
+                (variant === "grid" ? " sbHiddenIconTile-grid" : "") +
+                (useImg ? " is-origin-img" : "")
+            }
+            data-icon-source={sourceTag}
+            title={title}
+            aria-hidden="true"
+        >
+            {useImg && iconUrl ? (
                 <img
                     className="sbHiddenIconTile-img"
                     src={iconUrl}
@@ -346,6 +422,8 @@ const UiOriginIconTile: React.FC<{ reason: HiddenItemReason; iconUrl?: string; t
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
                 />
+            ) : useOriginSvg && originSvg ? (
+                renderOriginSvg(originSvg, svgSize)
             ) : (
                 renderUiReasonGlyph(reason)
             )}
@@ -1115,114 +1193,238 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                                                   ])
                                                 : getCleanerGroupEmptyText(group)}
                                         </div>
-                                    ) : (
-                                        <ul className="sbHiddenList">
-                                            {groupItems.map((item) => {
-                                                const display = formatHiddenItemDisplay(item);
-                                                if (display.isIconRow) {
-                                                    return (
-                                                        <li
-                                                            key={item.id}
-                                                            className="sbHiddenItem sbHiddenItem-iconRow"
-                                                            data-hidden-reason={item.reason}
-                                                        >
-                                                            <UiOriginIconTile
-                                                                reason={item.reason}
-                                                                iconUrl={item.originIconUrl}
-                                                                title={display.primaryText}
-                                                            />
-                                                            <div className="sbHiddenIconBody">
-                                                                <div className="sbHiddenItem-top">
-                                                                    {renderPrimaryLabel(display.primaryText, item.url)}
-                                                                    {display.originCountText && (
-                                                                        <span className="sbHiddenOriginCount">
-                                                                            {display.originCountText}
+                                    ) : (() => {
+                                        const compactIcons = groupItems.filter((item) =>
+                                            isCompactUiIconReason(item.reason)
+                                        );
+                                        const listItems = groupItems.filter(
+                                            (item) => !isCompactUiIconReason(item.reason)
+                                        );
+                                        const gridLayoutClass =
+                                            compactIcons.length === 1
+                                                ? " is-single"
+                                                : compactIcons.length === 2
+                                                ? " is-pair"
+                                                : "";
+                                        const openHint = t("bcHiddenOriginOpenLink", "Open on Bilibili");
+
+                                        return (
+                                            <div className="sbHiddenDrawerBody">
+                                                {compactIcons.length > 0 && (
+                                                    <ul className={"sbHiddenIconGrid" + gridLayoutClass}>
+                                                        {compactIcons.map((item) => {
+                                                            const display = formatHiddenItemDisplay(item);
+                                                            const subCaption =
+                                                                display.originHostPath ||
+                                                                display.reasonDetail ||
+                                                                display.reasonTitle;
+                                                            const tooltipParts = [
+                                                                display.primaryText,
+                                                                display.reasonTitle,
+                                                            ];
+                                                            if (display.reasonDetail) {
+                                                                tooltipParts.push(display.reasonDetail);
+                                                            }
+                                                            if (display.originCountText) {
+                                                                tooltipParts.push(display.originCountText);
+                                                            }
+                                                            if (item.url) {
+                                                                tooltipParts.push(`${item.url} (${openHint})`);
+                                                            }
+                                                            const tileTooltip = tooltipParts.join("\n");
+                                                            const tileContent = (
+                                                                <>
+                                                                    {(item.originBadge ||
+                                                                        item.originCount ||
+                                                                        item.url) && (
+                                                                        <span className="sbHiddenIconCard-corner">
+                                                                            {item.originBadge ? (
+                                                                                <span className="sbHiddenIconBadge">
+                                                                                    {item.originBadge}
+                                                                                </span>
+                                                                            ) : item.originCount ? (
+                                                                                <span className="sbHiddenIconBadge is-count">
+                                                                                    {item.originCount}
+                                                                                </span>
+                                                                            ) : null}
+                                                                            {item.url && renderExternalLinkIcon()}
                                                                         </span>
                                                                     )}
-                                                                </div>
-                                                                <div
-                                                                    className="sbHiddenItem-reason"
-                                                                    title={display.reasonTitle}
-                                                                >
-                                                                    {display.reasonTitle}
-                                                                </div>
-                                                                {(display.originHostPath || display.reasonDetail) && (
-                                                                    <div className="sbHiddenItem-meta">
-                                                                        {display.originHostPath && item.url && (
-                                                                            <a
-                                                                                className="sbHiddenOriginHost"
-                                                                                href={item.url}
-                                                                                target="_blank"
-                                                                                rel="noopener noreferrer"
-                                                                                title={item.url}
-                                                                            >
-                                                                                {display.originHostPath}
-                                                                            </a>
-                                                                        )}
-                                                                        {display.reasonDetail && (
-                                                                            <span
-                                                                                className="sbHiddenItem-detail"
-                                                                                title={display.reasonDetail}
-                                                                            >
+                                                                    <UiOriginIconTile
+                                                                        reason={item.reason}
+                                                                        iconUrl={item.originIconUrl}
+                                                                        originSvg={item.originSvg}
+                                                                        variant="grid"
+                                                                    />
+                                                                    <span className="sbHiddenItem-label sbHiddenIconCard-label">
+                                                                        {display.primaryText}
+                                                                    </span>
+                                                                    {subCaption && (
+                                                                        <span className="sbHiddenIconCard-sub">
+                                                                            {subCaption}
+                                                                        </span>
+                                                                    )}
+                                                                    {display.reasonDetail &&
+                                                                        display.originHostPath && (
+                                                                            <span className="sbHiddenIconCard-preview">
                                                                                 {display.reasonDetail}
                                                                             </span>
                                                                         )}
-                                                                    </div>
-                                                                )}
-                                                            </div>
-                                                        </li>
-                                                    );
-                                                }
+                                                                </>
+                                                            );
 
-                                                return (
-                                                    <li
-                                                        key={item.id}
-                                                        className="sbHiddenItem"
-                                                        data-hidden-reason={item.reason}
-                                                    >
-                                                        <div className="sbHiddenItem-top">
-                                                            <span className={`sbHiddenKind sbHiddenKind-${item.kind}`}>
-                                                                {display.kindLabel}
-                                                            </span>
-                                                            {renderPrimaryLabel(display.primaryText, item.url)}
-                                                            {item.durationText && (
-                                                                <span className="sbHiddenDuration">
-                                                                    {item.durationText}
-                                                                </span>
-                                                            )}
-                                                        </div>
-                                                        {renderOriginMetadataRow(item)}
-                                                        <div
-                                                            className="sbHiddenItem-reason"
-                                                            title={display.reasonTitle}
-                                                        >
-                                                            {display.reasonTitle}
-                                                        </div>
-                                                        {(display.ruleChip || display.reasonDetail) && (
-                                                            <div className="sbHiddenItem-meta">
-                                                                {display.ruleChip && (
-                                                                    <span
-                                                                        className="sbHiddenItem-rule"
-                                                                        title={display.ruleChip}
+                                                            return (
+                                                                <li
+                                                                    key={item.id}
+                                                                    className="sbHiddenItem sbHiddenIconCard"
+                                                                    data-hidden-reason={item.reason}
+                                                                >
+                                                                    {item.url ? (
+                                                                        <a
+                                                                            className="sbHiddenIconCard-surface is-link"
+                                                                            href={item.url}
+                                                                            target="_blank"
+                                                                            rel="noopener noreferrer"
+                                                                            title={tileTooltip}
+                                                                        >
+                                                                            {tileContent}
+                                                                        </a>
+                                                                    ) : (
+                                                                        <div
+                                                                            className="sbHiddenIconCard-surface"
+                                                                            title={tileTooltip}
+                                                                        >
+                                                                            {tileContent}
+                                                                        </div>
+                                                                    )}
+                                                                </li>
+                                                            );
+                                                        })}
+                                                    </ul>
+                                                )}
+
+                                                {listItems.length > 0 && (
+                                                    <ul className="sbHiddenList">
+                                                        {listItems.map((item) => {
+                                                            const display = formatHiddenItemDisplay(item);
+                                                            if (display.isIconRow) {
+                                                                return (
+                                                                    <li
+                                                                        key={item.id}
+                                                                        className="sbHiddenItem sbHiddenItem-iconRow"
+                                                                        data-hidden-reason={item.reason}
                                                                     >
-                                                                        {display.ruleChip}
-                                                                    </span>
-                                                                )}
-                                                                {display.reasonDetail && (
-                                                                    <span
-                                                                        className="sbHiddenItem-detail"
-                                                                        title={display.reasonDetail}
+                                                                        <UiOriginIconTile
+                                                                            reason={item.reason}
+                                                                            iconUrl={item.originIconUrl}
+                                                                            originSvg={item.originSvg}
+                                                                            title={display.primaryText}
+                                                                        />
+                                                                        <div className="sbHiddenIconBody">
+                                                                            <div className="sbHiddenItem-top">
+                                                                                {renderPrimaryLabel(
+                                                                                    display.primaryText,
+                                                                                    item.url
+                                                                                )}
+                                                                                {display.originCountText && (
+                                                                                    <span className="sbHiddenOriginCount">
+                                                                                        {display.originCountText}
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            <div
+                                                                                className="sbHiddenItem-reason"
+                                                                                title={display.reasonTitle}
+                                                                            >
+                                                                                {display.reasonTitle}
+                                                                            </div>
+                                                                            {(display.originHostPath ||
+                                                                                display.reasonDetail) && (
+                                                                                <div className="sbHiddenItem-meta">
+                                                                                    {display.originHostPath &&
+                                                                                        item.url && (
+                                                                                            <a
+                                                                                                className="sbHiddenOriginHost"
+                                                                                                href={item.url}
+                                                                                                target="_blank"
+                                                                                                rel="noopener noreferrer"
+                                                                                                title={item.url}
+                                                                                            >
+                                                                                                {display.originHostPath}
+                                                                                            </a>
+                                                                                        )}
+                                                                                    {display.reasonDetail && (
+                                                                                        <span
+                                                                                            className="sbHiddenItem-detail"
+                                                                                            title={display.reasonDetail}
+                                                                                        >
+                                                                                            {display.reasonDetail}
+                                                                                        </span>
+                                                                                    )}
+                                                                                </div>
+                                                                            )}
+                                                                        </div>
+                                                                    </li>
+                                                                );
+                                                            }
+
+                                                            return (
+                                                                <li
+                                                                    key={item.id}
+                                                                    className="sbHiddenItem"
+                                                                    data-hidden-reason={item.reason}
+                                                                >
+                                                                    <div className="sbHiddenItem-top">
+                                                                        <span
+                                                                            className={`sbHiddenKind sbHiddenKind-${item.kind}`}
+                                                                        >
+                                                                            {display.kindLabel}
+                                                                        </span>
+                                                                        {renderPrimaryLabel(
+                                                                            display.primaryText,
+                                                                            item.url
+                                                                        )}
+                                                                        {item.durationText && (
+                                                                            <span className="sbHiddenDuration">
+                                                                                {item.durationText}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                    {renderOriginMetadataRow(item)}
+                                                                    <div
+                                                                        className="sbHiddenItem-reason"
+                                                                        title={display.reasonTitle}
                                                                     >
-                                                                        {display.reasonDetail}
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                    </li>
-                                                );
-                                            })}
-                                        </ul>
-                                    )}
+                                                                        {display.reasonTitle}
+                                                                    </div>
+                                                                    {(display.ruleChip || display.reasonDetail) && (
+                                                                        <div className="sbHiddenItem-meta">
+                                                                            {display.ruleChip && (
+                                                                                <span
+                                                                                    className="sbHiddenItem-rule"
+                                                                                    title={display.ruleChip}
+                                                                                >
+                                                                                    {display.ruleChip}
+                                                                                </span>
+                                                                            )}
+                                                                            {display.reasonDetail && (
+                                                                                <span
+                                                                                    className="sbHiddenItem-detail"
+                                                                                    title={display.reasonDetail}
+                                                                                >
+                                                                                    {display.reasonDetail}
+                                                                                </span>
+                                                                            )}
+                                                                        </div>
+                                                                    )}
+                                                                </li>
+                                                            );
+                                                        })}
+                                                    </ul>
+                                                )}
+                                            </div>
+                                        );
+                                    })()}
                                 </div>
                             )}
                         </section>

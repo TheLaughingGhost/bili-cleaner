@@ -1,27 +1,24 @@
-/* Architectural Studio Design System — Shadow-DOM styles for Right-Sidebar Video Fragment Panel */
+/* Bilibili Built-in Sidebar Style — Shadow-DOM styles for Right-Sidebar Video Fragment Panel */
 
 export const VIDEO_FRAGMENT_PANEL_STYLES = /* css */ `
 :host {
     display: block;
     width: 100%;
-    margin: 0 0 12px 0;
+    margin: 0 0 18px 0;
     box-sizing: border-box;
     font-family:
-        "SF Pro Display",
-        "SF Pro Text",
+        "PingFang SC",
+        "PingFang TC",
         -apple-system,
         BlinkMacSystemFont,
-        "Inter",
-        "Segoe UI",
-        Roboto,
-        "PingFang TC",
-        "Noto Sans TC",
+        "Helvetica Neue",
+        Helvetica,
+        Arial,
         "Microsoft JhengHei",
         sans-serif;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
 }
 
 *,
@@ -42,86 +39,79 @@ button {
 
 .bc-vfp-root[data-theme="dark"] {
     --vfp-scheme: dark;
-    --vfp-surface: #181a20;
-    --vfp-surface-top: #1c1f27;
-    --vfp-surface-elevated: #222630;
-    --vfp-surface-recessed: #111318;
-    --vfp-surface-hover: rgba(255, 255, 255, 0.075);
-    --vfp-ink: #f5f5f7;
-    --vfp-ink-secondary: #98989f;
-    --vfp-ink-muted: #6e6e76;
-    --vfp-border: rgba(255, 255, 255, 0.09);
-    --vfp-border-strong: rgba(255, 255, 255, 0.16);
-    --vfp-hairline: rgba(255, 255, 255, 0.07);
-    --vfp-specular: inset 0 1px 0 rgba(255, 255, 255, 0.065);
-    --vfp-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 24px -14px rgba(0, 0, 0, 0.65);
-    --vfp-accent: #009ce0;
-    --vfp-accent-top: #1ab0f0;
-    --vfp-accent-soft: rgba(14, 165, 233, 0.14);
-    --vfp-accent-ink: #38bdf8;
-    --vfp-ok: #30d158;
-    --vfp-warn: #ffb340;
-    --vfp-danger: #ff453a;
-    --vfp-danger-top: #ff5b52;
-    --vfp-danger-soft: rgba(255, 69, 58, 0.14);
-    --vfp-kbd-bg: rgba(255, 255, 255, 0.1);
-    --vfp-kbd-border: rgba(255, 255, 255, 0.16);
+    --vfp-surface: var(--bg2, var(--graph_bg_thin, #24262a));
+    --vfp-surface-elevated: var(--bg1, #1c1e22);
+    --vfp-surface-recessed: var(--bg3, #1e2024);
+    --vfp-surface-hover: var(--graph_bg_regular, rgba(255, 255, 255, 0.08));
+    --vfp-ink: var(--text1, #e7e9ec);
+    --vfp-ink-secondary: var(--text2, #a2a7ae);
+    --vfp-ink-muted: var(--text3, #757a82);
+    --vfp-border: var(--line_regular, rgba(255, 255, 255, 0.1));
+    --vfp-border-strong: rgba(255, 255, 255, 0.18);
+    --vfp-hairline: var(--line_light, rgba(255, 255, 255, 0.08));
+    --vfp-accent: var(--brand_blue, #00aeec);
+    --vfp-accent-hover: #00b8f6;
+    --vfp-accent-soft: rgba(0, 174, 236, 0.15);
+    --vfp-accent-ink: #23ade5;
+    --vfp-ok: #2ac864;
+    --vfp-warn: #ffb027;
+    --vfp-danger: #f85a54;
+    --vfp-danger-hover: #ff6b66;
+    --vfp-danger-soft: rgba(248, 90, 84, 0.14);
+    --vfp-kbd-bg: rgba(255, 255, 255, 0.09);
+    --vfp-kbd-border: rgba(255, 255, 255, 0.14);
     --vfp-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .bc-vfp-root[data-theme="light"] {
     --vfp-scheme: light;
-    --vfp-surface: #ffffff;
-    --vfp-surface-top: #ffffff;
-    --vfp-surface-elevated: #f8f9fb;
-    --vfp-surface-recessed: #f2f4f7;
-    --vfp-surface-hover: rgba(15, 23, 42, 0.055);
-    --vfp-ink: #18191c;
-    --vfp-ink-secondary: #61666d;
-    --vfp-ink-muted: #868b93;
-    --vfp-border: rgba(15, 23, 42, 0.09);
-    --vfp-border-strong: rgba(15, 23, 42, 0.16);
-    --vfp-hairline: rgba(15, 23, 42, 0.07);
-    --vfp-specular: inset 0 1px 0 rgba(255, 255, 255, 0.96);
-    --vfp-shadow: 0 1px 2px rgba(15, 23, 42, 0.045), 0 8px 20px -12px rgba(15, 23, 42, 0.1);
-    --vfp-accent: #0084c7;
-    --vfp-accent-top: #149be0;
-    --vfp-accent-soft: rgba(0, 132, 199, 0.1);
-    --vfp-accent-ink: #0284c7;
-    --vfp-ok: #248a3d;
-    --vfp-warn: #c97a00;
-    --vfp-danger: #d70015;
-    --vfp-danger-top: #e82135;
-    --vfp-danger-soft: rgba(215, 0, 21, 0.09);
-    --vfp-kbd-bg: rgba(15, 23, 42, 0.07);
-    --vfp-kbd-border: rgba(15, 23, 42, 0.12);
+    --vfp-surface: var(--bg2, var(--graph_bg_thin, #f1f2f3));
+    --vfp-surface-elevated: var(--bg1, #ffffff);
+    --vfp-surface-recessed: var(--graph_bg_thin, #f1f2f3);
+    --vfp-surface-hover: var(--graph_bg_regular, #e3e5e7);
+    --vfp-ink: var(--text1, #18191c);
+    --vfp-ink-secondary: var(--text2, #61666d);
+    --vfp-ink-muted: var(--text3, #9499a0);
+    --vfp-border: var(--line_regular, #e3e5e7);
+    --vfp-border-strong: #c9ccd0;
+    --vfp-hairline: var(--line_light, #e3e5e7);
+    --vfp-accent: var(--brand_blue, #00aeec);
+    --vfp-accent-hover: #00b8f6;
+    --vfp-accent-soft: rgba(0, 174, 236, 0.1);
+    --vfp-accent-ink: var(--brand_blue, #00aeec);
+    --vfp-ok: #2ac864;
+    --vfp-warn: #f0a020;
+    --vfp-danger: #f85a54;
+    --vfp-danger-hover: #ff6b66;
+    --vfp-danger-soft: rgba(248, 90, 84, 0.1);
+    --vfp-kbd-bg: rgba(24, 25, 28, 0.06);
+    --vfp-kbd-border: rgba(24, 25, 28, 0.11);
     --vfp-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .bc-vfp-root {
     color-scheme: var(--vfp-scheme);
     color: var(--vfp-ink);
-    font-size: 12.5px;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    font-size: 13px;
 }
 
+/* Native Bilibili sidebar card (.video-pod / #danmukuBox) — flat 6px filled block, no drop shadow */
 .bc-vfp-card {
-    border-radius: 12px;
-    background: linear-gradient(180deg, var(--vfp-surface-top) 0%, var(--vfp-surface) 100%);
-    border: 1px solid var(--vfp-border);
-    box-shadow: var(--vfp-specular), var(--vfp-shadow);
+    border-radius: 6px;
+    background: var(--vfp-surface);
+    border: none;
+    box-shadow: none;
     overflow: hidden;
-    transition: border-color 0.16s ease;
 }
 
-/* Header */
+/* Header — exact 44px bar height and 15px title matching Bilibili's builtin sidebar headers */
 .bc-vfp-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 9px 11px;
-    min-height: 40px;
+    padding: 0 14px;
+    min-height: 44px;
 }
 
 .bc-vfp-brand {
@@ -132,19 +122,10 @@ button {
     flex: 1 1 auto;
 }
 
-.bc-vfp-logo {
-    display: block;
-    width: 18px;
-    height: 18px;
-    border-radius: 4px;
-    flex-shrink: 0;
-}
-
 .bc-vfp-title {
     margin: 0;
-    font-size: 13px;
-    font-weight: 650;
-    letter-spacing: -0.015em;
+    font-size: 15px;
+    font-weight: 500;
     color: var(--vfp-ink);
     white-space: nowrap;
     overflow: hidden;
@@ -154,15 +135,14 @@ button {
 .bc-vfp-status-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: var(--vfp-surface-recessed);
-    border: 1px solid var(--vfp-border);
-    font-size: 11px;
-    font-weight: 600;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--vfp-surface-elevated);
+    font-size: 12px;
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
-    color: var(--vfp-ink-secondary);
+    color: var(--vfp-ink-muted);
     white-space: nowrap;
     flex-shrink: 0;
 }
@@ -190,7 +170,7 @@ button {
 .bc-vfp-header-tools {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: 2px;
     flex-shrink: 0;
 }
 
@@ -201,26 +181,20 @@ button {
     width: 26px;
     height: 26px;
     padding: 0;
-    border-radius: 7px;
+    border-radius: 4px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--vfp-ink-secondary);
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.12s ease;
+    transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .bc-vfp-icon-btn:hover {
     background: var(--vfp-surface-hover);
-    border-color: var(--vfp-border);
     color: var(--vfp-ink);
-}
-
-.bc-vfp-icon-btn:active {
-    transform: scale(0.95);
 }
 
 .bc-vfp-icon-btn.is-active {
     background: var(--vfp-accent-soft);
-    border-color: var(--vfp-border-strong);
     color: var(--vfp-accent-ink);
 }
 
@@ -257,7 +231,7 @@ button {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 0 11px 10px;
+    padding: 0 14px 12px;
 }
 
 /* Live capture bar */
@@ -266,12 +240,11 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 6px 9px;
-    border-radius: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
     background: var(--vfp-danger-soft);
-    border: 1px solid var(--vfp-border);
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     color: var(--vfp-ink);
 }
 
@@ -292,7 +265,7 @@ button {
 
 .bc-vfp-recording-time {
     font-family: var(--vfp-mono);
-    font-size: 11.5px;
+    font-size: 12px;
     font-variant-numeric: tabular-nums;
     color: var(--vfp-danger);
 }
@@ -304,7 +277,7 @@ button {
     flex-shrink: 0;
 }
 
-/* Primary action buttons row */
+/* Primary action buttons row — matches Bilibili's flat #00AEEC + white pill controls */
 .bc-vfp-actions {
     display: flex;
     align-items: center;
@@ -315,34 +288,28 @@ button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: 32px;
-    padding: 0 11px;
-    border-radius: 8px;
+    gap: 5px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 6px;
     border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface-recessed);
+    background: var(--vfp-surface-elevated);
     color: var(--vfp-ink);
     font-size: 12px;
-    font-weight: 600;
-    letter-spacing: -0.006em;
+    font-weight: 500;
     white-space: nowrap;
     min-width: 0;
-    transition: background-color 0.14s ease, border-color 0.14s ease, filter 0.14s ease, transform 0.12s ease;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .bc-vfp-btn:hover {
-    background: var(--vfp-surface-elevated);
-    border-color: var(--vfp-border-strong);
-}
-
-.bc-vfp-btn:active {
-    transform: scale(0.98);
+    border-color: var(--vfp-accent);
+    color: var(--vfp-accent-ink);
 }
 
 .bc-vfp-btn:disabled {
-    opacity: 0.52;
+    opacity: 0.5;
     cursor: not-allowed;
-    transform: none;
 }
 
 .bc-vfp-btn-grow {
@@ -355,28 +322,26 @@ button {
 
 .bc-vfp-btn-primary {
     border-color: transparent;
-    background: linear-gradient(180deg, var(--vfp-accent-top) 0%, var(--vfp-accent) 100%);
+    background: var(--vfp-accent);
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
 .bc-vfp-btn-primary:hover {
-    background: linear-gradient(180deg, var(--vfp-accent-top) 0%, var(--vfp-accent) 100%);
     border-color: transparent;
-    filter: brightness(1.06);
+    background: var(--vfp-accent-hover);
+    color: #ffffff;
 }
 
 .bc-vfp-btn-danger {
     border-color: transparent;
-    background: linear-gradient(180deg, var(--vfp-danger-top) 0%, var(--vfp-danger) 100%);
+    background: var(--vfp-danger);
     color: #ffffff;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.14);
 }
 
 .bc-vfp-btn-danger:hover {
-    background: linear-gradient(180deg, var(--vfp-danger-top) 0%, var(--vfp-danger) 100%);
     border-color: transparent;
-    filter: brightness(1.06);
+    background: var(--vfp-danger-hover);
+    color: #ffffff;
 }
 
 .bc-vfp-btn-label {
@@ -395,20 +360,20 @@ button {
     border-radius: 999px;
     background: var(--vfp-accent-soft);
     color: var(--vfp-accent-ink);
-    font-size: 10.5px;
-    font-weight: 700;
+    font-size: 11px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
 }
 
 .bc-vfp-btn-primary .bc-vfp-btn-count,
 .bc-vfp-btn-danger .bc-vfp-btn-count {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, 0.22);
     color: #ffffff;
 }
 
 .bc-vfp-btn-square {
-    width: 32px;
+    width: 30px;
     padding: 0;
     flex-shrink: 0;
 }
@@ -422,7 +387,7 @@ button {
     border: 1px solid var(--vfp-kbd-border);
     font-family: var(--vfp-mono);
     font-size: 10px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.3;
     flex-shrink: 0;
 }
@@ -430,7 +395,7 @@ button {
 .bc-vfp-btn-primary .bc-vfp-kbd,
 .bc-vfp-btn-danger .bc-vfp-kbd {
     background: rgba(255, 255, 255, 0.18);
-    border-color: rgba(255, 255, 255, 0.24);
+    border-color: rgba(255, 255, 255, 0.26);
     color: #ffffff;
 }
 
@@ -440,11 +405,11 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 7px 9px;
-    border-radius: 8px;
-    background: var(--vfp-surface-recessed);
+    padding: 7px 10px;
+    border-radius: 6px;
+    background: var(--vfp-surface-elevated);
     border: 1px solid var(--vfp-border);
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--vfp-ink-secondary);
 }
 
@@ -459,7 +424,7 @@ button {
     height: 24px;
     padding: 0 9px;
     font-size: 11px;
-    border-radius: 6px;
+    border-radius: 4px;
 }
 
 /* Highlight quick-jump button */
@@ -470,17 +435,17 @@ button {
     gap: 8px;
     width: 100%;
     padding: 7px 10px;
-    border-radius: 8px;
-    border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface-recessed);
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: var(--vfp-surface-elevated);
     color: var(--vfp-ink);
     text-align: left;
-    transition: background-color 0.14s ease, border-color 0.14s ease;
+    transition: border-color 0.14s ease, color 0.14s ease;
 }
 
 .bc-vfp-highlight-btn:hover {
-    background: var(--vfp-surface-elevated);
-    border-color: var(--vfp-border-strong);
+    border-color: var(--vfp-accent);
+    color: var(--vfp-accent-ink);
 }
 
 .bc-vfp-highlight-left {
@@ -488,8 +453,8 @@ button {
     align-items: center;
     gap: 7px;
     min-width: 0;
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 12.5px;
+    font-weight: 500;
 }
 
 .bc-vfp-highlight-right {
@@ -501,10 +466,10 @@ button {
 
 .bc-vfp-time-chip {
     font-family: var(--vfp-mono);
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 11.5px;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
-    color: var(--vfp-ink-secondary);
+    color: var(--vfp-ink-muted);
 }
 
 /* Segmented drawer strip */
@@ -513,7 +478,7 @@ button {
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding-top: 7px;
+    padding-top: 8px;
     border-top: 1px solid var(--vfp-hairline);
 }
 
@@ -530,15 +495,15 @@ button {
     align-items: center;
     gap: 5px;
     height: 26px;
-    padding: 0 9px;
-    border-radius: 7px;
+    padding: 0 8px;
+    border-radius: 4px;
     border: 1px solid transparent;
     background: transparent;
     color: var(--vfp-ink-secondary);
-    font-size: 11.5px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 500;
     white-space: nowrap;
-    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    transition: background-color 0.14s ease, color 0.14s ease;
 }
 
 .bc-vfp-tab:hover {
@@ -547,13 +512,12 @@ button {
 }
 
 .bc-vfp-tab.is-active {
-    background: var(--vfp-surface-recessed);
-    border-color: var(--vfp-border-strong);
-    color: var(--vfp-ink);
+    background: var(--vfp-surface-elevated);
+    color: var(--vfp-accent-ink);
 }
 
 .bc-vfp-tab-count {
-    font-size: 10.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--vfp-ink-muted);
 }
@@ -577,17 +541,17 @@ button {
     flex-shrink: 0;
 }
 
-/* Recessed drawer body */
+/* Integrated drawer body */
 .bc-vfp-drawer {
-    padding: 9px 11px 11px;
+    padding: 10px 14px 12px;
     border-top: 1px solid var(--vfp-hairline);
-    background: var(--vfp-surface-recessed);
+    background: var(--vfp-surface);
 }
 
 .bc-vfp-empty {
     padding: 6px 2px;
-    font-size: 11.5px;
-    color: var(--vfp-ink-secondary);
+    font-size: 12px;
+    color: var(--vfp-ink-muted);
     text-align: center;
 }
 
@@ -603,7 +567,7 @@ button {
 
 .bc-vfp-seg-list::-webkit-scrollbar,
 .bc-vfp-chapter-list::-webkit-scrollbar {
-    width: 5px;
+    width: 4px;
 }
 
 .bc-vfp-seg-list::-webkit-scrollbar-track,
@@ -618,9 +582,9 @@ button {
 }
 
 .bc-vfp-seg-card {
-    border-radius: 8px;
-    border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface);
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: var(--vfp-surface-elevated);
     overflow: hidden;
     transition: border-color 0.14s ease;
 }
@@ -635,7 +599,7 @@ button {
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    padding: 6px 9px;
+    padding: 7px 10px;
     border: 0;
     background: transparent;
     color: var(--vfp-ink);
@@ -666,8 +630,8 @@ button {
 }
 
 .bc-vfp-seg-name {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 12.5px;
+    font-weight: 500;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -675,9 +639,9 @@ button {
 
 .bc-vfp-seg-range {
     font-family: var(--vfp-mono);
-    font-size: 11px;
+    font-size: 11.5px;
     font-variant-numeric: tabular-nums;
-    color: var(--vfp-ink-secondary);
+    color: var(--vfp-ink-muted);
     white-space: nowrap;
     flex-shrink: 0;
 }
@@ -693,10 +657,10 @@ button {
 
 /* Built-in chapters list */
 .bc-vfp-hint {
-    font-size: 11px;
-    color: var(--vfp-ink-secondary);
+    font-size: 11.5px;
+    color: var(--vfp-ink-muted);
     margin: 0 0 7px;
-    line-height: 1.38;
+    line-height: 1.4;
 }
 
 .bc-vfp-chapter-list {
@@ -714,18 +678,17 @@ button {
     justify-content: space-between;
     gap: 8px;
     width: 100%;
-    padding: 7px 9px;
-    border-radius: 8px;
-    border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface);
+    padding: 7px 10px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    background: var(--vfp-surface-elevated);
     color: var(--vfp-ink);
     text-align: left;
-    transition: background-color 0.14s ease, border-color 0.14s ease;
+    transition: border-color 0.14s ease, color 0.14s ease;
 }
 
 .bc-vfp-chapter-item:hover {
-    background: var(--vfp-surface-elevated);
-    border-color: var(--vfp-border-strong);
+    border-color: var(--vfp-accent);
 }
 
 .bc-vfp-chapter-meta {
@@ -737,8 +700,8 @@ button {
 }
 
 .bc-vfp-chapter-title {
-    font-size: 12px;
-    font-weight: 600;
+    font-size: 12.5px;
+    font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -746,23 +709,31 @@ button {
 
 .bc-vfp-chapter-time {
     font-family: var(--vfp-mono);
-    font-size: 10.5px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
-    color: var(--vfp-ink-secondary);
+    color: var(--vfp-ink-muted);
 }
 
+/* Outlined Bilibili blue pill matching native sidebar subscription/action tags */
 .bc-vfp-chapter-badge {
     flex: 0 0 auto;
-    font-size: 10.5px;
-    font-weight: 600;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, var(--vfp-accent-top) 0%, var(--vfp-accent) 100%);
-    color: #ffffff;
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--vfp-accent);
+    background: transparent;
+    color: var(--vfp-accent-ink);
     white-space: nowrap;
 }
 
+.bc-vfp-chapter-item:hover .bc-vfp-chapter-badge {
+    background: var(--vfp-accent);
+    color: #ffffff;
+}
+
 .bc-vfp-chapter-item.is-marked .bc-vfp-chapter-badge {
+    border-color: transparent;
     background: var(--vfp-accent-soft);
     color: var(--vfp-accent-ink);
 }
@@ -778,12 +749,12 @@ button {
     width: 100%;
     min-height: 72px;
     padding: 7px 9px;
-    border-radius: 8px;
+    border-radius: 6px;
     border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface);
+    background: var(--vfp-surface-elevated);
     color: var(--vfp-ink);
     font-family: var(--vfp-mono);
-    font-size: 11px;
+    font-size: 11.5px;
     resize: vertical;
 }
 
