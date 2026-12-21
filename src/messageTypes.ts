@@ -81,6 +81,11 @@ interface KeyDownMessage {
     metaKey: boolean;
 }
 
+interface UpdateHiddenCountMessage {
+    message: "updateHiddenCount";
+    count: number;
+}
+
 export type Message = BaseMessage &
     (
         | DefaultMessage
@@ -93,6 +98,7 @@ export type Message = BaseMessage &
         | CopyToClipboardMessage
         | ImportSegmentsMessage
         | KeyDownMessage
+        | UpdateHiddenCountMessage
     );
 
 export interface IsInfoFoundMessageResponse {

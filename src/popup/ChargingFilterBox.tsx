@@ -2,6 +2,7 @@ import * as React from "react";
 import Config from "../config";
 import type { StorageChangesObject } from "../config/config";
 import {
+    assertNever,
     ChargingListMode,
     ChargingUpEntry,
     getChargingEntryKey,
@@ -24,6 +25,33 @@ export interface ChargingFilterBoxHandle {
 }
 
 const DRAWER_ID = "sb-charging-drawer";
+
+function getPopupModeCopy(
+    mode: ChargingListMode,
+    currentInList: boolean,
+    listLength: number
+): { currentActionLabel: string; listCountLabel: string; emptyListLabel: string } {
+    switch (mode) {
+        case "allowlist":
+            return {
+                currentActionLabel: currentInList
+                    ? t("bcPopupChargingRemoveAllow", "Remove from allowlist")
+                    : t("bcPopupChargingAddAllow", "Allow charge-only"),
+                listCountLabel: t("bcChargingAllowlistCount", `Allowlist (${listLength})`, [String(listLength)]),
+                emptyListLabel: t("bcChargingAllowlistEmpty", "All UPs' charge-only videos and dynamic posts are hidden."),
+            };
+        case "blocklist":
+            return {
+                currentActionLabel: currentInList
+                    ? t("bcPopupChargingRemoveBlock", "Remove from blocklist")
+                    : t("bcPopupChargingAddBlock", "Hide charge-only"),
+                listCountLabel: t("bcChargingBlocklistCount", `Blocklist (${listLength})`, [String(listLength)]),
+                emptyListLabel: t("bcPopupChargingBlocklistEmpty", "No UPs added yet."),
+            };
+        default:
+            return assertNever(mode);
+    }
+}
 
 export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, ChargingFilterBoxProps>(
     function ChargingFilterBox({ sendTabMessage, openOptionsAt }, ref) {
@@ -160,20 +188,16 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
     };
 
     const currentInList = pageUploader ? isUploaderInChargingList(pageUploader, list) : false;
-    const isAllowlist = mode === "allowlist";
-
-    const currentActionLabel = currentInList
-        ? isAllowlist
-            ? t("bcPopupChargingRemoveAllow", "Remove from allowlist")
-            : t("bcPopupChargingRemoveBlock", "Remove from blocklist")
-        : isAllowlist
-          ? t("bcPopupChargingAddAllow", "Allow charge-only")
-          : t("bcPopupChargingAddBlock", "Hide charge-only");
+    const { currentActionLabel, listCountLabel, emptyListLabel } = getPopupModeCopy(
+        mode,
+        currentInList,
+        list.length
+    );
 
     return (
         <section
             className={"sbChargingBox" + (active ? "" : " sbChargingBox-paused")}
-            aria-label={t("bcChargingTitle", "Filter Charge-Only Videos by Creator")}
+            aria-label={t("bcChargingTitle", "Filter Charge-Only Videos & Posts by Creator")}
         >
             <div className="sbChargingBox-header">
                 <div className="sbChargingBox-titleGroup">
@@ -248,11 +272,7 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                 aria-controls={DRAWER_ID}
                 onClick={() => setExpanded((prev) => !prev)}
             >
-                <span>
-                    {isAllowlist
-                        ? t("bcChargingAllowlistCount", `Allowlist (${list.length})`, [String(list.length)])
-                        : t("bcChargingBlocklistCount", `Blocklist (${list.length})`, [String(list.length)])}
-                </span>
+                <span>{listCountLabel}</span>
                 <span className={"sbChargingListToggle-caret" + (expanded ? " open" : "")} aria-hidden="true">
                     ▾
                 </span>
@@ -277,11 +297,7 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
 
                     {list.length === 0 ? (
                         <div className="sbChargingEmpty">
-                            {!active
-                                ? t("bcPopupChargingOff", "Charge-only filter is paused.")
-                                : isAllowlist
-                                  ? t("bcChargingAllowlistEmpty", "All UPs' charge-only videos are hidden.")
-                                  : t("bcPopupChargingBlocklistEmpty", "No UPs added yet.")}
+                            {!active ? t("bcPopupChargingOff", "Charge-only filter is paused.") : emptyListLabel}
                         </div>
                     ) : (
                         <ul className="sbChargingList">

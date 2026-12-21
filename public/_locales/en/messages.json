@@ -2261,10 +2261,10 @@
         "message": "Replaces the More Filters button on creator upload pages with inline filter pills separated by a vertical divider."
     },
     "bcChargingTitle": {
-        "message": "Filter Charge-Only Videos by Creator"
+        "message": "Filter Charge-Only Videos & Posts by Creator"
     },
     "bcChargingDesc": {
-        "message": "Hides charge-only (powered-only) videos and the Space filter option per creator using Blocklist or Allowlist mode."
+        "message": "Hides charge-only (powered-only) videos, dynamic posts, and the Space filter option per creator using Blocklist or Allowlist mode."
     },
     "bcBadgePerCreator": {
         "message": "Per UP"
@@ -2298,16 +2298,16 @@
         }
     },
     "bcChargingBlocklistHint": {
-        "message": "Hides charge-only videos and filter selector only for creators listed below."
+        "message": "Hides charge-only videos, dynamic posts, and filter selector only for creators listed below."
     },
     "bcChargingAllowlistHint": {
-        "message": "Hides charge-only videos and filter selector for all creators except those listed below."
+        "message": "Hides charge-only videos, dynamic posts, and filter selector for all creators except those listed below."
     },
     "bcChargingBlocklistEmpty": {
         "message": "No UPs added yet. You can also toggle any UP from the extension popup."
     },
     "bcChargingAllowlistEmpty": {
-        "message": "All UPs' charge-only videos are hidden."
+        "message": "All UPs' charge-only videos and dynamic posts are hidden."
     },
     "bcChargingAddPlaceholder": {
         "message": "UID, Space URL, or UP name"
@@ -2436,7 +2436,7 @@
         "message": "Customize skipper buttons on the Bilibili player toolbar, skip-adjusted duration display, and popup layout."
     },
     "bcSubtitleFilters": {
-        "message": "Automatically filter charge-only videos per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
+        "message": "Automatically filter charge-only videos and dynamic posts per creator, short videos, spam comments, dynamic posts, and unwanted recommendations."
     },
     "bcSubtitlePatterns": {
         "message": "Add keywords or regular expressions for comments, dynamic posts, video titles, and uploaders."
@@ -2454,18 +2454,37 @@
         "message": "Filter comments, dynamic posts, video titles, and uploaders with keywords or regular expressions."
     },
     "bcSubtitleAttributeRules": {
-        "message": "Filter videos by attributes such as charge-only status and minimum duration."
+        "message": "Filter videos and dynamic posts by attributes such as charge-only status and minimum duration."
     },
     "bcTextRulesSummary": {
         "message": "Toggle each text filter and manage its keywords or regular expressions directly in one place."
     },
     "bcAttributeRulesSummary": {
-        "message": "Filter videos using non-text attributes like creator charge-only status and video duration."
+        "message": "Filter videos and dynamic posts using non-text attributes like creator charge-only status and video duration."
     },
     "bcBadgeShared": {
         "message": "Shared"
     },
     "bcCommonRulesTitle": {
         "message": "Common Rules"
+    },
+    "bcBadgeTooltipOne": {
+        "message": "$APP$ — 1 item hidden on this page",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcBadgeTooltip": {
+        "message": "$APP$ — $COUNT$ items hidden on this page",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
     }
 }
