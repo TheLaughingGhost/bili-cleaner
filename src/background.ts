@@ -15,6 +15,7 @@ import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
 import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
+import { syncPaidChargingUpsBackground } from "./utils/paidChargingSync";
 import { shouldTriggerWhatsNew } from "./utils/whatsNewCore";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
@@ -32,8 +33,13 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
 });
 
 void Config.ready
-    .then(() => checkSponsorRegexConfigUpdate())
-    .catch((error) => console.warn("[BSB] OTA config check failed", error));
+    .then(() => {
+        void checkSponsorRegexConfigUpdate().catch((error) => console.warn("[BSB] OTA config check failed", error));
+        void syncPaidChargingUpsBackground(false).catch((error) =>
+            console.warn("[BSB] Paid charging sync failed", error)
+        );
+    })
+    .catch((error) => console.warn("[BSB] Config initialization failed", error));
 
 async function ensureMainWorldDocumentScript(): Promise<void> {
     if (chrome.runtime.getManifest().manifest_version !== 3) return;
@@ -286,6 +292,26 @@ function setupBackgroundRequestProxy() {
     chrome.runtime.onMessage.addListener((request, sender, callback) => {
         if (request.message === "checkSponsorRegexConfigUpdate") {
             checkSponsorRegexConfigUpdate(true).then(callback).catch(() => callback({ status: "failed" }));
+            return true;
+        }
+        if (request.message === "syncPaidChargingUps") {
+            syncPaidChargingUpsBackground(Boolean(request.force))
+                .then(callback)
+                .catch((error: unknown) => {
+                    callback({
+                        ok: false,
+                        skipped: false,
+                        status: "error",
+                        entries: [],
+                        syncState: {
+                            status: "error",
+                            lastSyncedAt: Date.now(),
+                            error: error instanceof Error ? error.message : "Failed to sync paid creators.",
+                            totalCount: 0,
+                        },
+                        error: error instanceof Error ? error.message : "Failed to sync paid creators.",
+                    });
+                });
             return true;
         }
         if (request.message === "reportCidReplacement") {

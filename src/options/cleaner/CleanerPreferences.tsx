@@ -14,8 +14,17 @@ import {
     validateRegexPattern,
 } from "../../content/cleanerCore";
 import { ChargingListControl } from "./ChargingListControl";
+import { PaidChargingCard } from "./PaidChargingCard";
 import { UiCleanerExample, UiCleanerExampleKey } from "./UiCleanerExamples";
 import { translate as t } from "../../utils/i18n";
+import {
+    isPaidChargingEntryActive,
+    normalizePaidChargingList,
+    normalizePaidChargingSyncState,
+    PaidChargingUpEntry,
+    partitionPaidChargingEntries,
+} from "../../utils/paidChargingCore";
+import { requestPaidChargingSync } from "../../utils/paidChargingSync";
 
 export type UiPageTabId = "ui-header" | "ui-main" | "ui-video" | "ui-dynamic" | "ui-space";
 export type CleanerTabId =
@@ -62,6 +71,7 @@ type BooleanCleanerKey =
     | "cleanerDynamicHideTrending"
     | "cleanerSpaceExpandMoreFilter"
     | "cleanerHideChargingVideos"
+    | "cleanerChargingPaidAutoAllow"
     | "cleanerFilterComments"
     | "cleanerFilterStatuses"
     | "cleanerFilterShortVideos"
@@ -180,6 +190,7 @@ const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
     "cleanerHideChargingVideos",
     "cleanerChargingListMode",
     "cleanerChargingUpList",
+    "cleanerChargingPaidAutoAllow",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -604,6 +615,7 @@ const FEATURE_COUNT_KEYS: readonly BooleanCleanerKey[] = [
     "cleanerDynamicHideTrending",
     "cleanerSpaceExpandMoreFilter",
     "cleanerHideChargingVideos",
+    "cleanerChargingPaidAutoAllow",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -682,6 +694,7 @@ export function CleanerPreferences({
     const [confirmClearGroup, setConfirmClearGroup] = React.useState<PatternGroupKey | null>(null);
     const [copiedPatternKey, setCopiedPatternKey] = React.useState<string | null>(null);
     const [openMoveMenu, setOpenMoveMenu] = React.useState<MoveMenuState | null>(null);
+    const [paidSyncing, setPaidSyncing] = React.useState(false);
     const [toastText, setToastText] = React.useState<string | null>(null);
 
     const toastTimerRef = React.useRef<number | null>(null);
@@ -701,6 +714,20 @@ export function CleanerPreferences({
         setConfirmClearGroup(null);
         setOpenMoveMenu(null);
     }, [activeTab, activeRuleGroup]);
+
+    React.useEffect(() => {
+        if (activeTab !== "charging-rules") {
+            return;
+        }
+        if (Config.config.cleanerHideChargingVideos === false || Config.config.cleanerChargingPaidAutoAllow === false) {
+            return;
+        }
+        void requestPaidChargingSync(false).then((res) => {
+            if (!res.skipped) {
+                forceRender();
+            }
+        });
+    }, [activeTab]);
 
     React.useLayoutEffect(() => {
         if (!openMoveMenu) {
@@ -792,11 +819,21 @@ export function CleanerPreferences({
 
     React.useEffect(() => {
         const listener = () => forceRender();
+        const localListener = (changes: Record<string, chrome.storage.StorageChange>) => {
+            if ("cleanerChargingPaidUpList" in changes || "cleanerChargingPaidSyncState" in changes) {
+                forceRender();
+            }
+        };
         Config.configSyncListeners.push(listener);
+        Config.configLocalListeners.push(localListener);
         return () => {
             const idx = Config.configSyncListeners.indexOf(listener);
             if (idx >= 0) {
                 Config.configSyncListeners.splice(idx, 1);
+            }
+            const localIdx = Config.configLocalListeners.indexOf(localListener);
+            if (localIdx >= 0) {
+                Config.configLocalListeners.splice(localIdx, 1);
             }
             if (toastTimerRef.current !== null) {
                 window.clearTimeout(toastTimerRef.current);
@@ -890,7 +927,7 @@ export function CleanerPreferences({
         ) {
             return isVideoCleanerEnabled;
         }
-        if (key === "cleanerHideChargingVideos") {
+        if (key === "cleanerHideChargingVideos" || key === "cleanerChargingPaidAutoAllow") {
             return isChargingCleanerEnabled;
         }
         if (
@@ -1347,6 +1384,12 @@ export function CleanerPreferences({
 
     const chargingMode: ChargingListMode = normalizeChargingListMode(Config.config.cleanerChargingListMode);
     const chargingList: ChargingUpEntry[] = normalizeChargingUpList(Config.config.cleanerChargingUpList);
+    const paidChargingEnabled = getBool("cleanerChargingPaidAutoAllow");
+    const paidChargingEntries: PaidChargingUpEntry[] = normalizePaidChargingList(
+        Config.local?.cleanerChargingPaidUpList
+    );
+    const paidChargingSyncState = normalizePaidChargingSyncState(Config.local?.cleanerChargingPaidSyncState);
+    const activePaidChargingCount = partitionPaidChargingEntries(paidChargingEntries).active.length;
 
     const handleChargingModeChange = (nextMode: ChargingListMode) => {
         Config.config.cleanerChargingListMode = nextMode;
@@ -1371,12 +1414,94 @@ export function CleanerPreferences({
         showToast(toastMessage);
     };
 
+    const handleTogglePaidAutoAllow = (next: boolean) => {
+        setBool(
+            "cleanerChargingPaidAutoAllow",
+            next,
+            t("bcChargingPaidTitle", "Auto-Detected Paid Creators")
+        );
+        if (next) {
+            void requestPaidChargingSync(false).then((res) => {
+                if (!res.skipped) {
+                    forceRender();
+                }
+            });
+        }
+    };
+
+    const handlePaidSyncNow = async () => {
+        if (paidSyncing) {
+            return;
+        }
+        setPaidSyncing(true);
+        try {
+            const response = await requestPaidChargingSync(true);
+            forceRender();
+            if (response.status === "ok") {
+                const count = partitionPaidChargingEntries(response.entries).active.length;
+                showToast(
+                    t(
+                        "bcChargingPaidToastSynced",
+                        `Detected ${count} active paid creator(s)`,
+                        [String(count)]
+                    )
+                );
+            } else if (response.status === "not-logged-in") {
+                showToast(
+                    t("bcChargingPaidToastLoggedOut", "Sign in to Bilibili to detect paid creators")
+                );
+            } else {
+                showToast(
+                    t("bcChargingPaidToastError", "Failed to sync paid creators from Bilibili")
+                );
+            }
+        } finally {
+            setPaidSyncing(false);
+        }
+    };
+
+    const handleRemovePaidEntry = (entry: PaidChargingUpEntry) => {
+        if (!Config.local) {
+            return;
+        }
+        const entryKey = entry.id ? `id:${entry.id}` : `name:${entry.name.toLowerCase()}`;
+        const next = paidChargingEntries.filter((item) => {
+            const itemKey = item.id ? `id:${item.id}` : `name:${item.name.toLowerCase()}`;
+            return itemKey !== entryKey;
+        });
+        Config.local.cleanerChargingPaidUpList = next;
+        forceRender();
+        showToast(t("bcChargingToastRemoved", `Removed ${entry.name}`, [entry.name]));
+    };
+
+    const handleClearExpiredPaid = () => {
+        if (!Config.local) {
+            return;
+        }
+        const nowMs = Date.now();
+        const next = paidChargingEntries.filter((item) => isPaidChargingEntryActive(item, nowMs));
+        Config.local.cleanerChargingPaidUpList = next;
+        forceRender();
+        showToast(t("bcChargingPaidToastClearedExpired", "Cleared expired paid creators"));
+    };
+
+    const handleClearAllPaid = () => {
+        if (!Config.local) {
+            return;
+        }
+        Config.local.cleanerChargingPaidUpList = [];
+        forceRender();
+        showToast(t("bcChargingPaidToastClearedAll", "Cleared detected paid creators list"));
+    };
+
     const renderChargingControl = () => {
         const disabled = !getBool("cleanerHideChargingVideos");
         return (
             <ChargingListControl
                 mode={chargingMode}
                 list={chargingList}
+                activePaidCount={activePaidChargingCount}
+                paidAutoAllow={paidChargingEnabled}
                 disabled={disabled}
                 onModeChange={handleChargingModeChange}
                 onListChange={handleChargingListChange}
@@ -1904,6 +2029,19 @@ export function CleanerPreferences({
                             </div>
                             {renderChargingControl()}
                         </div>
+
+                        <PaidChargingCard
+                            cleanerEnabled={isChargingCleanerEnabled}
+                            enabled={paidChargingEnabled}
+                            entries={paidChargingEntries}
+                            syncState={paidChargingSyncState}
+                            syncing={paidSyncing}
+                            onToggleEnabled={handleTogglePaidAutoAllow}
+                            onSyncNow={() => void handlePaidSyncNow()}
+                            onRemoveEntry={handleRemovePaidEntry}
+                            onClearExpired={handleClearExpiredPaid}
+                            onClearAll={handleClearAllPaid}
+                        />
                     </div>
                 </section>
             )}

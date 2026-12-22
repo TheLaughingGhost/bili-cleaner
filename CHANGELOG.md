@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Serious Charge-Only Mode-Switch Confirmation & Auto-Detected Paid Creator Override**:
+  - Added explicit high-friction mode-switch confirmation dialogs in **Options → Charge-Only Cleaner → Creator Rules** (`role="alertdialog"` modal) and the **Extension Popup** (inline amber confirmation panel) displaying the `Blocklist ↔ Allowlist` transition, global impact summary, existing manual creator list warning, active paid-creator reminder, and an explicit acknowledgement checkbox required before confirming.
+  - Added automatic detection of the signed-in Bilibili account's active monthly-charged ("Upower") creators and expiration timestamps (`expire_time`) via `api.live.bilibili.com/xlive/revenue/v1/guard/getChargeRecord`, keeping each paid creator's charge-only videos, dynamic posts, and Space filter pills allowed until expiration (`expiresAt > now`) with real-time expiry re-evaluation.
+  - Active auto-detected paid creators take precedence over **both** Allowlist and Blocklist rules until expiry, and can be toggled on/off anytime (`cleanerChargingPaidAutoAllow`, also synced via JSON/Chrome Cloud backup & 3-way merge), manually refreshed (`Sync Now`), or pruned from Options and Popup.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

@@ -3329,5 +3329,205 @@
     },
     "bcSyncSidebarOpenHint": {
         "message": "開啟雲端同步與合併"
+    },
+    "bcSyncSettingChargingPaidAutoAllow": {
+        "message": "到期前自動允許已付費創作者"
+    },
+    "bcChargingModeConfirmTitle": {
+        "message": "確定切換充電專屬過濾模式？"
+    },
+    "bcChargingSwitchToAllowImpact": {
+        "message": "將立即隱藏全站所有創作者的充電專屬影片、動態貼文與空間篩選選項，僅保留「允許名單」中的創作者。"
+    },
+    "bcChargingSwitchToAllowListWarn": {
+        "message": "目前名單內有 $COUNT$ 位創作者。切換後，這些創作者將立即改為「允許」而非封鎖。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingSwitchToBlockImpact": {
+        "message": "將停止全域隱藏。除非創作者明確列於「封鎖名單」，否則全站充電專屬內容都會恢復顯示。"
+    },
+    "bcChargingSwitchToBlockListWarn": {
+        "message": "目前名單內有 $COUNT$ 位創作者。切換後，這些創作者將立即改為「封鎖」而非允許。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingConfirmSwitchToAllow": {
+        "message": "切換為允許名單"
+    },
+    "bcChargingConfirmSwitchToBlock": {
+        "message": "切換為封鎖名單"
+    },
+    "bcChargingModeConfirmPaidNote": {
+        "message": "已自動偵測到的 $COUNT$ 位有效付費創作者，在到期前仍會優先保持允許。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingModeConfirmAck": {
+        "message": "我了解此切換將立即改變全站充電專屬內容的隱藏行為。"
+    },
+    "bcPopupChargingConfirmAllowTitle": {
+        "message": "確定切換為允許名單模式？"
+    },
+    "bcPopupChargingConfirmAllowWithList": {
+        "message": "將隱藏所有創作者的充電專屬內容，僅保留名單內的 $COUNT$ 位創作者（目前為封鎖名單）。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingConfirmAllowEmpty": {
+        "message": "將隱藏全站所有創作者的充電專屬內容，除非加入允許名單。"
+    },
+    "bcPopupChargingConfirmBlockTitle": {
+        "message": "確定切換為封鎖名單模式？"
+    },
+    "bcPopupChargingConfirmBlockWithList": {
+        "message": "將停止全域隱藏，並把名單內的 $COUNT$ 位創作者改為「封鎖」而非允許。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingConfirmBlockEmpty": {
+        "message": "將停止全域隱藏，僅隱藏明確加入封鎖名單的創作者充電專屬內容。"
+    },
+    "bcPopupChargingConfirmAck": {
+        "message": "我了解此變更將立即影響過濾結果"
+    },
+    "bcChargingPaidTitle": {
+        "message": "自動偵測已付費創作者"
+    },
+    "bcChargingPaidOverrideBadge": {
+        "message": "覆寫允許與封鎖名單"
+    },
+    "bcChargingPaidDesc": {
+        "message": "自動偵測您在 Bilibili 目前包月充電的創作者，並在訂閱到期前保持其充電專屬內容可見。有效付費創作者的優先權高於允許名單與封鎖名單。"
+    },
+    "bcChargingPaidDisabledBanner": {
+        "message": "已停用付費創作者自動允許。上方封鎖名單或允許名單將嚴格套用於所有創作者。"
+    },
+    "bcChargingPaidStatusNever": {
+        "message": "尚未同步"
+    },
+    "bcChargingPaidStatusSyncing": {
+        "message": "正在檢查 Bilibili 包月充電紀錄..."
+    },
+    "bcChargingPaidStatusLoggedOut": {
+        "message": "尚未登入 Bilibili — 登入後即可自動偵測已付費創作者。"
+    },
+    "bcChargingPaidStatusError": {
+        "message": "同步失敗 — 請稍後再試。"
+    },
+    "bcChargingPaidStatusErrorDetail": {
+        "message": "同步失敗：$ERROR$",
+        "placeholders": {
+            "error": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidStatusSynced": {
+        "message": "已於 $TIME$ 同步 · $COUNT$ 位有效",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "count": { "content": "$2" }
+        }
+    },
+    "bcChargingPaidSyncNow": {
+        "message": "立即同步"
+    },
+    "bcChargingPaidSyncingBtn": {
+        "message": "同步中..."
+    },
+    "bcChargingPaidSyncShort": {
+        "message": "同步"
+    },
+    "bcChargingPaidClearExpired": {
+        "message": "清除已過期"
+    },
+    "bcChargingPaidEmpty": {
+        "message": "尚未偵測到有效的包月充電創作者。點擊「立即同步」以檢查您登入的 Bilibili 帳號。"
+    },
+    "bcChargingPaidEmptyLoggedOut": {
+        "message": "請先在此瀏覽器登入 Bilibili，再點擊「立即同步」偵測包月充電創作者。"
+    },
+    "bcChargingPaidAutoRenew": {
+        "message": "自動續訂"
+    },
+    "bcChargingPaidExpired": {
+        "message": "已過期"
+    },
+    "bcChargingPaidExpiredOn": {
+        "message": "已於 $DATE$ 過期",
+        "placeholders": {
+            "date": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidDaysLeft": {
+        "message": "剩餘 $DAYS$ 天",
+        "placeholders": {
+            "days": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidHoursLeft": {
+        "message": "剩餘 $HOURS$ 小時",
+        "placeholders": {
+            "hours": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidUnderHourLeft": {
+        "message": "剩餘不到 1 小時"
+    },
+    "bcChargingPaidUntilWithLeft": {
+        "message": "至 $DATE$ · $LEFT$",
+        "placeholders": {
+            "date": { "content": "$1" },
+            "left": { "content": "$2" }
+        }
+    },
+    "bcChargingPaidToastSynced": {
+        "message": "已偵測到 $COUNT$ 位有效付費創作者",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidToastLoggedOut": {
+        "message": "請先登入 Bilibili 以偵測已付費創作者"
+    },
+    "bcChargingPaidToastError": {
+        "message": "從 Bilibili 同步已付費創作者失敗"
+    },
+    "bcChargingPaidToastClearedExpired": {
+        "message": "已清除過期的付費創作者"
+    },
+    "bcChargingPaidToastClearedAll": {
+        "message": "已清空偵測到的付費創作者名單"
+    },
+    "bcToggleChargingPaid": {
+        "message": "切換已付費創作者自動允許"
+    },
+    "bcPopupChargingPaidUntil": {
+        "message": "已付費 · 允許至 $DATE$",
+        "placeholders": {
+            "date": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingPaidCount": {
+        "message": "已付費創作者（$COUNT$）",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingPaidDisabled": {
+        "message": "覆寫已關閉 — 嚴格套用名單規則。"
+    },
+    "bcPopupChargingPaidLoggedOut": {
+        "message": "請先登入 Bilibili 以偵測。"
+    },
+    "bcPopupChargingPaidOverrideHint": {
+        "message": "到期前優先覆寫封鎖與允許名單。"
+    },
+    "bcPopupChargingPaidEmpty": {
+        "message": "尚未偵測到有效的已付費創作者。"
     }
 }

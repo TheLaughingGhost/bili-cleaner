@@ -11,6 +11,7 @@ import {
     extractSpaceUidFromUrl,
     FilterDecision,
     findMatchingPatternWithSource,
+    getNextPaidChargingExpiryMs,
     HiddenItemReason,
     HiddenPageItem,
     normalizeBilibiliImageUrl,
@@ -19,12 +20,14 @@ import {
     normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
     normalizeOriginSvgIcon,
+    normalizePaidChargingUpList,
     OriginSvgIcon,
     OriginSvgShape,
     parseDurationSeconds,
     shouldHideChargingForUploader,
     truncateHiddenLabel,
 } from "./cleanerCore";
+import { requestPaidChargingSync } from "../utils/paidChargingSync";
 
 const FILTERED_ATTR = "data-bc-filtered";
 const FILTERED_KIND_ATTR = "data-bc-filtered-kind";
@@ -205,6 +208,7 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
     "cleanerHideChargingVideos",
     "cleanerChargingListMode",
     "cleanerChargingUpList",
+    "cleanerChargingPaidAutoAllow",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -746,6 +750,8 @@ function buildEffectiveFilterConfig(cfg: Partial<CleanerFilterConfig>): Partial<
         cleanerHideChargingVideos: cfg.cleanerHideChargingVideos !== false,
         cleanerChargingListMode: cfg.cleanerChargingListMode,
         cleanerChargingUpList: cfg.cleanerChargingUpList,
+        cleanerChargingPaidAutoAllow: cfg.cleanerChargingPaidAutoAllow !== false,
+        cleanerChargingPaidUpList: normalizePaidChargingUpList(Config.local?.cleanerChargingPaidUpList),
         cleanerFilterStatuses: contentEnabled && cfg.cleanerFilterStatuses !== false,
         cleanerFilterShortVideos: contentEnabled && cfg.cleanerFilterShortVideos !== false,
         cleanerMinVideoDuration: cfg.cleanerMinVideoDuration,
@@ -1048,13 +1054,16 @@ const SELECTOR_CLICK_COOLDOWN_MS = 1000;
 function syncSpaceChargingSelector(): void {
     const cfg = Config.config;
     const spaceOwner = getSpaceOwnerInfo();
-    if (!cfg || !spaceOwner.isSpacePage) return;
+    if (!cfg || !spaceOwner.isSpacePage) {
+        return;
+    }
     if (cfg.cleanerHideChargingVideos === false) {
         clearFilteredKind("selector");
         return;
     }
 
-    const hideCharging = shouldHideChargingForUploader(spaceOwner, cfg);
+    const effectiveCfg = buildEffectiveFilterConfig(cfg);
+    const hideCharging = shouldHideChargingForUploader(spaceOwner, effectiveCfg);
     const typeFilters = document.querySelectorAll(
         ".video-type-filter, .video-header__bottom .radio-filter:not(.video-order-filter), .space-upload .radio-filter:not(.video-order-filter)"
     );
@@ -2309,18 +2318,71 @@ function ensureRootObserver(): void {
     });
 }
 
+let nextPaidExpiryMs: number | null = null;
+let paidExpiryTimer: number | null = null;
+const MAX_PAID_EXPIRY_TIMER_MS = 60 * 60 * 1000;
+
+function clearPaidExpiryTimer(): void {
+    if (paidExpiryTimer !== null) {
+        window.clearTimeout(paidExpiryTimer);
+        paidExpiryTimer = null;
+    }
+}
+
+function triggerLazyPaidChargingSync(): void {
+    if (typeof window === "undefined" || window !== window.top) {
+        return;
+    }
+    if (Config.config?.cleanerHideChargingVideos === false || Config.config?.cleanerChargingPaidAutoAllow === false) {
+        return;
+    }
+    void requestPaidChargingSync(false).catch(() => undefined);
+}
+
+function refreshPaidExpirySchedule(): void {
+    clearPaidExpiryTimer();
+    const cfg = Config.config;
+    if (!cfg || cfg.cleanerHideChargingVideos === false || cfg.cleanerChargingPaidAutoAllow === false) {
+        nextPaidExpiryMs = null;
+        return;
+    }
+    const paidList = normalizePaidChargingUpList(Config.local?.cleanerChargingPaidUpList);
+    const nowMs = Date.now();
+    nextPaidExpiryMs = getNextPaidChargingExpiryMs(paidList, nowMs);
+    if (nextPaidExpiryMs !== null && typeof window !== "undefined") {
+        const delayMs = Math.min(Math.max(1000, nextPaidExpiryMs - nowMs + 250), MAX_PAID_EXPIRY_TIMER_MS);
+        paidExpiryTimer = window.setTimeout(() => {
+            paidExpiryTimer = null;
+            if (nextPaidExpiryMs !== null && Date.now() >= nextPaidExpiryMs) {
+                applyUiCleanerState();
+                triggerLazyPaidChargingSync();
+            } else {
+                refreshPaidExpirySchedule();
+            }
+        }, delayMs);
+    }
+}
+
 export function applyUiCleanerState(forceBadgeSync = false): void {
     syncCssAttributes();
     syncSearchUi(true);
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
     resetMemoizedNodes();
+    refreshPaidExpirySchedule();
 
     if (hasAnyDomFilterEnabled()) {
         ensureRootObserver();
         runCleanerPass(forceBadgeSync);
         if (fallbackInterval === null) {
             fallbackInterval = window.setInterval(() => {
-                if (document.visibilityState !== "visible") return;
+                if (document.visibilityState !== "visible") {
+                    return;
+                }
+                if (nextPaidExpiryMs !== null && Date.now() >= nextPaidExpiryMs) {
+                    applyUiCleanerState();
+                    triggerLazyPaidChargingSync();
+                    return;
+                }
                 ensureRootObserver();
                 syncCssAttributes();
                 syncSearchUi(true);
@@ -2332,6 +2394,8 @@ export function applyUiCleanerState(forceBadgeSync = false): void {
         }
     } else {
         clearAllFilteredElements();
+        clearPaidExpiryTimer();
+        nextPaidExpiryMs = null;
         if (rootObserver) {
             rootObserver.disconnect();
             rootObserver = null;
@@ -2368,13 +2432,19 @@ function clearSearchFollowUpTimers(): void {
 }
 
 function setupSearchUiListeners(): void {
-    if (searchUiListenersBound || typeof document === "undefined") return;
+    if (searchUiListenersBound || typeof document === "undefined") {
+        return;
+    }
     searchUiListenersBound = true;
 
     const handleSearchInteraction = (event: Event) => {
-        if (!Config.config || Config.config.enableUiCleaner === false) return;
+        if (!Config.config || Config.config.enableUiCleaner === false) {
+            return;
+        }
         const target = event.target instanceof Element ? event.target : null;
-        if (!target || isExcludedSpaceInnerSearch(target)) return;
+        if (!target || isExcludedSpaceInnerSearch(target)) {
+            return;
+        }
         if (!target.closest(SEARCH_MUTATION_CONTEXT_SELECTOR)) {
             return;
         }
@@ -2400,11 +2470,15 @@ function setupSearchUiListeners(): void {
 }
 
 function setupReadinessListeners(): void {
-    if (readinessListenersBound || typeof document === "undefined") return;
+    if (readinessListenersBound || typeof document === "undefined") {
+        return;
+    }
     readinessListenersBound = true;
 
     const onDocumentReady = () => {
-        if (!Config.config) return;
+        if (!Config.config) {
+            return;
+        }
         applyUiCleanerState(true);
     };
 
@@ -2422,7 +2496,9 @@ function setupReadinessListeners(): void {
 }
 
 function setupRouteListener(): void {
-    if (routeListenerBound || typeof window === "undefined") return;
+    if (routeListenerBound || typeof window === "undefined") {
+        return;
+    }
     routeListenerBound = true;
 
     const onRouteChange = () => {
@@ -2448,8 +2524,17 @@ export function setupUiCleaner(): void {
     setupReadinessListeners();
     void Config.ready.then(() => {
         applyUiCleanerState(true);
+        triggerLazyPaidChargingSync();
         Config.configSyncListeners.push((changes) => {
             if (Object.keys(changes).some((key) => CLEANER_CONFIG_KEYS.has(key))) {
+                applyUiCleanerState();
+                if ("cleanerChargingPaidAutoAllow" in changes && Config.config?.cleanerChargingPaidAutoAllow !== false) {
+                    triggerLazyPaidChargingSync();
+                }
+            }
+        });
+        Config.configLocalListeners.push((changes) => {
+            if ("cleanerChargingPaidUpList" in changes) {
                 applyUiCleanerState();
             }
         });

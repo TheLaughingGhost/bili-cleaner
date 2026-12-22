@@ -5,6 +5,15 @@ export interface ChargingUpEntry {
     name: string;
 }
 
+export interface PaidChargingUpEntry {
+    id: string;
+    name: string;
+    expiresAt: number;
+    tierName?: string;
+    autoRenew?: boolean;
+    detectedAt?: number;
+}
+
 export interface CleanerFilterConfig {
     enableUiCleaner: boolean;
     enableContentCleaner: boolean;
@@ -31,6 +40,8 @@ export interface CleanerFilterConfig {
     cleanerHideChargingVideos: boolean;
     cleanerChargingListMode: ChargingListMode;
     cleanerChargingUpList: ChargingUpEntry[];
+    cleanerChargingPaidAutoAllow: boolean;
+    cleanerChargingPaidUpList?: PaidChargingUpEntry[];
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -277,12 +288,124 @@ export function assertNever(value: never): never {
     throw new Error(`Unexpected value: ${String(value)}`);
 }
 
+const MAX_PAID_TIER_LENGTH = 60;
+const PAID_EPOCH_MS_THRESHOLD = 1_000_000_000_000;
+
+function normalizePaidEpochMs(raw: unknown): number | null {
+    if (typeof raw !== "number" || !Number.isFinite(raw) || raw <= 0) {
+        return null;
+    }
+    if (raw < PAID_EPOCH_MS_THRESHOLD) {
+        return Math.round(raw * 1000);
+    }
+    return Math.round(raw);
+}
+
+export function normalizePaidChargingUpList(raw: unknown): PaidChargingUpEntry[] {
+    if (!Array.isArray(raw)) {
+        return [];
+    }
+    const byKey = new Map<string, PaidChargingUpEntry>();
+    for (let i = 0; i < raw.length; i++) {
+        const item = raw[i];
+        if (!item || typeof item !== "object") {
+            continue;
+        }
+        const id =
+            "id" in item && typeof item.id === "string"
+                ? item.id.trim().slice(0, MAX_CHARGING_ID_LENGTH)
+                : "";
+        const name =
+            "name" in item && typeof item.name === "string"
+                ? item.name.trim().slice(0, MAX_CHARGING_NAME_LENGTH)
+                : "";
+        const expiresAt = "expiresAt" in item ? normalizePaidEpochMs(item.expiresAt) : null;
+        if ((!id && !name) || expiresAt === null) {
+            continue;
+        }
+        const entry: PaidChargingUpEntry = {
+            id,
+            name: name || `UID ${id}`,
+            expiresAt,
+        };
+        if ("tierName" in item && typeof item.tierName === "string" && item.tierName.trim()) {
+            entry.tierName = item.tierName.trim().slice(0, MAX_PAID_TIER_LENGTH);
+        }
+        if ("autoRenew" in item && item.autoRenew === true) {
+            entry.autoRenew = true;
+        }
+        const detectedAt = "detectedAt" in item ? normalizePaidEpochMs(item.detectedAt) : null;
+        if (detectedAt !== null) {
+            entry.detectedAt = detectedAt;
+        }
+        const key = id ? `id:${id}` : `name:${entry.name.toLowerCase()}`;
+        const existing = byKey.get(key);
+        if (!existing || entry.expiresAt > existing.expiresAt) {
+            byKey.set(key, entry);
+        }
+    }
+    return Array.from(byKey.values());
+}
+
+export function findActivePaidChargingEntry(
+    uploader: { id?: string | null; name?: string | null },
+    paidList: readonly PaidChargingUpEntry[],
+    nowMs = Date.now()
+): PaidChargingUpEntry | null {
+    const uid = uploader.id?.trim() || "";
+    const nameLower = uploader.name?.trim().toLowerCase() || "";
+    if (!uid && !nameLower) {
+        return null;
+    }
+
+    let bestMatch: PaidChargingUpEntry | null = null;
+    for (let i = 0; i < paidList.length; i++) {
+        const entry = paidList[i];
+        if (!entry || !Number.isFinite(entry.expiresAt) || entry.expiresAt <= nowMs) {
+            continue;
+        }
+        if (entriesMatchUploader(entry, uid, nameLower)) {
+            if (!bestMatch || entry.expiresAt > bestMatch.expiresAt) {
+                bestMatch = entry;
+            }
+        }
+    }
+    return bestMatch;
+}
+
+export function getNextPaidChargingExpiryMs(
+    paidList: readonly PaidChargingUpEntry[] | null | undefined,
+    nowMs = Date.now()
+): number | null {
+    if (!Array.isArray(paidList) || paidList.length === 0) {
+        return null;
+    }
+    let earliest: number | null = null;
+    for (let i = 0; i < paidList.length; i++) {
+        const entry = paidList[i];
+        if (!entry || !Number.isFinite(entry.expiresAt) || entry.expiresAt <= nowMs) {
+            continue;
+        }
+        if (earliest === null || entry.expiresAt < earliest) {
+            earliest = entry.expiresAt;
+        }
+    }
+    return earliest;
+}
+
 export function shouldHideChargingForUploader(
     uploader: { id?: string | null; name?: string | null },
-    cfg: Partial<CleanerFilterConfig>
+    cfg: Partial<CleanerFilterConfig>,
+    nowMs = Date.now()
 ): boolean {
     if (cfg.cleanerHideChargingVideos === false) {
         return false;
+    }
+    if (cfg.cleanerChargingPaidAutoAllow !== false) {
+        const paidList = normalizePaidChargingUpList(cfg.cleanerChargingPaidUpList);
+        if (findActivePaidChargingEntry(uploader, paidList, nowMs) !== null) {
+            return false;
+        }
     }
     const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);
     const list = normalizeChargingUpList(cfg.cleanerChargingUpList);
@@ -304,7 +427,9 @@ export function toggleUploaderInChargingList(
     const normalized = normalizeChargingUpList(current);
     const uid = (uploader.id?.trim() || "").slice(0, MAX_CHARGING_ID_LENGTH);
     const name = (uploader.name?.trim() || "").slice(0, MAX_CHARGING_NAME_LENGTH);
-    if (!uid && !name) return { list: normalized, added: false };
+    if (!uid && !name) {
+        return { list: normalized, added: false };
+    }
 
     const nameLower = name.toLowerCase();
     const exists = normalized.some((entry) => entriesMatchUploader(entry, uid, nameLower));
@@ -321,7 +446,9 @@ export function toggleUploaderInChargingList(
 
 export function parseManualChargingEntry(input: string): ChargingUpEntry | null {
     const trimmed = input.trim();
-    if (!trimmed) return null;
+    if (!trimmed) {
+        return null;
+    }
     const urlUid = extractSpaceUidFromUrl(trimmed);
     if (urlUid) {
         return { id: urlUid, name: `UID ${urlUid}` };
@@ -363,7 +490,9 @@ export function findMatchingPatternWithSource(
     groupPatterns: readonly RegExp[],
     commonPatterns?: readonly RegExp[]
 ): { pattern: RegExp; ruleSource: HiddenRuleSource } | null {
-    if (!text) return null;
+    if (!text) {
+        return null;
+    }
     if (commonPatterns && commonPatterns.length > 0) {
         const commonHit = findMatchingPattern(text, commonPatterns);
         if (commonHit) {
@@ -389,38 +518,46 @@ export interface FilterDecision {
 export function evaluateStatusCard(
     status: StatusCardSnapshot,
     compiled: CompiledCleanerPatterns,
-    cfg: Partial<CleanerFilterConfig>
+    cfg: Partial<CleanerFilterConfig>,
+    nowMs = Date.now()
 ): FilterDecision {
     if (status.isCharging && cfg.cleanerHideChargingVideos !== false) {
         const outerAuthor = { id: status.upId, name: status.upName };
         const hasOrigAuthor = Boolean(status.origUpId?.trim() || status.origUpName?.trim());
         const origAuthor = { id: status.origUpId, name: status.origUpName };
         const mode = normalizeChargingListMode(cfg.cleanerChargingListMode);
+        const paidList =
+            cfg.cleanerChargingPaidAutoAllow !== false
+                ? normalizePaidChargingUpList(cfg.cleanerChargingPaidUpList)
+                : [];
 
         if (status.isRepost && hasOrigAuthor) {
+            const origActivelyPaid = findActivePaidChargingEntry(origAuthor, paidList, nowMs) !== null;
             switch (mode) {
                 case "blocklist":
-                    if (shouldHideChargingForUploader(origAuthor, cfg)) {
-                        return {
-                            shouldRemove: true,
-                            reason: "charging",
-                            detail: status.origUpId || status.origUpName || "charging",
-                            chargingMode: mode,
-                            isRepostOrigin: true,
-                        };
-                    }
-                    if (shouldHideChargingForUploader(outerAuthor, cfg)) {
-                        return {
-                            shouldRemove: true,
-                            reason: "charging",
-                            detail: status.upId || status.upName || "charging",
-                            chargingMode: mode,
-                            isRepostOrigin: false,
-                        };
+                    if (!origActivelyPaid) {
+                        if (shouldHideChargingForUploader(origAuthor, cfg, nowMs)) {
+                            return {
+                                shouldRemove: true,
+                                reason: "charging",
+                                detail: status.origUpId || status.origUpName || "charging",
+                                chargingMode: mode,
+                                isRepostOrigin: true,
+                            };
+                        }
+                        if (shouldHideChargingForUploader(outerAuthor, cfg, nowMs)) {
+                            return {
+                                shouldRemove: true,
+                                reason: "charging",
+                                detail: status.upId || status.upName || "charging",
+                                chargingMode: mode,
+                                isRepostOrigin: false,
+                            };
+                        }
                     }
                     break;
                 case "allowlist":
-                    if (shouldHideChargingForUploader(origAuthor, cfg)) {
+                    if (shouldHideChargingForUploader(origAuthor, cfg, nowMs)) {
                         return {
                             shouldRemove: true,
                             reason: "charging",
@@ -433,7 +570,7 @@ export function evaluateStatusCard(
                 default:
                     assertNever(mode);
             }
-        } else if (shouldHideChargingForUploader(outerAuthor, cfg)) {
+        } else if (shouldHideChargingForUploader(outerAuthor, cfg, nowMs)) {
             return {
                 shouldRemove: true,
                 reason: "charging",
@@ -466,9 +603,10 @@ export function evaluateStatusCard(
 export function evaluateVideoCard(
     card: VideoCardSnapshot,
     compiled: CompiledCleanerPatterns,
-    cfg: Partial<CleanerFilterConfig>
+    cfg: Partial<CleanerFilterConfig>,
+    nowMs = Date.now()
 ): FilterDecision {
-    if (card.isCharging && shouldHideChargingForUploader({ id: card.upId, name: card.upName }, cfg)) {
+    if (card.isCharging && shouldHideChargingForUploader({ id: card.upId, name: card.upName }, cfg, nowMs)) {
         return {
             shouldRemove: true,
             reason: "charging",

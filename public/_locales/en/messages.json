@@ -3329,5 +3329,205 @@
     },
     "bcSyncSidebarOpenHint": {
         "message": "Open Cloud Sync & Merge"
+    },
+    "bcSyncSettingChargingPaidAutoAllow": {
+        "message": "Auto-Allow Paid Creators Until Expiry"
+    },
+    "bcChargingModeConfirmTitle": {
+        "message": "Switch Charge-Only Clean Mode?"
+    },
+    "bcChargingSwitchToAllowImpact": {
+        "message": "Charge-only videos, dynamic posts, and Space filters will be hidden for ALL creators across Bilibili unless they are in your Allowlist."
+    },
+    "bcChargingSwitchToAllowListWarn": {
+        "message": "Your current list has $COUNT$ creator(s). Switching will immediately treat those creators as ALLOWED instead of blocked.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingSwitchToBlockImpact": {
+        "message": "Global hiding will stop. Charge-only content will become visible across Bilibili except for creators explicitly listed in your Blocklist."
+    },
+    "bcChargingSwitchToBlockListWarn": {
+        "message": "Your current list has $COUNT$ creator(s). Switching will immediately treat those creators as BLOCKED instead of allowed.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingConfirmSwitchToAllow": {
+        "message": "Switch to Allowlist"
+    },
+    "bcChargingConfirmSwitchToBlock": {
+        "message": "Switch to Blocklist"
+    },
+    "bcChargingModeConfirmPaidNote": {
+        "message": "$COUNT$ active auto-detected paid creator(s) will still remain allowed until expiry.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingModeConfirmAck": {
+        "message": "I understand this immediately changes how charge-only content is hidden across Bilibili."
+    },
+    "bcPopupChargingConfirmAllowTitle": {
+        "message": "Switch to Allowlist mode?"
+    },
+    "bcPopupChargingConfirmAllowWithList": {
+        "message": "Hides charge-only content for ALL creators except your $COUNT$ listed creator(s) (currently treated as Blocklist).",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingConfirmAllowEmpty": {
+        "message": "Hides charge-only content for ALL creators across Bilibili unless added to your Allowlist."
+    },
+    "bcPopupChargingConfirmBlockTitle": {
+        "message": "Switch to Blocklist mode?"
+    },
+    "bcPopupChargingConfirmBlockWithList": {
+        "message": "Stops global hiding and treats your $COUNT$ listed creator(s) as BLOCKED instead of allowed.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingConfirmBlockEmpty": {
+        "message": "Stops global hiding. Charge-only content will only be hidden for creators explicitly added to your Blocklist."
+    },
+    "bcPopupChargingConfirmAck": {
+        "message": "I understand this changes filtering immediately"
+    },
+    "bcChargingPaidTitle": {
+        "message": "Auto-Detected Paid Creators"
+    },
+    "bcChargingPaidOverrideBadge": {
+        "message": "Overrides Allowlist & Blocklist"
+    },
+    "bcChargingPaidDesc": {
+        "message": "Automatically detects creators you pay for on Bilibili (monthly charge) and keeps their charge-only content allowed until each subscription expires. Active paid creators override both Allowlist and Blocklist."
+    },
+    "bcChargingPaidDisabledBanner": {
+        "message": "Paid creator auto-allow is disabled. Your Blocklist or Allowlist above applies strictly to all creators."
+    },
+    "bcChargingPaidStatusNever": {
+        "message": "Not synced yet"
+    },
+    "bcChargingPaidStatusSyncing": {
+        "message": "Checking Bilibili monthly charges..."
+    },
+    "bcChargingPaidStatusLoggedOut": {
+        "message": "Not signed in to Bilibili — sign in to auto-detect paid creators."
+    },
+    "bcChargingPaidStatusError": {
+        "message": "Sync failed — try again later."
+    },
+    "bcChargingPaidStatusErrorDetail": {
+        "message": "Sync failed: $ERROR$",
+        "placeholders": {
+            "error": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidStatusSynced": {
+        "message": "Synced $TIME$ · $COUNT$ active",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "count": { "content": "$2" }
+        }
+    },
+    "bcChargingPaidSyncNow": {
+        "message": "Sync Now"
+    },
+    "bcChargingPaidSyncingBtn": {
+        "message": "Syncing..."
+    },
+    "bcChargingPaidSyncShort": {
+        "message": "Sync"
+    },
+    "bcChargingPaidClearExpired": {
+        "message": "Clear Expired"
+    },
+    "bcChargingPaidEmpty": {
+        "message": "No active paid (monthly charge) creators detected yet. Click Sync Now to check your signed-in Bilibili account."
+    },
+    "bcChargingPaidEmptyLoggedOut": {
+        "message": "Sign in to Bilibili in this browser, then click Sync Now to detect active monthly-charge creators."
+    },
+    "bcChargingPaidAutoRenew": {
+        "message": "Auto-renew"
+    },
+    "bcChargingPaidExpired": {
+        "message": "Expired"
+    },
+    "bcChargingPaidExpiredOn": {
+        "message": "Expired $DATE$",
+        "placeholders": {
+            "date": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidDaysLeft": {
+        "message": "$DAYS$d left",
+        "placeholders": {
+            "days": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidHoursLeft": {
+        "message": "$HOURS$h left",
+        "placeholders": {
+            "hours": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidUnderHourLeft": {
+        "message": "< 1h left"
+    },
+    "bcChargingPaidUntilWithLeft": {
+        "message": "Until $DATE$ · $LEFT$",
+        "placeholders": {
+            "date": { "content": "$1" },
+            "left": { "content": "$2" }
+        }
+    },
+    "bcChargingPaidToastSynced": {
+        "message": "Detected $COUNT$ active paid creator(s)",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidToastLoggedOut": {
+        "message": "Sign in to Bilibili to detect paid creators"
+    },
+    "bcChargingPaidToastError": {
+        "message": "Failed to sync paid creators from Bilibili"
+    },
+    "bcChargingPaidToastClearedExpired": {
+        "message": "Cleared expired paid creators"
+    },
+    "bcChargingPaidToastClearedAll": {
+        "message": "Cleared detected paid creators list"
+    },
+    "bcToggleChargingPaid": {
+        "message": "Toggle Paid Creators Auto-Allow"
+    },
+    "bcPopupChargingPaidUntil": {
+        "message": "Paid · Allowed until $DATE$",
+        "placeholders": {
+            "date": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingPaidCount": {
+        "message": "Paid Creators ($COUNT$)",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingPaidDisabled": {
+        "message": "Override off — list rules apply strictly."
+    },
+    "bcPopupChargingPaidLoggedOut": {
+        "message": "Sign in to Bilibili to detect."
+    },
+    "bcPopupChargingPaidOverrideHint": {
+        "message": "Overrides Blocklist & Allowlist until expiry."
+    },
+    "bcPopupChargingPaidEmpty": {
+        "message": "No active paid creators detected."
     }
 }

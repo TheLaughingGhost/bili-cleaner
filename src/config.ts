@@ -30,6 +30,7 @@ import {
 } from "./utils/sponsorRegex";
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
 import type { LanguagePreference } from "./utils/i18n";
+import type { PaidChargingSyncState, PaidChargingUpEntry } from "./utils/paidChargingCore";
 import shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
 export interface Permission {
@@ -78,6 +79,7 @@ interface SBConfig {
     cleanerHideChargingVideos: boolean;
     cleanerChargingListMode: "blocklist" | "allowlist";
     cleanerChargingUpList: Array<{ id: string; name: string }>;
+    cleanerChargingPaidAutoAllow: boolean;
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -277,6 +279,12 @@ interface SBStorage {
 
     // Highest version whose What's New notice was acknowledged or viewed.
     lastSeenWhatsNewVersion: string | null;
+
+    // Auto-detected Bilibili monthly-charge (Upower) creators and expiry metadata.
+    cleanerChargingPaidUpList: PaidChargingUpEntry[];
+
+    // Last sync state for Bilibili monthly-charge auto-detection.
+    cleanerChargingPaidSyncState: PaidChargingSyncState;
 }
 
 class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
@@ -514,6 +522,7 @@ const syncDefaults: SBConfig = {
     cleanerHideChargingVideos: true,
     cleanerChargingListMode: "blocklist",
     cleanerChargingUpList: [],
+    cleanerChargingPaidAutoAllow: true,
     cleanerFilterComments: true,
     cleanerFilterStatuses: true,
     cleanerFilterShortVideos: true,
@@ -814,7 +823,7 @@ const syncDefaults: SBConfig = {
     }
 };
 
-const localDefaults = {
+const localDefaults: SBStorage = {
     contributionCalendarNewDismissed: false,
     officialServers: null,
     downvotedSegments: {},
@@ -828,6 +837,13 @@ const localDefaults = {
     lastSponsorRegexConfigCheckFailed: false,
     pendingWhatsNewVersion: null,
     lastSeenWhatsNewVersion: null,
+    cleanerChargingPaidUpList: [],
+    cleanerChargingPaidSyncState: {
+        status: "idle",
+        lastSyncedAt: null,
+        error: null,
+        totalCount: 0,
+    },
 };
 
 const Config = new ConfigClass(syncDefaults, localDefaults, migrateOldSyncFormats);
