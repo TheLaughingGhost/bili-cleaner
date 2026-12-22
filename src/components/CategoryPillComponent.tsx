@@ -25,7 +25,6 @@ export interface CategoryPillState {
 
 class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryPillState> {
     tooltip?: PersistedTooltip;
-    private tooltipWaitTimer?: ReturnType<typeof setTimeout>;
 
     constructor(props: CategoryPillProps) {
         super(props);
@@ -37,70 +36,65 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
         };
     }
 
-    componentDidMount(): void {
-        const deadline = Date.now() + 10000;
-        const initializeTooltip = () => {
-            this.tooltipWaitTimer = undefined;
-            const tooltipMount = document.querySelector<HTMLElement>("#viewbox_report");
-            const prependElement = tooltipMount?.childNodes[1] as HTMLElement | undefined;
-            if (!tooltipMount || !prependElement) {
-                if (Date.now() < deadline) {
-                    this.tooltipWaitTimer = setTimeout(initializeTooltip, 100);
-                } else {
-                    console.warn("Timed out waiting for category tooltip mount point");
-                }
-                return;
+    private ensureTooltip(): PersistedTooltip | null {
+        if (this.tooltip) {
+            if (this.tooltip.tooltip.container.isConnected) {
+                return this.tooltip;
             }
+            this.tooltip.destroy();
+            this.tooltip = undefined;
+        }
+        const tooltipMount = document.querySelector<HTMLElement>("#viewbox_report");
+        if (!tooltipMount) return null;
 
-            try {
-                this.tooltip = new PersistedTooltip({
-                    text: this.getTitleText(),
-                    referenceNode: tooltipMount,
-                    bottomOffset: "unset",
-                    topOffset: "4px",
-                    opacity: 0.95,
-                    displayTriangle: false,
-                    showLogo: false,
-                    showGotIt: false,
-                    prependElement,
-                    elements: [
-                        <>
-                            <div className="voteRequestContainer sponsorSkipObject">
-                                <span>{chrome.i18n.getMessage("requestVote")}</span>
-                                <div
-                                    className="voteButton"
-                                    title={chrome.i18n.getMessage("upvote")}
-                                    onClick={(e) => this.vote(e, 1)}
-                                >
-                                    <ThumbsUpSvg fill={Config.config.colorPalette.white} width="16" height="16" />
-                                    <span>{chrome.i18n.getMessage("upvote")}</span>
-                                </div>
-                                <div
-                                    className="voteButton"
-                                    title={chrome.i18n.getMessage("reportButtonInfo")}
-                                    onClick={(e) => this.vote(e, 0)}
-                                >
-                                    <ThumbsDownSvg
-                                        fill={downvoteButtonColor(null, null, SkipNoticeAction.Downvote)}
-                                        width="16"
-                                        height="16"
-                                    />
-                                    <span>{chrome.i18n.getMessage("downvote")}</span>
-                                </div>
+        try {
+            // Append at the end of #viewbox_report instead of inserting at childNodes[1]
+            // so Vue-owned sibling indices inside .video-info-container are never shifted.
+            this.tooltip = new PersistedTooltip({
+                text: this.getTitleText(),
+                referenceNode: tooltipMount,
+                bottomOffset: "unset",
+                topOffset: "4px",
+                opacity: 0.95,
+                displayTriangle: false,
+                showLogo: false,
+                showGotIt: false,
+                elements: [
+                    <>
+                        <div className="voteRequestContainer sponsorSkipObject">
+                            <span>{chrome.i18n.getMessage("requestVote")}</span>
+                            <div
+                                className="voteButton"
+                                title={chrome.i18n.getMessage("upvote")}
+                                onClick={(e) => this.vote(e, 1)}
+                            >
+                                <ThumbsUpSvg fill={Config.config.colorPalette.white} width="16" height="16" />
+                                <span>{chrome.i18n.getMessage("upvote")}</span>
                             </div>
-                        </>,
-                    ],
-                });
-            } catch (error) {
-                console.warn("Failed to initialize category tooltip", error);
-            }
-        };
-        initializeTooltip();
+                            <div
+                                className="voteButton"
+                                title={chrome.i18n.getMessage("reportButtonInfo")}
+                                onClick={(e) => this.vote(e, 0)}
+                            >
+                                <ThumbsDownSvg
+                                    fill={downvoteButtonColor(null, null, SkipNoticeAction.Downvote)}
+                                    width="16"
+                                    height="16"
+                                />
+                                <span>{chrome.i18n.getMessage("downvote")}</span>
+                            </div>
+                        </div>
+                    </>,
+                ],
+            });
+            return this.tooltip;
+        } catch (error) {
+            console.warn("Failed to initialize category tooltip", error);
+            return null;
+        }
     }
 
     componentWillUnmount(): void {
-        clearTimeout(this.tooltipWaitTimer);
-        this.tooltipWaitTimer = undefined;
         this.tooltip?.destroy();
         this.tooltip = undefined;
     }
@@ -225,7 +219,8 @@ class CategoryPillComponent extends React.Component<CategoryPillProps, CategoryP
     }
 
     private openTooltip(): void {
-        this.tooltip?.open();
+        if (!this.state.show) return;
+        this.ensureTooltip()?.open();
     }
 
     private closeTooltip(): void {

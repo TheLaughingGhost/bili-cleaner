@@ -63,10 +63,15 @@ async function getPlayerManifest(timeout = 2500): Promise<PlayerManifest | null>
 }
 
 let pageReadyDetails: Record<string, unknown> | null = null;
+let checkPageMountNow: (() => boolean) | null = null;
 
 async function windowMessageListener(message: MessageEvent) {
     if (message.source === window && message.data?.source === sourceId && message.data?.type === "requestPageReady") {
-        if (pageReadyDetails) window.postMessage({ source: sourceId, type: "pageReady", details: pageReadyDetails }, "/");
+        if (pageReadyDetails) {
+            window.postMessage({ source: sourceId, type: "pageReady", details: pageReadyDetails }, "/");
+        } else if (!checkPageMountNow?.()) {
+            window.postMessage({ source: sourceId, type: "pageReadyPending" }, "/");
+        }
         return;
     }
     const data: InjectedScriptMessageSend = message.data;
@@ -124,10 +129,10 @@ function detectPageMountAndNotify(): void {
         );
     };
 
-    const check = () => {
+    const tryDetectNow = (): boolean => {
+        if (pageReadyDetails) return true;
         checkCount++;
         const state = readPageMountState();
-
         const elapsed = Math.round(performance.now() - t0);
         if (isPageMountReady(state)) {
             notifyPageReady({
@@ -138,9 +143,17 @@ function detectPageMountAndNotify(): void {
                 checkCount,
                 readyState: document.readyState,
             });
-            return;
+            return true;
         }
+        return false;
+    };
 
+    checkPageMountNow = tryDetectNow;
+
+    const check = () => {
+        if (tryDetectNow()) return;
+
+        const elapsed = Math.round(performance.now() - t0);
         if (elapsed >= 30000 && !document.querySelector("#app, #__next, #__NEXT_DATA__")) return;
 
         // Keep waiting on known framework roots: elapsed time cannot prove hydration.
@@ -158,6 +171,7 @@ function init(): void {
     }
     Reflect.set(window, DOCUMENT_INIT_KEY, true);
     window.addEventListener("message", windowMessageListener);
+    window.postMessage({ source: sourceId, type: "pageReadyPending" }, "/");
     detectPageMountAndNotify();
 }
 

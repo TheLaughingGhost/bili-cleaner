@@ -269,7 +269,28 @@ test("readPageMountState and isPageMountReady guard unhydrated #app against #bil
         assert.equal(stateUnhydratedApp.playerMounted, true);
         assert.equal(isPageMountReady(stateUnhydratedApp), false);
 
-        // Case 2: Once #mirror-vdcon (main watch-page subtree inside #app) hydrates with Vue 3/2, ready becomes true
+        // Case 1b: #app with data-server-rendered="true" MUST stay unready even if a subtree has Vue props
+        const ssrApp = new FakeElement("div", {
+            id: "app",
+            classes: ["app-v1"],
+            attrs: { "data-server-rendered": "true" },
+        });
+        const earlySubtree = ssrApp.append(new FakeElement("div", { id: "mirror-vdcon" }));
+        earlySubtree.__vue__ = { _isVue: true };
+        globalThis.document = {
+            querySelector: (sel) => {
+                if (sel === "#app") return ssrApp;
+                if (sel === "#mirror-vdcon") return earlySubtree;
+                if (sel === ".bpx-player-container") return playerNode;
+                return null;
+            },
+            querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3] : []),
+        };
+        const stateSsrUnhydrated = readPageMountState();
+        assert.equal(stateSsrUnhydrated.hasServerRenderedApp, true);
+        assert.equal(isPageMountReady(stateSsrUnhydrated), false);
+
+        // Case 2: Once data-server-rendered is removed and #mirror-vdcon (or #app) has Vue 2/3, ready becomes true
         const mirrorVdcon = appNoVue.append(new FakeElement("div", { id: "mirror-vdcon" }));
         mirrorVdcon.__vueParentComponent = { uid: 1 };
         globalThis.document = {
@@ -282,6 +303,7 @@ test("readPageMountState and isPageMountReady guard unhydrated #app against #bil
             querySelectorAll: (sel) => (sel === "[data-v-app]" ? [headerVue3] : []),
         };
         const stateHydratedSubtree = readPageMountState();
+        assert.equal(stateHydratedSubtree.hasServerRenderedApp, false);
         assert.equal(stateHydratedSubtree.vue3, true);
         assert.equal(isPageMountReady(stateHydratedSubtree), true);
 
@@ -326,7 +348,7 @@ test("readPageMountState and isPageMountReady guard unhydrated #app against #bil
     }
 });
 
-test("resolveSettledPageReadyReason avoids interactive unlock on framework roots and resolves safely after document complete", () => {
+test("resolveSettledPageReadyReason never bypasses data-server-rendered roots or active MAIN-world framework observers", () => {
     assert.equal(
         resolveSettledPageReadyReason({
             elapsedMs: 400,
@@ -334,9 +356,67 @@ test("resolveSettledPageReadyReason avoids interactive unlock on framework roots
             readyState: "complete",
             hasFrameworkRoot: true,
             hasRenderedAppSurface: true,
+            hasServerRenderedRoot: false,
+            mainWorldAlive: false,
         }),
         null
     );
+    // Unhydrated Vue 2 SSR root (#app[data-server-rendered="true"]) MUST stay blocked even long after window.load
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 12000,
+            completeElapsedMs: 10000,
+            readyState: "complete",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+            hasServerRenderedRoot: true,
+            hasNextRoot: false,
+            mainWorldAlive: false,
+        }),
+        null
+    );
+    // Next.js SSR root while MAIN-world observer is alive MUST stay blocked until React hydration completes
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 8000,
+            completeElapsedMs: 5000,
+            readyState: "complete",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+            hasServerRenderedRoot: false,
+            hasNextRoot: true,
+            mainWorldAlive: true,
+        }),
+        null
+    );
+    // Non-SSR #app without Vue markers waits for the extended MAIN-world settle window, then falls back cleanly
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 2000,
+            completeElapsedMs: 1500,
+            readyState: "complete",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+            hasServerRenderedRoot: false,
+            hasNextRoot: false,
+            mainWorldAlive: true,
+        }),
+        null
+    );
+    assert.equal(
+        resolveSettledPageReadyReason({
+            elapsedMs: 3200,
+            completeElapsedMs: 2600,
+            readyState: "complete",
+            hasFrameworkRoot: true,
+            hasRenderedAppSurface: true,
+            hasServerRenderedRoot: false,
+            hasNextRoot: false,
+            mainWorldAlive: true,
+        }),
+        "settled-dom fallback: document complete"
+    );
+    // Reloaded already-hydrated tab (no data-server-rendered and MAIN-world script absent) unlocks after settle delay
     assert.equal(
         resolveSettledPageReadyReason({
             elapsedMs: 2000,
@@ -344,6 +424,9 @@ test("resolveSettledPageReadyReason avoids interactive unlock on framework roots
             readyState: "complete",
             hasFrameworkRoot: true,
             hasRenderedAppSurface: true,
+            hasServerRenderedRoot: false,
+            hasNextRoot: false,
+            mainWorldAlive: false,
         }),
         "settled-dom fallback: document complete"
     );

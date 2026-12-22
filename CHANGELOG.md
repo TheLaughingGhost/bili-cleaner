@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - **In-Extension Updates Tips ("What's New") Page & Upgrade Notice (Active from v1.3.0+)**: Added a dedicated Architectural Studio **Updates Tips** page (`whats-new/index.html`) with Light/Dark/Auto zero-flash theme sync, full English & Traditional Chinese (`zh-TW`) localization, categorized release highlight cards with direct Options quick-jump links, graceful fallback summaries for upcoming releases, and a collapsible previous-releases timeline. Upgraded `chrome.runtime.onInstalled` to detect major/minor version advances starting from `v1.3.0` (staying quiet on fresh installs and patch updates) and surface non-intrusive unread indicators in **Options** (dismissible top banner + clickable sidebar version pill) and the **Popup** header (sparkle button with subtle cyan dot), automatically synced and cleared on view or dismiss, alongside `scripts/bump-version.mjs` release-note checklist integration.
 
+### Fixed
+- **Prevent Delayed Watch-Page Vue 2 SSR Hydration `HierarchyRequestError` (`appendChild` on `#text`)**: Blocked `resolveSettledPageReadyReason` and `isPageMountReady` from firing prematurely while `#app` still carries Vue 2's `data-server-rendered` attribute or while MAIN-world `document.js` (`pageReadyPending`) is actively waiting for slow `video.*.js` hydration after `window.load`; deferred `CategoryPill` DOM attachment until a full-video segment is actually shown; and switched `CategoryPillComponent`'s `PersistedTooltip` to lazy creation appended at the end of `#viewbox_report` instead of shifting `childNodes[1]` inside `.video-info-container`.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

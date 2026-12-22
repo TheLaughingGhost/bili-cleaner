@@ -6,6 +6,7 @@ import { CONTENT_EVENTS } from "./app/events";
 import {
     COMPLETE_SETTLE_DELAY_MS,
     INTERACTIVE_SURFACE_DELAY_MS,
+    MAIN_WORLD_SETTLE_FALLBACK_MS,
     RENDERED_APP_SURFACE_SELECTOR,
     resolveSettledPageReadyReason,
 } from "./pageReadinessCore";
@@ -40,9 +41,14 @@ export function setupPageLoadingListener(): void {
     const started = performance.now();
     let completedAt: number | null = document.readyState === "complete" ? started : null;
     let completeTimer: ReturnType<typeof setTimeout> | undefined;
+    let mainWorldCompleteTimer: ReturnType<typeof setTimeout> | undefined;
+    let mainWorldAlive = false;
+    let ssrRootObserver: MutationObserver | null = null;
 
     const markReady = (reason: string) => {
         if (getPageLoaded()) return;
+        ssrRootObserver?.disconnect();
+        ssrRootObserver = null;
         contentState.pageLoaded = true;
         logUiLifecycle("pageReady", "ready", {
             action: "resolved",
@@ -57,18 +63,54 @@ export function setupPageLoadingListener(): void {
         window.postMessage({ source: sourceId, type: "requestPageReady" }, "/");
     };
 
+    const scheduleCompleteFallbackTimers = () => {
+        clearTimeout(completeTimer);
+        clearTimeout(mainWorldCompleteTimer);
+        completeTimer = setTimeout(checkSettledFallback, COMPLETE_SETTLE_DELAY_MS + 50);
+        mainWorldCompleteTimer = setTimeout(checkSettledFallback, MAIN_WORLD_SETTLE_FALLBACK_MS + 50);
+    };
+
+    const observeServerRenderedRoot = () => {
+        if (getPageLoaded() || ssrRootObserver) return;
+        const ssrRoot = document.querySelector('#app[data-server-rendered], [data-server-rendered="true"]');
+        if (!ssrRoot) return;
+        ssrRootObserver = new MutationObserver(() => {
+            if (!ssrRoot.hasAttribute("data-server-rendered")) {
+                ssrRootObserver?.disconnect();
+                ssrRootObserver = null;
+                requestMainWorldReady();
+                clearTimeout(completeTimer);
+                completeTimer = setTimeout(checkSettledFallback, 150);
+            }
+        });
+        ssrRootObserver.observe(ssrRoot, {
+            attributes: true,
+            attributeFilter: ["data-server-rendered"],
+        });
+    };
+
     const checkSettledFallback = () => {
         if (getPageLoaded()) return;
         const now = performance.now();
         if (document.readyState === "complete" && completedAt === null) {
             completedAt = now;
         }
+        const hasServerRenderedRoot = Boolean(
+            document.querySelector('#app[data-server-rendered], [data-server-rendered="true"]')
+        );
+        if (hasServerRenderedRoot) {
+            observeServerRenderedRoot();
+        }
+        const hasNextRoot = Boolean(document.querySelector("#__next, #__NEXT_DATA__"));
         const reason = resolveSettledPageReadyReason({
             elapsedMs: now - started,
             completeElapsedMs: completedAt === null ? null : now - completedAt,
             readyState: document.readyState,
-            hasFrameworkRoot: Boolean(document.querySelector("#app, #__next, #__NEXT_DATA__")),
+            hasFrameworkRoot: hasNextRoot || Boolean(document.querySelector("#app")),
             hasRenderedAppSurface: Boolean(document.querySelector(RENDERED_APP_SURFACE_SELECTOR)),
+            hasServerRenderedRoot,
+            hasNextRoot,
+            mainWorldAlive,
         });
         if (reason) {
             markReady(reason);
@@ -76,13 +118,20 @@ export function setupPageLoadingListener(): void {
     };
 
     const onMessage = (event: MessageEvent) => {
-        if (event.source !== window || event.data?.source !== sourceId || event.data?.type !== "pageReady") return;
+        if (event.source !== window || event.data?.source !== sourceId) return;
+        if (event.data?.type === "pageReadyPending") {
+            mainWorldAlive = true;
+            return;
+        }
+        if (event.data?.type !== "pageReady") return;
+        mainWorldAlive = true;
         const details = event.data.details ?? {};
         logUiLifecycle("pageReady", "state", { action: "mainWorldSignal", ...details });
         markReady(details.framework === "next" ? "Next.js hydration signal from MAIN world" : "vue-mount signal from MAIN world");
     };
 
     const onDomContentLoaded = () => {
+        observeServerRenderedRoot();
         requestMainWorldReady();
         checkSettledFallback();
     };
@@ -91,9 +140,9 @@ export function setupPageLoadingListener(): void {
         if (completedAt === null) {
             completedAt = performance.now();
         }
+        observeServerRenderedRoot();
         requestMainWorldReady();
-        clearTimeout(completeTimer);
-        completeTimer = setTimeout(checkSettledFallback, COMPLETE_SETTLE_DELAY_MS + 50);
+        scheduleCompleteFallbackTimers();
     };
 
     window.addEventListener("message", onMessage);
@@ -101,18 +150,22 @@ export function setupPageLoadingListener(): void {
     window.addEventListener("load", onLoad);
 
     // MAIN may have mounted before this content script was injected/reloaded.
+    observeServerRenderedRoot();
     requestMainWorldReady();
 
     if (completedAt !== null) {
-        completeTimer = setTimeout(checkSettledFallback, COMPLETE_SETTLE_DELAY_MS + 50);
+        scheduleCompleteFallbackTimers();
     }
     const interactiveTimer = setTimeout(checkSettledFallback, INTERACTIVE_SURFACE_DELAY_MS + 50);
     const fallbackTimer = setTimeout(checkSettledFallback, 30000);
 
     addCleanupListener(() => {
         clearTimeout(completeTimer);
+        clearTimeout(mainWorldCompleteTimer);
         clearTimeout(interactiveTimer);
         clearTimeout(fallbackTimer);
+        ssrRootObserver?.disconnect();
+        ssrRootObserver = null;
         window.removeEventListener("message", onMessage);
         document.removeEventListener("DOMContentLoaded", onDomContentLoaded);
         window.removeEventListener("load", onLoad);
