@@ -2835,5 +2835,357 @@
     },
     "whatsNewV100LocaleThemeDesc": {
         "message": "Zero-flash Light, Dark, and System Auto appearance with live English and Traditional Chinese language switching."
+    },
+    "bcSyncSectionTitle": {
+        "message": "Settings Backup & Chrome Cloud Sync"
+    },
+    "bcSyncSectionDesc": {
+        "message": "Live settings stay synced via Chrome Sync automatically. Export/import JSON files across browsers or Prod/Dev builds, or manage an explicit Chrome Cloud snapshot with 3-way merge."
+    },
+    "bcSyncJsonTitle": {
+        "message": "JSON Export & Import"
+    },
+    "bcSyncJsonBadge": {
+        "message": "Portable"
+    },
+    "bcSyncJsonDesc": {
+        "message": "Move rules, filters, and keybinds between browsers or Prod and Dev installs. Importing opens the 3-way merge review."
+    },
+    "bcSyncExportJson": {
+        "message": "Export JSON"
+    },
+    "bcSyncCopyJson": {
+        "message": "Copy JSON"
+    },
+    "bcSyncImportFile": {
+        "message": "Import File"
+    },
+    "bcSyncPasteJson": {
+        "message": "Paste JSON"
+    },
+    "bcSyncPastePlaceholder": {
+        "message": "Paste exported Bili-Cleaner JSON or chrome.storage.sync JSON here..."
+    },
+    "bcSyncReviewMerge": {
+        "message": "Review & Merge"
+    },
+    "bcSyncCloudTitle": {
+        "message": "Chrome Cloud Snapshot"
+    },
+    "bcSyncCloudDesc": {
+        "message": "Upload a versioned snapshot to Chrome Cloud or download and 3-way merge it with your current settings."
+    },
+    "bcSyncChecking": {
+        "message": "Checking..."
+    },
+    "bcSyncCloudMetaSaved": {
+        "message": "Saved $TIME$ · $COUNT$ settings ($SIZE$)",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "count": { "content": "$2" },
+            "size": { "content": "$3" }
+        }
+    },
+    "bcSyncCloudMetaEmpty": {
+        "message": "No Chrome Cloud snapshot saved yet."
+    },
+    "bcSyncQuotaUsage": {
+        "message": "Chrome Sync quota: $USED$ / $TOTAL$",
+        "placeholders": {
+            "used": { "content": "$1" },
+            "total": { "content": "$2" }
+        }
+    },
+    "bcSyncUploadCloud": {
+        "message": "Upload to Cloud"
+    },
+    "bcSyncUploading": {
+        "message": "Uploading..."
+    },
+    "bcSyncDownloadCloud": {
+        "message": "Download & Merge"
+    },
+    "bcSyncDownloading": {
+        "message": "Downloading..."
+    },
+    "bcSyncClearCloud": {
+        "message": "Clear Snapshot"
+    },
+    "bcSyncIncludeUserId": {
+        "message": "Include anonymous User ID when exporting or uploading (keep unchecked when sharing)"
+    },
+    "bcSyncBaseIndicator": {
+        "message": "3-way base: $TIME$",
+        "placeholders": {
+            "time": { "content": "$1" }
+        }
+    },
+    "bcSyncBaseIndicatorDefault": {
+        "message": "3-way base: Extension defaults"
+    },
+    "bcSyncBaseLastSynced": {
+        "message": "Last Sync ($TIME$)",
+        "placeholders": {
+            "time": { "content": "$1" }
+        }
+    },
+    "bcSyncBaseDefaults": {
+        "message": "Extension Defaults"
+    },
+    "bcSyncRelNone": {
+        "message": "No Snapshot"
+    },
+    "bcSyncRelSynced": {
+        "message": "Up to Date"
+    },
+    "bcSyncRelLocalAhead": {
+        "message": "Local Changes"
+    },
+    "bcSyncRelCloudAhead": {
+        "message": "Cloud Update"
+    },
+    "bcSyncRelDiverged": {
+        "message": "Diverged"
+    },
+    "bcSyncRelCorrupted": {
+        "message": "Damaged"
+    },
+    "bcSyncAlreadyIdentical": {
+        "message": "Settings are already identical — nothing to merge."
+    },
+    "bcSyncToastExported": {
+        "message": "Exported $COUNT$ settings to JSON file.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncToastCopied": {
+        "message": "Copied settings JSON to clipboard."
+    },
+    "bcSyncToastUploaded": {
+        "message": "Uploaded settings snapshot to Chrome Cloud ($SIZE$).",
+        "placeholders": {
+            "size": { "content": "$1" }
+        }
+    },
+    "bcSyncToastClearedCloud": {
+        "message": "Cleared Chrome Cloud snapshot."
+    },
+    "bcSyncToastMerged": {
+        "message": "Applied $COUNT$ merged setting change(s).",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncToastMergedAndUploaded": {
+        "message": "Applied $COUNT$ change(s) and updated Chrome Cloud.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncErrReadCloud": {
+        "message": "Could not read Chrome Cloud storage."
+    },
+    "bcSyncErrNoCloud": {
+        "message": "No settings snapshot found in Chrome Cloud yet."
+    },
+    "bcSyncErrClipboard": {
+        "message": "Could not access clipboard. Use Export JSON instead."
+    },
+    "bcSyncErrReadFile": {
+        "message": "Failed to read the selected JSON file."
+    },
+    "bcSyncErrApply": {
+        "message": "Failed to apply merged settings."
+    },
+    "bcSyncWorking": {
+        "message": "Applying..."
+    },
+    "bcSyncSectionAttributeCharging": {
+        "message": "Attribute & Charge-Only Rules"
+    },
+    "bcSyncSectionAppearanceServer": {
+        "message": "Appearance, Server & Data"
+    },
+    "bcSyncSectionAccount": {
+        "message": "Account Identity"
+    },
+    "bcSyncSourceCloud": {
+        "message": "Chrome Cloud"
+    },
+    "bcSyncSourceCloudUpload": {
+        "message": "Merge Before Upload"
+    },
+    "bcSyncSourceJsonFile": {
+        "message": "JSON File"
+    },
+    "bcSyncSourceJsonPaste": {
+        "message": "Pasted JSON"
+    },
+    "bcSyncStatusConflict": {
+        "message": "Conflict"
+    },
+    "bcSyncStatusAutoMerged": {
+        "message": "Auto-Merged"
+    },
+    "bcSyncStatusIncoming": {
+        "message": "Incoming"
+    },
+    "bcSyncStatusLocalOnly": {
+        "message": "Local Only"
+    },
+    "bcSyncValueUnbound": {
+        "message": "Unbound"
+    },
+    "bcSyncValueUnset": {
+        "message": "Default"
+    },
+    "bcSyncValueEmpty": {
+        "message": "Empty"
+    },
+    "bcSyncObjectPropsCount": {
+        "message": "$COUNT$ fields",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncListCount": {
+        "message": "$COUNT$ items",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncSettingChargingMode": {
+        "message": "Charge-Only List Mode"
+    },
+    "bcSyncSettingChargingList": {
+        "message": "Charge-Only Creator List"
+    },
+    "bcSyncSettingDisableSkipping": {
+        "message": "Pause Video Skipping"
+    },
+    "bcSyncSettingDefaultCategory": {
+        "message": "Default Submission Category"
+    },
+    "bcSyncSettingRenderChapters": {
+        "message": "Render Segments as Chapters"
+    },
+    "bcSyncSettingShowSegmentChapterName": {
+        "message": "Show Segment Name in Chapter Bar"
+    },
+    "bcSyncSettingFetchWarning": {
+        "message": "Show Segment Fetch Warning"
+    },
+    "bcSyncSettingCategorySelections": {
+        "message": "Segment Category Actions"
+    },
+    "bcSyncSettingBarColors": {
+        "message": "Progress Bar Colors"
+    },
+    "bcSyncSettingSponsorRegexRules": {
+        "message": "Custom Sponsor Regex Rules"
+    },
+    "bcSyncSettingDynamicSponsorSelections": {
+        "message": "Dynamic Sponsor Actions"
+    },
+    "bcSyncSettingDynamicSponsorColors": {
+        "message": "Dynamic Sponsor Badge Colors"
+    },
+    "bcSyncSettingDarkMode": {
+        "message": "Dark Mode"
+    },
+    "bcSyncSettingServerPrefs": {
+        "message": "Server Node Preferences"
+    },
+    "bcSyncSettingCheckUnlisted": {
+        "message": "Check Unlisted Videos"
+    },
+    "bcSyncSettingShortcutPopover": {
+        "message": "Show Shortcut Popover"
+    },
+    "bcSyncSettingUserId": {
+        "message": "Anonymous User ID"
+    },
+    "bcMergeTitle": {
+        "message": "3-Way Settings Merge"
+    },
+    "bcMergeBaseMeta": {
+        "message": "Base: $BASE$",
+        "placeholders": {
+            "base": { "content": "$1" }
+        }
+    },
+    "bcMergeIncomingMeta": {
+        "message": "Incoming: $INCOMING$",
+        "placeholders": {
+            "incoming": { "content": "$1" }
+        }
+    },
+    "bcMergeFilterAria": {
+        "message": "Filter setting changes"
+    },
+    "bcMergeFilterAll": {
+        "message": "All Changes"
+    },
+    "bcMergeFilterConflicts": {
+        "message": "Conflicts"
+    },
+    "bcMergeFilterAuto": {
+        "message": "Auto-Resolved"
+    },
+    "bcMergeFilterEmpty": {
+        "message": "No differences in this filter category."
+    },
+    "bcMergePresetSmart": {
+        "message": "Smart 3-Way"
+    },
+    "bcMergePresetLocal": {
+        "message": "All Local"
+    },
+    "bcMergePresetIncoming": {
+        "message": "All Incoming"
+    },
+    "bcMergeChoiceLocal": {
+        "message": "Local"
+    },
+    "bcMergeChoiceMerge": {
+        "message": "Merge"
+    },
+    "bcMergeChoiceIncoming": {
+        "message": "Incoming"
+    },
+    "bcMergeColBase": {
+        "message": "Base"
+    },
+    "bcMergeColLocal": {
+        "message": "Local (Current)"
+    },
+    "bcMergeColIncoming": {
+        "message": "Incoming"
+    },
+    "bcMergeCombinedPreview": {
+        "message": "Merged result ($COUNT$ items):",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcMergeUnresolvedHint": {
+        "message": "$COUNT$ conflict(s) remaining — choose Local or Incoming to continue.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcMergeReadySummary": {
+        "message": "Ready to apply $CHANGED$ change(s) ($UNCHANGED$ unchanged).",
+        "placeholders": {
+            "changed": { "content": "$1" },
+            "unchanged": { "content": "$2" }
+        }
+    },
+    "bcMergeApply": {
+        "message": "Apply Merged Settings"
+    },
+    "bcMergeApplyAndUpload": {
+        "message": "Apply & Upload to Cloud"
     }
 }

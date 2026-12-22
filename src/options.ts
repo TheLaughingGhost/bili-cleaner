@@ -39,6 +39,7 @@ import {
     CleanerTabId,
     mountCleanerPreferences,
 } from "./options/cleaner/CleanerPreferences";
+import { mountSettingsSyncSection } from "./options/cleaner/SettingsSyncSection";
 import { mountGhostBackdrop } from "./utils/ghostBackdrop";
 import {
     applyThemeToDocument,
@@ -395,6 +396,7 @@ async function init() {
         document.getElementById("bili-cleaner-root"),
         initialCleanerTab
     );
+    mountSettingsSyncSection(document.getElementById("bc-settings-sync-root"));
     const initialPanelId = initialMenuItem?.getAttribute("data-for") || "cleaner";
     document.getElementById(initialPanelId)?.classList.remove("hidden");
 

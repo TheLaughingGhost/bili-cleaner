@@ -2835,5 +2835,357 @@
     },
     "whatsNewV100LocaleThemeDesc": {
         "message": "支援淺色、深色與跟隨系統自動外觀切換，並提供英文與繁體中文即時語系切換。"
+    },
+    "bcSyncSectionTitle": {
+        "message": "設定備份與 Chrome 雲端同步"
+    },
+    "bcSyncSectionDesc": {
+        "message": "日常設定會自動透過 Chrome 同步；您也可匯出／匯入 JSON 檔案於不同瀏覽器或正式／開發版之間遷移，或手動管理 Chrome 雲端快照並進行三方合併。"
+    },
+    "bcSyncJsonTitle": {
+        "message": "JSON 匯出與匯入"
+    },
+    "bcSyncJsonBadge": {
+        "message": "可攜式"
+    },
+    "bcSyncJsonDesc": {
+        "message": "於不同瀏覽器或正式版與開發版之間轉移規則、開關與快捷鍵。匯入時將開啟三方合併檢視。"
+    },
+    "bcSyncExportJson": {
+        "message": "匯出 JSON"
+    },
+    "bcSyncCopyJson": {
+        "message": "複製 JSON"
+    },
+    "bcSyncImportFile": {
+        "message": "匯入檔案"
+    },
+    "bcSyncPasteJson": {
+        "message": "貼上 JSON"
+    },
+    "bcSyncPastePlaceholder": {
+        "message": "在此貼上匯出的 Bili-Cleaner JSON 或 chrome.storage.sync JSON..."
+    },
+    "bcSyncReviewMerge": {
+        "message": "檢視並合併"
+    },
+    "bcSyncCloudTitle": {
+        "message": "Chrome 雲端快照"
+    },
+    "bcSyncCloudDesc": {
+        "message": "將目前設定上傳為版本化雲端快照，或自 Chrome 雲端下載並與本機設定進行三方合併。"
+    },
+    "bcSyncChecking": {
+        "message": "檢查中..."
+    },
+    "bcSyncCloudMetaSaved": {
+        "message": "已儲存於 $TIME$ · $COUNT$ 項設定（$SIZE$）",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "count": { "content": "$2" },
+            "size": { "content": "$3" }
+        }
+    },
+    "bcSyncCloudMetaEmpty": {
+        "message": "尚未儲存任何 Chrome 雲端快照。"
+    },
+    "bcSyncQuotaUsage": {
+        "message": "Chrome 同步配額：$USED$ / $TOTAL$",
+        "placeholders": {
+            "used": { "content": "$1" },
+            "total": { "content": "$2" }
+        }
+    },
+    "bcSyncUploadCloud": {
+        "message": "上傳至雲端"
+    },
+    "bcSyncUploading": {
+        "message": "上傳中..."
+    },
+    "bcSyncDownloadCloud": {
+        "message": "下載並合併"
+    },
+    "bcSyncDownloading": {
+        "message": "下載中..."
+    },
+    "bcSyncClearCloud": {
+        "message": "清除快照"
+    },
+    "bcSyncIncludeUserId": {
+        "message": "匯出或上傳時包含匿名使用者 ID（分享設定檔時建議保持未勾選）"
+    },
+    "bcSyncBaseIndicator": {
+        "message": "三方基準：$TIME$",
+        "placeholders": {
+            "time": { "content": "$1" }
+        }
+    },
+    "bcSyncBaseIndicatorDefault": {
+        "message": "三方基準：擴充功能預設值"
+    },
+    "bcSyncBaseLastSynced": {
+        "message": "上次同步（$TIME$）",
+        "placeholders": {
+            "time": { "content": "$1" }
+        }
+    },
+    "bcSyncBaseDefaults": {
+        "message": "擴充功能預設值"
+    },
+    "bcSyncRelNone": {
+        "message": "尚無快照"
+    },
+    "bcSyncRelSynced": {
+        "message": "已同步"
+    },
+    "bcSyncRelLocalAhead": {
+        "message": "本機有新變更"
+    },
+    "bcSyncRelCloudAhead": {
+        "message": "雲端有新版本"
+    },
+    "bcSyncRelDiverged": {
+        "message": "兩端已分歧"
+    },
+    "bcSyncRelCorrupted": {
+        "message": "快照損毀"
+    },
+    "bcSyncAlreadyIdentical": {
+        "message": "兩邊設定完全一致，無需合併。"
+    },
+    "bcSyncToastExported": {
+        "message": "已匯出 $COUNT$ 項設定至 JSON 檔案。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncToastCopied": {
+        "message": "已複製設定 JSON 至剪貼簿。"
+    },
+    "bcSyncToastUploaded": {
+        "message": "已將設定快照上傳至 Chrome 雲端（$SIZE$）。",
+        "placeholders": {
+            "size": { "content": "$1" }
+        }
+    },
+    "bcSyncToastClearedCloud": {
+        "message": "已清除 Chrome 雲端快照。"
+    },
+    "bcSyncToastMerged": {
+        "message": "已套用 $COUNT$ 項合併後的設定變更。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncToastMergedAndUploaded": {
+        "message": "已套用 $COUNT$ 項變更並更新 Chrome 雲端快照。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncErrReadCloud": {
+        "message": "無法讀取 Chrome 雲端儲存空間。"
+    },
+    "bcSyncErrNoCloud": {
+        "message": "Chrome 雲端中尚無設定快照。"
+    },
+    "bcSyncErrClipboard": {
+        "message": "無法存取剪貼簿，請改用「匯出 JSON」。"
+    },
+    "bcSyncErrReadFile": {
+        "message": "讀取所選 JSON 檔案失敗。"
+    },
+    "bcSyncErrApply": {
+        "message": "套用合併設定失敗。"
+    },
+    "bcSyncWorking": {
+        "message": "套用中..."
+    },
+    "bcSyncSectionAttributeCharging": {
+        "message": "屬性與充電專屬規則"
+    },
+    "bcSyncSectionAppearanceServer": {
+        "message": "外觀、伺服器與資料"
+    },
+    "bcSyncSectionAccount": {
+        "message": "帳號識別"
+    },
+    "bcSyncSourceCloud": {
+        "message": "Chrome 雲端"
+    },
+    "bcSyncSourceCloudUpload": {
+        "message": "上傳前合併"
+    },
+    "bcSyncSourceJsonFile": {
+        "message": "JSON 檔案"
+    },
+    "bcSyncSourceJsonPaste": {
+        "message": "貼上的 JSON"
+    },
+    "bcSyncStatusConflict": {
+        "message": "衝突"
+    },
+    "bcSyncStatusAutoMerged": {
+        "message": "自動合併"
+    },
+    "bcSyncStatusIncoming": {
+        "message": "遠端變更"
+    },
+    "bcSyncStatusLocalOnly": {
+        "message": "僅本機變更"
+    },
+    "bcSyncValueUnbound": {
+        "message": "未設定"
+    },
+    "bcSyncValueUnset": {
+        "message": "預設值"
+    },
+    "bcSyncValueEmpty": {
+        "message": "空白"
+    },
+    "bcSyncObjectPropsCount": {
+        "message": "$COUNT$ 個欄位",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncListCount": {
+        "message": "$COUNT$ 筆項目",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncSettingChargingMode": {
+        "message": "充電專屬名單模式"
+    },
+    "bcSyncSettingChargingList": {
+        "message": "充電專屬創作者名單"
+    },
+    "bcSyncSettingDisableSkipping": {
+        "message": "暫停影片片段跳過"
+    },
+    "bcSyncSettingDefaultCategory": {
+        "message": "預設提交分類"
+    },
+    "bcSyncSettingRenderChapters": {
+        "message": "將片段顯示為章節"
+    },
+    "bcSyncSettingShowSegmentChapterName": {
+        "message": "於章節列顯示片段名稱"
+    },
+    "bcSyncSettingFetchWarning": {
+        "message": "顯示片段載入失敗提示"
+    },
+    "bcSyncSettingCategorySelections": {
+        "message": "片段分類處理方式"
+    },
+    "bcSyncSettingBarColors": {
+        "message": "進度條標記顏色"
+    },
+    "bcSyncSettingSponsorRegexRules": {
+        "message": "自訂業配正規規則"
+    },
+    "bcSyncSettingDynamicSponsorSelections": {
+        "message": "動態業配處理方式"
+    },
+    "bcSyncSettingDynamicSponsorColors": {
+        "message": "動態業配標記顏色"
+    },
+    "bcSyncSettingDarkMode": {
+        "message": "深色模式"
+    },
+    "bcSyncSettingServerPrefs": {
+        "message": "伺服器節點偏好"
+    },
+    "bcSyncSettingCheckUnlisted": {
+        "message": "檢查未公開影片"
+    },
+    "bcSyncSettingShortcutPopover": {
+        "message": "顯示快捷鍵提示"
+    },
+    "bcSyncSettingUserId": {
+        "message": "匿名使用者 ID"
+    },
+    "bcMergeTitle": {
+        "message": "三方設定合併"
+    },
+    "bcMergeBaseMeta": {
+        "message": "基準：$BASE$",
+        "placeholders": {
+            "base": { "content": "$1" }
+        }
+    },
+    "bcMergeIncomingMeta": {
+        "message": "匯入來源：$INCOMING$",
+        "placeholders": {
+            "incoming": { "content": "$1" }
+        }
+    },
+    "bcMergeFilterAria": {
+        "message": "篩選設定變更"
+    },
+    "bcMergeFilterAll": {
+        "message": "全部變更"
+    },
+    "bcMergeFilterConflicts": {
+        "message": "衝突"
+    },
+    "bcMergeFilterAuto": {
+        "message": "已自動處理"
+    },
+    "bcMergeFilterEmpty": {
+        "message": "此篩選類別中沒有差異項目。"
+    },
+    "bcMergePresetSmart": {
+        "message": "智慧三方"
+    },
+    "bcMergePresetLocal": {
+        "message": "全部保留本機"
+    },
+    "bcMergePresetIncoming": {
+        "message": "全部採用匯入"
+    },
+    "bcMergeChoiceLocal": {
+        "message": "本機"
+    },
+    "bcMergeChoiceMerge": {
+        "message": "合併"
+    },
+    "bcMergeChoiceIncoming": {
+        "message": "匯入"
+    },
+    "bcMergeColBase": {
+        "message": "基準"
+    },
+    "bcMergeColLocal": {
+        "message": "本機（目前）"
+    },
+    "bcMergeColIncoming": {
+        "message": "匯入內容"
+    },
+    "bcMergeCombinedPreview": {
+        "message": "合併結果（$COUNT$ 筆）：",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcMergeUnresolvedHint": {
+        "message": "尚有 $COUNT$ 項衝突未解決 — 請選擇「本機」或「匯入」以繼續。",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcMergeReadySummary": {
+        "message": "準備套用 $CHANGED$ 項變更（$UNCHANGED$ 項相同）。",
+        "placeholders": {
+            "changed": { "content": "$1" },
+            "unchanged": { "content": "$2" }
+        }
+    },
+    "bcMergeApply": {
+        "message": "套用合併設定"
+    },
+    "bcMergeApplyAndUpload": {
+        "message": "套用並上傳至雲端"
     }
 }
