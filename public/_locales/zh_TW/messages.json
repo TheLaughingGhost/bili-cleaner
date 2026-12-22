@@ -3187,5 +3187,117 @@
     },
     "bcMergeApplyAndUpload": {
         "message": "套用並上傳至雲端"
+    },
+    "bcSyncStatusSrcLocal": {
+        "message": "本機變更"
+    },
+    "bcSyncStatusSrcRemote": {
+        "message": "來自其他裝置的同步"
+    },
+    "bcSyncStatusSrcBatch": {
+        "message": "已合併設定"
+    },
+    "bcSyncStatusSrcCloudUpload": {
+        "message": "Chrome 雲端快照"
+    },
+    "bcSyncStatusSrcCloudClear": {
+        "message": "已清除雲端快照"
+    },
+    "bcSyncStatusSrcAuto": {
+        "message": "自動同步運作中"
+    },
+    "bcSyncLiveSyncingShort": {
+        "message": "同步中..."
+    },
+    "bcSyncLiveSyncedShort": {
+        "message": "已同步"
+    },
+    "bcSyncLiveRemoteShort": {
+        "message": "已自雲端更新"
+    },
+    "bcSyncLiveIdleShort": {
+        "message": "Chrome 同步"
+    },
+    "bcSyncLiveOfflineShort": {
+        "message": "離線 · 暫存本機"
+    },
+    "bcSyncLiveCloudUpdateShort": {
+        "message": "雲端有更新"
+    },
+    "bcSyncLiveDivergedShort": {
+        "message": "雲端已分歧"
+    },
+    "bcSyncLiveErrorShort": {
+        "message": "同步錯誤"
+    },
+    "bcSyncLiveSyncingTitle": {
+        "message": "正在同步設定至 Chrome..."
+    },
+    "bcSyncLiveSyncingPending": {
+        "message": "有 $COUNT$ 項同步作業進行中",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncLiveSyncingOne": {
+        "message": "正在將變更寫入 Chrome 同步儲存空間"
+    },
+    "bcSyncLivePillSyncing": {
+        "message": "同步中"
+    },
+    "bcSyncLiveErrorTitle": {
+        "message": "Chrome 同步需要留意"
+    },
+    "bcSyncLiveErrorDetail": {
+        "message": "上次寫入 Chrome 同步儲存空間失敗。"
+    },
+    "bcSyncLivePillError": {
+        "message": "錯誤"
+    },
+    "bcSyncLiveOfflineTitle": {
+        "message": "離線狀態 — 變更已儲存於本機"
+    },
+    "bcSyncLiveOfflineDetail": {
+        "message": "恢復網路連線後，Chrome 將自動同步您的設定。"
+    },
+    "bcSyncLivePillOffline": {
+        "message": "離線"
+    },
+    "bcSyncLiveDivergedTitle": {
+        "message": "即時同步運作中 · 雲端快照已分歧"
+    },
+    "bcSyncLiveDivergedDetail": {
+        "message": "本機設定與 Chrome 雲端快照皆有變更 — 點擊「下載並合併」進行檢視。"
+    },
+    "bcSyncLiveCloudUpdateTitle": {
+        "message": "即時同步運作中 · 雲端快照有新版本"
+    },
+    "bcSyncLiveCloudUpdateDetail": {
+        "message": "Chrome 雲端已有較新快照 — 點擊「下載並合併」檢視差異。"
+    },
+    "bcSyncLiveRemoteTitle": {
+        "message": "已自 Chrome 同步更新"
+    },
+    "bcSyncLiveSyncedTitle": {
+        "message": "所有設定皆已同步"
+    },
+    "bcSyncLiveLastSyncedMeta": {
+        "message": "上次同步 $TIME$ · $SOURCE$",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "source": { "content": "$2" }
+        }
+    },
+    "bcSyncLiveIdleTitle": {
+        "message": "Chrome 即時同步運作中"
+    },
+    "bcSyncLiveIdleDetail": {
+        "message": "設定變更會自動同步至您登入的 Chrome 瀏覽器。"
+    },
+    "bcSyncLivePillActive": {
+        "message": "即時同步"
+    },
+    "bcSyncSidebarOpenHint": {
+        "message": "開啟設定備份與 Chrome 雲端同步"
     }
 }

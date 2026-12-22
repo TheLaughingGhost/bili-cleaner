@@ -19,6 +19,12 @@ import {
     reassembleCloudBackup,
     utf8ByteLength,
 } from "../src/utils/settingsBackupCore.ts";
+import {
+    createInitialLiveSyncStatus,
+    formatSyncClock,
+    resolveDisplaySyncStatus,
+    transitionLiveSyncStatus,
+} from "../src/utils/syncStatusCore.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -298,13 +304,14 @@ test("computeThreeWayMerge resolves incoming-only, local-only, scalar conflicts,
     assert.equal(resolved.resultingSettings.userID, "local-secret-uid");
 });
 
-test("all i18n keys referenced by settings sync & 3-way merge exist in both en and zh_TW catalogs", () => {
+test("all i18n keys referenced by settings sync, live status & 3-way merge exist in both en and zh_TW catalogs", () => {
     const en = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
     const zhTw = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8"));
     const files = [
         "src/utils/settingsBackupCore.ts",
         "src/options/cleaner/SettingsMergeModal.tsx",
         "src/options/cleaner/SettingsSyncSection.tsx",
+        "src/options/cleaner/SyncStatusIndicator.tsx",
     ];
     const referenced = new Set();
     for (let i = 0; i < files.length; i++) {
@@ -321,4 +328,72 @@ test("all i18n keys referenced by settings sync & 3-way merge exist in both en a
     const missingZh = [...referenced].filter((key) => !(key in zhTw));
     assert.deepEqual(missingEn, [], `Missing en locale keys: ${missingEn.join(", ")}`);
     assert.deepEqual(missingZh, [], `Missing zh_TW locale keys: ${missingZh.join(", ")}`);
+});
+
+test("syncStatusCore transitions pending writes, remote updates, offline state, errors, and display priorities accurately", () => {
+    let state = createInitialLiveSyncStatus(true);
+    assert.equal(state.phase, "idle");
+    assert.equal(resolveDisplaySyncStatus(state, "none", null).state, "idle");
+
+    // Overlapping local + cloud writes stay syncing until both complete
+    state = transitionLiveSyncStatus(state, { type: "write-start", count: 1 });
+    state = transitionLiveSyncStatus(state, { type: "write-start", count: 1 });
+    assert.equal(state.phase, "syncing");
+    assert.equal(state.pendingWrites, 2);
+    assert.equal(resolveDisplaySyncStatus(state, "diverged", null).state, "syncing");
+
+    state = transitionLiveSyncStatus(state, {
+        type: "write-success",
+        count: 1,
+        timestamp: "2026-12-22T06:10:00.000Z",
+        source: "local",
+    });
+    assert.equal(state.phase, "syncing");
+    assert.equal(state.pendingWrites, 1);
+
+    state = transitionLiveSyncStatus(state, {
+        type: "write-success",
+        count: 1,
+        timestamp: "2026-12-22T06:10:05.000Z",
+        source: "cloud-upload",
+    });
+    assert.equal(state.phase, "synced");
+    assert.equal(state.pendingWrites, 0);
+    assert.equal(state.lastSource, "cloud-upload");
+    assert.equal(resolveDisplaySyncStatus(state, "synced", null).state, "synced");
+
+    // Diverged / cloud-ahead snapshot surfaces attention states when idle/synced
+    const divergedSummary = resolveDisplaySyncStatus(state, "diverged", null);
+    assert.equal(divergedSummary.state, "diverged");
+    assert.equal(divergedSummary.needsAttention, true);
+    assert.equal(resolveDisplaySyncStatus(state, "cloud-ahead", null).state, "cloud-update");
+
+    // Remote change highlights remote-synced when cloud is not diverged
+    state = transitionLiveSyncStatus(state, {
+        type: "remote-change",
+        timestamp: "2026-12-22T06:11:00.000Z",
+    });
+    assert.equal(resolveDisplaySyncStatus(state, "synced", null).state, "remote-synced");
+
+    // Offline and reconnect transitions
+    state = transitionLiveSyncStatus(state, { type: "connectivity", online: false });
+    assert.equal(resolveDisplaySyncStatus(state, "diverged", null).state, "offline");
+    state = transitionLiveSyncStatus(state, { type: "connectivity", online: true });
+    assert.equal(state.phase, "synced");
+
+    // Write errors surface error tone and message
+    state = transitionLiveSyncStatus(state, { type: "write-start", count: 1 });
+    state = transitionLiveSyncStatus(state, {
+        type: "write-error",
+        count: 1,
+        error: "QUOTA_BYTES quota exceeded",
+    });
+    const errSummary = resolveDisplaySyncStatus(state, "synced", null);
+    assert.equal(errSummary.state, "error");
+    assert.equal(errSummary.tone, "err");
+    assert.equal(errSummary.errorMessage, "QUOTA_BYTES quota exceeded");
+
+    assert.equal(formatSyncClock(null), "");
+    assert.equal(formatSyncClock("not-a-date"), "");
+    assert.match(formatSyncClock("2026-12-22T06:11:09.000Z", true), /^\d{2}:\d{2}:\d{2}$/);
 });
