@@ -1,4 +1,5 @@
 import * as React from "react";
+import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
 import Config from "../../config";
 import {
@@ -6,6 +7,7 @@ import {
     ChargingListMode,
     ChargingUpEntry,
     formatDurationLabel,
+    movePatternBetweenGroups,
     normalizeChargingListMode,
     normalizeChargingUpList,
     PatternGroupKey,
@@ -109,6 +111,16 @@ const GROUP_TO_TEXT_FILTER_KEY: Partial<Record<PatternGroupKey, BooleanCleanerKe
 interface PatternGroupMeta {
     title: string;
     hint: string;
+}
+
+interface MoveMenuState {
+    sourceGroup: PatternGroupKey;
+    pattern: string;
+    top?: number;
+    bottom?: number;
+    right: number;
+    openUpward: boolean;
+    focusFirstItem: boolean;
 }
 
 function getPatternGroupMeta(): Record<PatternGroupKey, PatternGroupMeta> {
@@ -602,7 +614,9 @@ const FEATURE_COUNT_KEYS: readonly BooleanCleanerKey[] = [
 
 function readRawConfigBool(key: BooleanCleanerKey): boolean {
     const raw = Config.config[key];
-    if (typeof raw === "boolean") return raw;
+    if (typeof raw === "boolean") {
+        return raw;
+    }
     return Boolean(Config.syncDefaults[key]);
 }
 
@@ -667,15 +681,84 @@ export function CleanerPreferences({
     const [confirmReset, setConfirmReset] = React.useState(false);
     const [confirmClearGroup, setConfirmClearGroup] = React.useState<PatternGroupKey | null>(null);
     const [copiedPatternKey, setCopiedPatternKey] = React.useState<string | null>(null);
+    const [openMoveMenu, setOpenMoveMenu] = React.useState<MoveMenuState | null>(null);
     const [toastText, setToastText] = React.useState<string | null>(null);
 
     const toastTimerRef = React.useRef<number | null>(null);
     const resetTimerRef = React.useRef<number | null>(null);
+    const moveMenuRef = React.useRef<HTMLDivElement | null>(null);
+    const moveTriggerRef = React.useRef<HTMLButtonElement | null>(null);
+
+    const closeMoveMenu = React.useCallback((restoreFocus = false) => {
+        setOpenMoveMenu(null);
+        if (restoreFocus && moveTriggerRef.current && moveTriggerRef.current.isConnected) {
+            moveTriggerRef.current.focus();
+        }
+    }, []);
 
     React.useEffect(() => {
         setConfirmReset(false);
         setConfirmClearGroup(null);
-    }, [activeTab]);
+        setOpenMoveMenu(null);
+    }, [activeTab, activeRuleGroup]);
+
+    React.useLayoutEffect(() => {
+        if (!openMoveMenu) {
+            return;
+        }
+        const menuEl = moveMenuRef.current;
+        if (!menuEl) {
+            return;
+        }
+        if (openMoveMenu.focusFirstItem) {
+            const firstItem = menuEl.querySelector<HTMLButtonElement>('[role="menuitem"]:not(:disabled)');
+            if (firstItem) {
+                firstItem.focus({ preventScroll: true });
+                return;
+            }
+        }
+        menuEl.focus({ preventScroll: true });
+    }, [openMoveMenu]);
+
+    React.useEffect(() => {
+        if (!openMoveMenu) {
+            return undefined;
+        }
+
+        const onPointerDown = (event: PointerEvent) => {
+            const target = event.target;
+            if (
+                target instanceof Node &&
+                (moveMenuRef.current?.contains(target) || moveTriggerRef.current?.contains(target))
+            ) {
+                return;
+            }
+            closeMoveMenu(false);
+        };
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                closeMoveMenu(true);
+            }
+        };
+
+        const onViewportChange = () => {
+            closeMoveMenu(false);
+        };
+
+        document.addEventListener("pointerdown", onPointerDown);
+        window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("resize", onViewportChange);
+        window.addEventListener("scroll", onViewportChange, true);
+
+        return () => {
+            document.removeEventListener("pointerdown", onPointerDown);
+            window.removeEventListener("keydown", onKeyDown);
+            window.removeEventListener("resize", onViewportChange);
+            window.removeEventListener("scroll", onViewportChange, true);
+        };
+    }, [openMoveMenu, closeMoveMenu]);
 
     const patternGroupMeta = React.useMemo(() => getPatternGroupMeta(), []);
     const uiGroups = React.useMemo(() => getUiCleanerGroups(), []);
@@ -698,7 +781,9 @@ export function CleanerPreferences({
 
     const showToast = React.useCallback((message: string) => {
         setToastText(message);
-        if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+        if (toastTimerRef.current !== null) {
+            window.clearTimeout(toastTimerRef.current);
+        }
         toastTimerRef.current = window.setTimeout(() => {
             setToastText(null);
             toastTimerRef.current = null;
@@ -710,9 +795,15 @@ export function CleanerPreferences({
         Config.configSyncListeners.push(listener);
         return () => {
             const idx = Config.configSyncListeners.indexOf(listener);
-            if (idx >= 0) Config.configSyncListeners.splice(idx, 1);
-            if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-            if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+            if (idx >= 0) {
+                Config.configSyncListeners.splice(idx, 1);
+            }
+            if (toastTimerRef.current !== null) {
+                window.clearTimeout(toastTimerRef.current);
+            }
+            if (resetTimerRef.current !== null) {
+                window.clearTimeout(resetTimerRef.current);
+            }
         };
     }, []);
 
@@ -760,7 +851,9 @@ export function CleanerPreferences({
 
     const armResetConfirm = () => {
         setConfirmReset(true);
-        if (resetTimerRef.current !== null) window.clearTimeout(resetTimerRef.current);
+        if (resetTimerRef.current !== null) {
+            window.clearTimeout(resetTimerRef.current);
+        }
         resetTimerRef.current = window.setTimeout(() => {
             setConfirmReset(false);
             resetTimerRef.current = null;
@@ -774,6 +867,7 @@ export function CleanerPreferences({
         setPatternErrors({});
         setConfirmReset(false);
         setConfirmClearGroup(null);
+        setOpenMoveMenu(null);
         forceRender();
         showToast(t("bcToastReset", "Cleaner preferences restored to defaults"));
     };
@@ -828,7 +922,9 @@ export function CleanerPreferences({
         getBool("cleanerFilterComments") || getBool("cleanerFilterStatuses") || getBool("cleanerFilterVideoTitles");
 
     const isRuleGroupActive = (group: PatternGroupKey): boolean => {
-        if (group === "common") return commonRulesActive;
+        if (group === "common") {
+            return commonRulesActive;
+        }
         const filterKey = GROUP_TO_TEXT_FILTER_KEY[group];
         return filterKey ? getBool(filterKey) : false;
     };
@@ -894,14 +990,128 @@ export function CleanerPreferences({
 
     const handleRemovePattern = (group: PatternGroupKey, pattern: string) => {
         const existing = getGroupRules(group);
-        Config.config[PATTERN_KEY_MAP[group]] = existing.filter((item) => item !== pattern);
+        const nextList = existing.filter((item) => item !== pattern);
+        Config.config[PATTERN_KEY_MAP[group]] = nextList;
+        if (openMoveMenu && openMoveMenu.sourceGroup === group && openMoveMenu.pattern === pattern) {
+            setOpenMoveMenu(null);
+        }
+        if (nextList.length === 0 && confirmClearGroup === group) {
+            setConfirmClearGroup(null);
+        }
         forceRender();
         showToast(t("bcToastRemovedPattern", "Removed blocking rule"));
+    };
+
+    const handleMovePattern = (
+        fromGroup: PatternGroupKey,
+        toGroup: PatternGroupKey,
+        pattern: string
+    ) => {
+        const result = movePatternBetweenGroups(
+            fromGroup,
+            toGroup,
+            getGroupRules(fromGroup),
+            getGroupRules(toGroup),
+            pattern
+        );
+        setOpenMoveMenu(null);
+        if (!result.moved) {
+            return;
+        }
+
+        // Write destination before removing from source so a rule cannot be lost if sync is interrupted.
+        Config.config[PATTERN_KEY_MAP[toGroup]] = result.targetList;
+        Config.config[PATTERN_KEY_MAP[fromGroup]] = result.sourceList;
+        if (result.sourceList.length === 0 && confirmClearGroup === fromGroup) {
+            setConfirmClearGroup(null);
+        }
+        forceRender();
+
+        const sourceTitle = patternGroupMeta[fromGroup].title;
+        const targetTitle = patternGroupMeta[toGroup].title;
+        if (result.alreadyInTarget) {
+            showToast(
+                t(
+                    "bcToastMovedPatternDuplicate",
+                    `Already in ${targetTitle} — removed from ${sourceTitle}`,
+                    [targetTitle, sourceTitle]
+                )
+            );
+        } else {
+            showToast(t("bcToastMovedPattern", `Moved rule to ${targetTitle}`, [targetTitle]));
+        }
+    };
+
+    const toggleMoveMenu = (
+        sourceGroup: PatternGroupKey,
+        pattern: string,
+        triggerEl: HTMLButtonElement,
+        openedByKeyboard: boolean
+    ) => {
+        if (
+            openMoveMenu &&
+            openMoveMenu.sourceGroup === sourceGroup &&
+            openMoveMenu.pattern === pattern
+        ) {
+            moveTriggerRef.current = triggerEl;
+            closeMoveMenu(false);
+            return;
+        }
+
+        const rect = triggerEl.getBoundingClientRect();
+        const estimatedMenuHeight = 204;
+        const spaceBelow = window.innerHeight - rect.bottom;
+        const openUpward = spaceBelow < estimatedMenuHeight && rect.top > spaceBelow;
+        const maxRight = Math.max(12, window.innerWidth - 220);
+        const right = Math.min(maxRight, Math.max(12, Math.round(window.innerWidth - rect.right)));
+
+        moveTriggerRef.current = triggerEl;
+        setOpenMoveMenu({
+            sourceGroup,
+            pattern,
+            top: openUpward ? undefined : Math.max(12, Math.round(rect.bottom + 6)),
+            bottom: openUpward ? Math.max(12, Math.round(window.innerHeight - rect.top + 6)) : undefined,
+            right,
+            openUpward,
+            focusFirstItem: openedByKeyboard,
+        });
+    };
+
+    const handleMoveMenuKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+        const menuEl = moveMenuRef.current;
+        if (!menuEl) {
+            return;
+        }
+        const items = Array.from(menuEl.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+        if (items.length === 0) {
+            return;
+        }
+        const currentIndex = items.findIndex((item) => item === document.activeElement);
+        if (event.key === "ArrowDown") {
+            event.preventDefault();
+            const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % items.length;
+            items[nextIndex].focus();
+        } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            const prevIndex = currentIndex <= 0 ? items.length - 1 : currentIndex - 1;
+            items[prevIndex].focus();
+        } else if (event.key === "Home") {
+            event.preventDefault();
+            items[0].focus();
+        } else if (event.key === "End") {
+            event.preventDefault();
+            items[items.length - 1].focus();
+        } else if (event.key === "Tab") {
+            closeMoveMenu(false);
+        }
     };
 
     const handleClearGroup = (group: PatternGroupKey) => {
         Config.config[PATTERN_KEY_MAP[group]] = [];
         setConfirmClearGroup(null);
+        if (openMoveMenu?.sourceGroup === group) {
+            setOpenMoveMenu(null);
+        }
         forceRender();
         showToast(
             t(
@@ -929,6 +1139,15 @@ export function CleanerPreferences({
     const currentFps = Number(Config.config.cleanerFrameStepFps) || 60;
     const msPerFrame = (1000 / currentFps).toFixed(1);
     const currentDurationLabel = currentDuration === 0 ? t("bcDurationOff", "Off") : formatDurationLabel(currentDuration);
+
+    const activeMoveMenu =
+        openMoveMenu &&
+        activeTab === "text-rules" &&
+        openMoveMenu.sourceGroup === activeRuleGroup &&
+        isRuleGroupActive(openMoveMenu.sourceGroup) &&
+        getGroupRules(openMoveMenu.sourceGroup).includes(openMoveMenu.pattern)
+            ? openMoveMenu
+            : null;
 
     const renderInlineRuleEditor = (group: PatternGroupKey, disabled = false) => {
         const list = getGroupRules(group);
@@ -1014,10 +1233,44 @@ export function CleanerPreferences({
                     <div className="bc-pattern-list">
                         {list.map((pat) => {
                             const copyToken = `${group}:${pat}`;
+                            const isMoveMenuOpen =
+                                Boolean(activeMoveMenu) &&
+                                activeMoveMenu.sourceGroup === group &&
+                                activeMoveMenu.pattern === pat;
                             return (
                                 <div key={pat} className="bc-pattern-item">
                                     <code>{pat}</code>
                                     <div className="bc-pattern-actions">
+                                        <button
+                                            type="button"
+                                            className={`bc-mini-btn bc-move-btn ${isMoveMenuOpen ? "bc-move-btn-open" : ""}`}
+                                            disabled={disabled}
+                                            aria-haspopup="menu"
+                                            aria-expanded={isMoveMenuOpen}
+                                            aria-label={t(
+                                                "bcMovePatternAria",
+                                                `Move rule "${pat}" to another group`,
+                                                [pat]
+                                            )}
+                                            data-move-pattern={pat}
+                                            onClick={(e) => toggleMoveMenu(group, pat, e.currentTarget, e.detail === 0)}
+                                        >
+                                            <span>{t("bcMoveRule", "Move")}</span>
+                                            <svg
+                                                className="bc-move-chevron"
+                                                viewBox="0 0 12 12"
+                                                fill="none"
+                                                aria-hidden="true"
+                                            >
+                                                <path
+                                                    d="M3 4.5L6 7.5L9 4.5"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.5"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                />
+                                            </svg>
+                                        </button>
                                         <button
                                             type="button"
                                             className="bc-mini-btn"
@@ -1048,7 +1301,9 @@ export function CleanerPreferences({
 
     const renderPlayerToolbarIconsSubgrid = () => {
         const showPlayerButtons = getBool("hideVideoPlayerControls", true);
-        if (!showPlayerButtons) return null;
+        if (!showPlayerButtons) {
+            return null;
+        }
         return (
             <div className="bc-player-icons-block">
                 <div className="bc-player-icons-header">
@@ -1712,6 +1967,71 @@ export function CleanerPreferences({
                     </>
                 )}
             </div>
+
+            {activeMoveMenu &&
+                typeof document !== "undefined" &&
+                document.body &&
+                createPortal(
+                    <div
+                        ref={moveMenuRef}
+                        tabIndex={-1}
+                        role="menu"
+                        aria-label={t("bcMoveRuleMenuTitle", "Move to")}
+                        className={`bc-move-menu ${activeMoveMenu.openUpward ? "bc-move-menu-up" : ""}`}
+                        style={{
+                            top: activeMoveMenu.top,
+                            bottom: activeMoveMenu.bottom,
+                            right: activeMoveMenu.right,
+                        }}
+                        onKeyDown={handleMoveMenuKeyDown}
+                    >
+                        <div className="bc-move-menu-head">{t("bcMoveRuleMenuTitle", "Move to")}</div>
+                        <div className="bc-move-menu-list">
+                            {PATTERN_GROUP_ORDER.filter((group) => group !== activeMoveMenu.sourceGroup).map(
+                                (targetGroup) => {
+                                    const targetRules = getGroupRules(targetGroup);
+                                    const trimmedPattern = activeMoveMenu.pattern.trim();
+                                    const alreadyInTarget = targetRules.some(
+                                        (item) => typeof item === "string" && item.trim() === trimmedPattern
+                                    );
+                                    const targetActive = isRuleGroupActive(targetGroup);
+                                    return (
+                                        <button
+                                            key={targetGroup}
+                                            type="button"
+                                            role="menuitem"
+                                            data-move-target={targetGroup}
+                                            className="bc-move-menu-item"
+                                            onClick={() =>
+                                                handleMovePattern(
+                                                    activeMoveMenu.sourceGroup,
+                                                    targetGroup,
+                                                    activeMoveMenu.pattern
+                                                )
+                                            }
+                                        >
+                                            <span className="bc-move-menu-label">
+                                                <span
+                                                    className={`bc-subtab-dot ${targetActive ? "bc-subtab-dot-on" : ""}`}
+                                                    aria-hidden="true"
+                                                />
+                                                <span>{patternGroupMeta[targetGroup].title}</span>
+                                            </span>
+                                            {alreadyInTarget ? (
+                                                <span className="bc-move-menu-tag">
+                                                    {t("bcRuleAlreadyExistsShort", "Exists")}
+                                                </span>
+                                            ) : (
+                                                <span className="bc-move-menu-count">{targetRules.length}</span>
+                                            )}
+                                        </button>
+                                    );
+                                }
+                            )}
+                        </div>
+                    </div>,
+                    document.body
+                )}
         </div>
     );
 }
@@ -1720,7 +2040,9 @@ export function mountCleanerPreferences(
     container: HTMLElement | null,
     initialTab: CleanerTabId = "ui-header"
 ): CleanerPreferencesHandle | null {
-    if (!container) return null;
+    if (!container) {
+        return null;
+    }
     const root = createRoot(container);
     let currentTab: CleanerTabId = initialTab;
 

@@ -108,6 +108,49 @@ export function compileAllCleanerPatterns(cfg: Partial<CleanerFilterConfig>): Co
     };
 }
 
+export interface MovePatternResult {
+    moved: boolean;
+    alreadyInTarget: boolean;
+    sourceList: string[];
+    targetList: string[];
+}
+
+/**
+ * Move a single text rule from one rule group to another, removing it from
+ * sourceList and deduplicating into targetList without mutating inputs.
+ */
+export function movePatternBetweenGroups(
+    fromGroup: PatternGroupKey,
+    toGroup: PatternGroupKey,
+    sourceList: readonly string[],
+    targetList: readonly string[],
+    pattern: string
+): MovePatternResult {
+    const cleanSource = Array.isArray(sourceList) ? sourceList : [];
+    const cleanTarget = Array.isArray(targetList) ? targetList : [];
+    const trimmed = typeof pattern === "string" ? pattern.trim() : "";
+
+    if (fromGroup === toGroup || !trimmed || !cleanSource.includes(pattern)) {
+        return {
+            moved: false,
+            alreadyInTarget: false,
+            sourceList: [...cleanSource],
+            targetList: [...cleanTarget],
+        };
+    }
+
+    const nextSource = cleanSource.filter((item) => item !== pattern);
+    const alreadyInTarget = cleanTarget.some((item) => typeof item === "string" && item.trim() === trimmed);
+    const nextTarget = alreadyInTarget ? [...cleanTarget] : [...cleanTarget, trimmed];
+
+    return {
+        moved: true,
+        alreadyInTarget,
+        sourceList: nextSource,
+        targetList: nextTarget,
+    };
+}
+
 /**
  * Parse video duration text ("0:25", "12:34", "1:02:03") into total seconds.
  * Returns null for non-duration badges (e.g. "LIVE" or empty text).

@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Added
+- **Move Text Rules Between Rule Types**: Added a **Move** menu on every text blocking rule in **Options → Content Cleaner → Text Rules** so users can transfer any keyword or regex rule directly between **Common**, **Comments**, **Dynamic Posts**, **Video Titles**, and **Uploaders** with automatic deduplication, active-group status indicators, keyboard navigation, and live storage sync.
 - **In-Extension Updates Tips ("What's New") Page & Upgrade Notice (Active from v1.3.0+)**: Added a dedicated Architectural Studio **Updates Tips** page (`whats-new/index.html`) with Light/Dark/Auto zero-flash theme sync, full English & Traditional Chinese (`zh-TW`) localization, categorized release highlight cards with direct Options quick-jump links, graceful fallback summaries for upcoming releases, and a collapsible previous-releases timeline. Upgraded `chrome.runtime.onInstalled` to detect major/minor version advances starting from `v1.3.0` (staying quiet on fresh installs and patch updates) and surface non-intrusive unread indicators in **Options** (dismissible top banner + clickable sidebar version pill) and the **Popup** header (sparkle button with subtle cyan dot), automatically synced and cleared on view or dismiss, alongside `scripts/bump-version.mjs` release-note checklist integration.
 
 ### Fixed
