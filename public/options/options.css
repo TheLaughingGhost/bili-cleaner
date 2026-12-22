@@ -293,7 +293,7 @@ svg {
 	max-width: 1320px;
 	height: 100vh;
 	margin: 0 auto;
-	padding: 24px clamp(32px, 5vw, 72px);
+	padding: 16px clamp(32px, 5vw, 72px);
 }
 
 /* Frosted Glass Sidebar */
@@ -529,7 +529,7 @@ svg {
 	font-size: 12.5px;
 	font-weight: 500;
 	letter-spacing: -0.008em;
-	height: 25px;
+	height: 24px;
 	line-height: 1;
 	width: 100%;
 	padding: 0 8px;

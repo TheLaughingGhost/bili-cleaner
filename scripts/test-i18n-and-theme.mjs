@@ -301,6 +301,23 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
         "skip-controls (Player & Popup) must be inside the video-cleaner group"
     );
 
+    // Settings group splits Server and standalone Cloud Sync & Merge into separate menu items
+    const settingsGroupMatch = html.match(/data-nav-group="settings"[\s\S]*?<\/nav>/);
+    assert.ok(settingsGroupMatch, "settings nav group must exist");
+    assert.ok(
+        settingsGroupMatch[0].includes('data-tab-id="advanced"'),
+        "settings nav group must include the Server tab (advanced)"
+    );
+    assert.ok(
+        settingsGroupMatch[0].includes('data-tab-id="sync-data"'),
+        "settings nav group must include the standalone Cloud Sync & Merge tab (sync-data)"
+    );
+    const syncPanelMatch = html.match(/<div id="sync-data"[\s\S]*?<\/div>\s*<\/div>/);
+    assert.ok(
+        syncPanelMatch && syncPanelMatch[0].includes('id="bc-settings-sync-root"'),
+        "#sync-data panel must host #bc-settings-sync-root"
+    );
+
     // Horizontal tabs restored in Text Rules
     assert.ok(prefsTsx.includes('className="bc-subtabs"'), "CleanerPreferences.tsx must render horizontal .bc-subtabs in Text Rules");
     assert.ok(cleanerCss.includes(".bc-subtabs"), "cleaner.css must style horizontal .bc-subtabs");
