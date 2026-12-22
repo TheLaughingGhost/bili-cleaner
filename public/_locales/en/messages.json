@@ -2065,6 +2065,25 @@
     "bcToastRemovedPattern": {
         "message": "Removed blocking rule"
     },
+    "bcToastMovedPattern": {
+        "message": "Moved rule to $GROUP$",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastMovedPatternDuplicate": {
+        "message": "Already in $TARGET$ — removed from $SOURCE$",
+        "placeholders": {
+            "target": {
+                "content": "$1"
+            },
+            "source": {
+                "content": "$2"
+            }
+        }
+    },
     "bcToastClearedGroup": {
         "message": "Cleared $GROUP$ blocking rules",
         "placeholders": {
@@ -2097,6 +2116,23 @@
                 "content": "$1"
             }
         }
+    },
+    "bcMoveRule": {
+        "message": "Move"
+    },
+    "bcMoveRuleMenuTitle": {
+        "message": "Move to"
+    },
+    "bcMovePatternAria": {
+        "message": "Move rule \"$PAT$\" to another group",
+        "placeholders": {
+            "pat": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcRuleAlreadyExistsShort": {
+        "message": "Exists"
     },
     "bcCopy": {
         "message": "Copy"

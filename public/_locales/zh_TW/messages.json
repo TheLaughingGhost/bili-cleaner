@@ -2065,6 +2065,25 @@
     "bcToastRemovedPattern": {
         "message": "已移除封鎖規則"
     },
+    "bcToastMovedPattern": {
+        "message": "已將規則移動至「$GROUP$」",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastMovedPatternDuplicate": {
+        "message": "「$TARGET$」已有此規則，已自「$SOURCE$」移除",
+        "placeholders": {
+            "target": {
+                "content": "$1"
+            },
+            "source": {
+                "content": "$2"
+            }
+        }
+    },
     "bcToastClearedGroup": {
         "message": "已清除「$GROUP$」封鎖規則",
         "placeholders": {
@@ -2097,6 +2116,23 @@
                 "content": "$1"
             }
         }
+    },
+    "bcMoveRule": {
+        "message": "移動"
+    },
+    "bcMoveRuleMenuTitle": {
+        "message": "移動至"
+    },
+    "bcMovePatternAria": {
+        "message": "將規則「$PAT$」移動至其他群組",
+        "placeholders": {
+            "pat": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcRuleAlreadyExistsShort": {
+        "message": "已存在"
     },
     "bcCopy": {
         "message": "複製"

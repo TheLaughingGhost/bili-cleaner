@@ -22,6 +22,7 @@ import {
     isUiIconReason,
     isUploaderInChargingList,
     isVideoSegmentAction,
+    movePatternBetweenGroups,
     normalizeBilibiliImageUrl,
     normalizeBilibiliOriginUrl,
     normalizeBilibiliStatusUrl,
@@ -1258,3 +1259,61 @@ test("normalizeHiddenPageItems preserves status detail URLs, originSvg, and orig
         shapes: [{ tag: "path", d: "M3 2h10v12H3z", fill: "currentColor" }],
     });
 });
+
+test("movePatternBetweenGroups moves rules across types, deduplicates targets, and guards invalid moves", () => {
+    const commentRules = ["clickbait", "spam|promo", "noise"];
+    const commonRules = ["shared"];
+
+    const moved = movePatternBetweenGroups("comment", "common", commentRules, commonRules, "spam|promo");
+    assert.equal(moved.moved, true);
+    assert.equal(moved.alreadyInTarget, false);
+    assert.deepEqual(moved.sourceList, ["clickbait", "noise"]);
+    assert.deepEqual(moved.targetList, ["shared", "spam|promo"]);
+    // Input arrays must remain unmutated
+    assert.deepEqual(commentRules, ["clickbait", "spam|promo", "noise"]);
+    assert.deepEqual(commonRules, ["shared"]);
+
+    // Moving a rule that already exists in target deduplicates without duplicating target entry
+    const deduped = movePatternBetweenGroups("video", "common", ["shared", "titleOnly"], ["shared"], "shared");
+    assert.equal(deduped.moved, true);
+    assert.equal(deduped.alreadyInTarget, true);
+    assert.deepEqual(deduped.sourceList, ["titleOnly"]);
+    assert.deepEqual(deduped.targetList, ["shared"]);
+
+    // Legacy whitespace-padded source rule is trimmed when inserted into target and matched against trimmed target
+    const trimmedMove = movePatternBetweenGroups("status", "up", ["  CreatorX  ", "keep"], ["CreatorY"], "  CreatorX  ");
+    assert.equal(trimmedMove.moved, true);
+    assert.equal(trimmedMove.alreadyInTarget, false);
+    assert.deepEqual(trimmedMove.sourceList, ["keep"]);
+    assert.deepEqual(trimmedMove.targetList, ["CreatorY", "CreatorX"]);
+
+    const trimmedDup = movePatternBetweenGroups("status", "up", ["  CreatorX  "], ["CreatorX"], "  CreatorX  ");
+    assert.equal(trimmedDup.moved, true);
+    assert.equal(trimmedDup.alreadyInTarget, true);
+    assert.deepEqual(trimmedDup.sourceList, []);
+    assert.deepEqual(trimmedDup.targetList, ["CreatorX"]);
+
+    // Same-group, missing-pattern, and empty/whitespace patterns are strict no-ops
+    const sameGroup = movePatternBetweenGroups("comment", "comment", ["clickbait"], ["clickbait"], "clickbait");
+    assert.equal(sameGroup.moved, false);
+    assert.deepEqual(sameGroup.sourceList, ["clickbait"]);
+
+    const missing = movePatternBetweenGroups("comment", "video", ["clickbait"], [], "absent");
+    assert.equal(missing.moved, false);
+    assert.deepEqual(missing.sourceList, ["clickbait"]);
+    assert.deepEqual(missing.targetList, []);
+
+    const emptyPat = movePatternBetweenGroups("comment", "video", ["   ", "keep"], [], "   ");
+    assert.equal(emptyPat.moved, false);
+    assert.deepEqual(emptyPat.sourceList, ["   ", "keep"]);
+
+    // Moving a rule from video to up updates compiled matching scope as expected
+    const afterMove = movePatternBetweenGroups("video", "up", ["ChannelBad"], [], "ChannelBad");
+    const compiled = compileAllCleanerPatterns({
+        cleanerCustomVideoPatterns: afterMove.sourceList,
+        cleanerCustomUpPatterns: afterMove.targetList,
+    });
+    assert.equal(findMatchingPattern("ChannelBad review", compiled.video), null);
+    assert.notEqual(findMatchingPattern("ChannelBad", compiled.up), null);
+});
+
