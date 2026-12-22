@@ -2263,8 +2263,11 @@
     "optionsItemFrameStepping": {
         "message": "Frame Stepping"
     },
-    "optionsItemServerData": {
-        "message": "Server & Data"
+    "optionsItemServer": {
+        "message": "Server"
+    },
+    "optionsItemCloudSync": {
+        "message": "Cloud Sync & Merge"
     },
     "troubleshootingTitle": {
         "message": "Troubleshooting"
@@ -2284,8 +2287,11 @@
     "optionsSubtitleShortcuts": {
         "message": "Customize keyboard shortcuts for skipping, marking, and frame stepping."
     },
-    "optionsSubtitleServerData": {
+    "optionsSubtitleServer": {
         "message": "Manage segment servers, local cache storage, and troubleshooting logs."
+    },
+    "optionsSubtitleCloudSync": {
+        "message": "Monitor live Chrome Sync, export or import portable JSON backups, and 3-way merge Chrome Cloud snapshots."
     },
     "optionsPlaybackSectionTitle": {
         "message": "Playback Behavior"
@@ -2836,12 +2842,6 @@
     "whatsNewV100LocaleThemeDesc": {
         "message": "Zero-flash Light, Dark, and System Auto appearance with live English and Traditional Chinese language switching."
     },
-    "bcSyncSectionTitle": {
-        "message": "Settings Backup & Chrome Cloud Sync"
-    },
-    "bcSyncSectionDesc": {
-        "message": "Live settings stay synced via Chrome Sync automatically. Export/import JSON files across browsers or Prod/Dev builds, or manage an explicit Chrome Cloud snapshot with 3-way merge."
-    },
     "bcSyncJsonTitle": {
         "message": "JSON Export & Import"
     },
@@ -3298,6 +3298,6 @@
         "message": "Live Sync"
     },
     "bcSyncSidebarOpenHint": {
-        "message": "Open Settings Backup & Chrome Cloud Sync"
+        "message": "Open Cloud Sync & Merge"
     }
 }

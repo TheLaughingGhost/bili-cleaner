@@ -2263,8 +2263,11 @@
     "optionsItemFrameStepping": {
         "message": "逐幀播放"
     },
-    "optionsItemServerData": {
-        "message": "伺服器與資料"
+    "optionsItemServer": {
+        "message": "伺服器"
+    },
+    "optionsItemCloudSync": {
+        "message": "雲端同步與合併"
     },
     "troubleshootingTitle": {
         "message": "疑難排解"
@@ -2284,8 +2287,11 @@
     "optionsSubtitleShortcuts": {
         "message": "自訂跳過片段、標記與逐幀播放的鍵盤快捷鍵。"
     },
-    "optionsSubtitleServerData": {
+    "optionsSubtitleServer": {
         "message": "管理片段伺服器連線、本機快取與問題排解記錄。"
+    },
+    "optionsSubtitleCloudSync": {
+        "message": "檢視即時 Chrome 同步狀態、匯出或匯入可攜式 JSON 備份，並透過三方合併管理 Chrome 雲端快照。"
     },
     "optionsPlaybackSectionTitle": {
         "message": "播放行為"
@@ -2836,12 +2842,6 @@
     "whatsNewV100LocaleThemeDesc": {
         "message": "支援淺色、深色與跟隨系統自動外觀切換，並提供英文與繁體中文即時語系切換。"
     },
-    "bcSyncSectionTitle": {
-        "message": "設定備份與 Chrome 雲端同步"
-    },
-    "bcSyncSectionDesc": {
-        "message": "日常設定會自動透過 Chrome 同步；您也可匯出／匯入 JSON 檔案於不同瀏覽器或正式／開發版之間遷移，或手動管理 Chrome 雲端快照並進行三方合併。"
-    },
     "bcSyncJsonTitle": {
         "message": "JSON 匯出與匯入"
     },
@@ -3298,6 +3298,6 @@
         "message": "即時同步"
     },
     "bcSyncSidebarOpenHint": {
-        "message": "開啟設定備份與 Chrome 雲端同步"
+        "message": "開啟雲端同步與合併"
     }
 }

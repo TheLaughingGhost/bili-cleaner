@@ -355,7 +355,7 @@ export function SidebarSyncStatus({ onOpenSyncSettings }: SidebarSyncStatusProps
     const summary = resolveDisplaySyncStatus(liveStatus, cloudRelation, cloudError);
     const copy = getDisplaySyncCopy(summary);
     const compactClock = formatSyncClock(summary.lastSyncedAt, false);
-    const openHint = t("bcSyncSidebarOpenHint", "Open Settings Backup & Chrome Cloud Sync");
+    const openHint = t("bcSyncSidebarOpenHint", "Open Cloud Sync & Merge");
 
     return (
         <button

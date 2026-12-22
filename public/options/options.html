@@ -131,7 +131,11 @@
 					</button>
 					<button type="button" class="tab-heading" data-tab-id="advanced" data-for="advanced">
 						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.2" y="3.5" width="13.6" height="5" rx="1.4" stroke="currentColor" stroke-width="1.6"/><rect x="3.2" y="11.5" width="13.6" height="5" rx="1.4" stroke="currentColor" stroke-width="1.6"/><circle cx="6.2" cy="6" r=".8" fill="currentColor"/><circle cx="6.2" cy="14" r=".8" fill="currentColor"/></svg>
-						<span>__MSG_optionsItemServerData__</span>
+						<span>__MSG_optionsItemServer__</span>
+					</button>
+					<button type="button" class="tab-heading" data-tab-id="sync-data" data-for="sync-data">
+						<svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M6.2 15.2h8.2a3.3 3.3 0 0 0 .5-6.56A4.7 4.7 0 0 0 5.9 7.3a3.6 3.6 0 0 0 .3 7.9Z" stroke="currentColor" stroke-width="1.55" stroke-linejoin="round"/><path d="M8.5 11.4l1.5-1.5 1.5 1.5M10 9.9v3.4" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg>
+						<span>__MSG_optionsItemCloudSync__</span>
 					</button>
 				</div>
 			</nav>
@@ -371,8 +375,8 @@
 
 			<div id="advanced" class="option-group hidden">
 				<header class="bc-page-head">
-					<h2 class="bc-title">__MSG_optionsItemServerData__</h2>
-					<p class="bc-subtitle">__MSG_optionsSubtitleServerData__</p>
+					<h2 class="bc-title">__MSG_optionsItemServer__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitleServer__</p>
 				</header>
 
 				<div class="server-settings section">
@@ -434,8 +438,6 @@
 						</div>
 					</div>
 				</div>
-
-				<div id="bc-settings-sync-root"></div>
 
 				<div class="section">
 					<h3>__MSG_cacheManagementTitle__</h3>
@@ -511,6 +513,15 @@
 						<div class="small-description">__MSG_bcDebugLogDesc__</div>
 					</div>
 				</div>
+			</div>
+
+			<div id="sync-data" class="option-group hidden">
+				<header class="bc-page-head">
+					<h2 class="bc-title">__MSG_optionsItemCloudSync__</h2>
+					<p class="bc-subtitle">__MSG_optionsSubtitleCloudSync__</p>
+				</header>
+
+				<div id="bc-settings-sync-root"></div>
 			</div>
 		</div>
 	</div>

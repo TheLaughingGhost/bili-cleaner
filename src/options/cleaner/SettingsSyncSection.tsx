@@ -543,18 +543,6 @@ export function SettingsSyncSection(): JSX.Element {
 
     return (
         <div className="section bc-sync-section" data-settings-sync-section="true">
-            <div className="bc-sync-section-head">
-                <div>
-                    <h3>{t("bcSyncSectionTitle", "Settings Backup & Chrome Cloud Sync")}</h3>
-                    <div className="small-description">
-                        {t(
-                            "bcSyncSectionDesc",
-                            "Live settings stay synced via Chrome Sync automatically. Export/import JSON files across browsers or Prod/Dev builds, or manage an explicit Chrome Cloud snapshot with 3-way merge."
-                        )}
-                    </div>
-                </div>
-            </div>
-
             <LiveSyncStatusStrip summary={liveDisplaySummary} />
 
             {banner && (

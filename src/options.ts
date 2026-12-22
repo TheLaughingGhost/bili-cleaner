@@ -92,7 +92,12 @@ const TAB_HASH_ALIASES: Record<string, string> = {
     patterns: "text-rules",
     "channel-whitelist": "whitelist",
     "frame-stepping": "player-tools",
+    server: "advanced",
     "server-data": "advanced",
+    "cloud-sync": "sync-data",
+    sync: "sync-data",
+    backup: "sync-data",
+    data: "sync-data",
     settings: "keybinds",
 };
 
@@ -399,16 +404,10 @@ async function init() {
     );
     mountSettingsSyncSection(document.getElementById("bc-settings-sync-root"));
     mountSidebarSyncStatus(document.getElementById("bc-sidebar-sync-root"), () => {
-        const advancedTab = document.querySelector<HTMLElement>('.tab-heading[data-tab-id="advanced"]');
-        if (advancedTab) {
-            activateSidebarTab(advancedTab, true);
+        const syncTab = document.querySelector<HTMLElement>('.tab-heading[data-tab-id="sync-data"]');
+        if (syncTab) {
+            activateSidebarTab(syncTab, true);
         }
-        window.requestAnimationFrame(() => {
-            const syncRoot = document.getElementById("bc-settings-sync-root");
-            if (syncRoot) {
-                syncRoot.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            }
-        });
     });
     const initialPanelId = initialMenuItem?.getAttribute("data-for") || "cleaner";
     document.getElementById(initialPanelId)?.classList.remove("hidden");
