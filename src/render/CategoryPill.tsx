@@ -53,13 +53,17 @@ export class CategoryPill {
             this.pageReady = true;
 
             // SPA navigation can rewrite the title's textContent or replace the
-            // entire title container. Keep one root and move it to the current title.
+            // entire title container. Keep one root and move it to the current title
+            // only when a full-video category pill is actually shown.
             this.mutationObserver = new MutationObserver(() => {
+                if (!this.lastState.show) return;
                 if (this.container?.isConnected && this.container.parentElement === this.titleNode) return;
                 this.attachToPageInternal();
             });
             this.mutationObserver.observe(document.body, { childList: true, subtree: true });
-            this.attachToPageInternal();
+            if (this.lastState.show) {
+                this.attachToPageInternal();
+            }
         } catch (error) {
             if (!this.closed) {
                 logUiLifecycle("categoryPill", "error", { action: "attach", error: String(error) });
@@ -70,7 +74,7 @@ export class CategoryPill {
     }
 
     private attachToPageInternal(): void {
-        if (this.closed || !this.pageReady) return;
+        if (this.closed || !this.pageReady || !this.lastState.show) return;
         const referenceNode = getBilibiliTitleNode();
         if (!referenceNode || referenceNode.contains(this.container)) return;
 
@@ -151,7 +155,7 @@ export class CategoryPill {
             }
         }
 
-        if (this.container && !this.container.isConnected) {
+        if (this.pageReady && (!this.container || !this.container.isConnected)) {
             logUiLifecycle("categoryPill", "detach", {
                 action: "reattachNeeded",
                 UUID: segment?.UUID,

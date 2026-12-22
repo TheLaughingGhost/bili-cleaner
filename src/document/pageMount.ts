@@ -5,6 +5,7 @@ export interface PageMountState {
     reactHydrated: boolean;
     playerMounted: boolean;
     hasAppRoot: boolean;
+    hasServerRenderedApp: boolean;
 }
 
 const HEADER_MICRO_APP_SELECTOR = "#biliMainHeader, .bili-header, .bili-header__bar";
@@ -39,6 +40,17 @@ function hasVue3Mount(el: Element | null): boolean {
     );
 }
 
+function hasServerRenderedAttribute(el: Element | null): boolean {
+    if (!el) return false;
+    if (typeof el.hasAttribute === "function") {
+        return el.hasAttribute("data-server-rendered");
+    }
+    if (typeof el.getAttribute === "function") {
+        return el.getAttribute("data-server-rendered") !== null;
+    }
+    return false;
+}
+
 function isInsideHeaderMicroApp(el: Element): boolean {
     if (el.id === "biliMainHeader") return true;
     if (typeof el.closest === "function") {
@@ -71,12 +83,13 @@ function isBilibiliPlayerMounted(): boolean {
 export function readPageMountState(): PageMountState {
     const app = document.querySelector("#app");
     const hasAppRoot = Boolean(app);
+    const hasServerRenderedApp = hasServerRenderedAttribute(app);
     let vue2 = hasVue2Mount(app);
     let vue3 = hasVue3Mount(app);
 
-    // When #app exists, check only main-app subtrees (excluding independent header micro-apps
-    // like #biliMainHeader[data-v-app] which mount before video.*.js hydrates #app).
-    if (!vue2 && !vue3 && app) {
+    // When #app exists and is no longer waiting on Vue 2 SSR root hydration, check main-app subtrees
+    // (excluding independent header micro-apps like #biliMainHeader[data-v-app]).
+    if (!vue2 && !vue3 && app && !hasServerRenderedApp) {
         for (let i = 0; i < MAIN_APP_SUBTREE_SELECTORS.length; i++) {
             const node = document.querySelector(MAIN_APP_SUBTREE_SELECTORS[i]);
             if (!node || isInsideHeaderMicroApp(node)) continue;
@@ -118,11 +131,13 @@ export function readPageMountState(): PageMountState {
     const reactHydrated = nextRoot ? readReactDehydratedState(nextRoot) : false;
     const playerMounted = isBilibiliPlayerMounted();
 
-    return { vue2, vue3, next, reactHydrated, playerMounted, hasAppRoot };
+    return { vue2, vue3, next, reactHydrated, playerMounted, hasAppRoot, hasServerRenderedApp };
 }
 
 export function isPageMountReady(state: PageMountState): boolean {
     if (state.next) return state.reactHydrated;
+    // Vue 2 SSR removes data-server-rendered when $mount("#app") finishes hydrating.
+    if (state.hasServerRenderedApp) return false;
     if (state.vue2 || state.vue3) return true;
     // Never let standalone window.player bypass an unhydrated #app SSR root:
     // Bilibili initializes window.player before video.*.js finishes hydrating #app.
