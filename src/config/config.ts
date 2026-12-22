@@ -1,6 +1,7 @@
 import { isFirefox } from "../utils/";
 import { SERVER_ROUTER_STORAGE_KEY } from "./serverConfig";
 import { logLocalStorageError } from "../utils/storage";
+import { isCloudBackupStorageKey, LOCAL_MERGE_BASE_KEY } from "../utils/settingsBackupCore";
 
 export interface SyncStorage {
     invidiousInstances: string[];
@@ -36,6 +37,8 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     local: U | null = null;
     readonly ready: Promise<void>;
     inDeArrow = false;
+    private pendingSync = new Map<string, { value: unknown }>();
+    private nextToUpdate = new Map<string, { value: unknown }>();
 
     constructor(
         syncDefaults: T,
@@ -54,13 +57,18 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     }
 
     configProxy(): StorageObjects<T, U> {
-        const pendingSync = new Map<string, { value: unknown }>();
+        const pendingSync = this.pendingSync;
+        const nextToUpdate = this.nextToUpdate;
         const writeSync = (items: Map<string, { value: unknown }>) => {
             const values = Object.fromEntries([...items].map(([key, entry]) => [key, this.serializeSyncValue(key, entry.value)]));
             chrome.storage.sync.set(values, () => {
-                if (chrome.runtime.lastError) console.error("Could not save settings:", chrome.runtime.lastError.message);
+                if (chrome.runtime.lastError) {
+                    console.error("Could not save settings:", chrome.runtime.lastError.message);
+                }
                 for (const [key, entry] of items) {
-                    if (pendingSync.get(key) === entry) pendingSync.delete(key);
+                    if (pendingSync.get(key) === entry) {
+                        pendingSync.delete(key);
+                    }
                 }
             });
         };
@@ -68,21 +76,28 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             if (areaName === "sync") {
                 const currentChanges: StorageChangesObject = {};
                 for (const key in changes) {
+                    if (isCloudBackupStorageKey(key)) {
+                        continue;
+                    }
                     const pending = pendingSync.get(key);
                     const newValue = this.normalizeSyncValue(key, changes[key].newValue);
                     // An older write may finish while a newer local edit is queued or in flight.
-                    if (pending && JSON.stringify(pending.value) !== JSON.stringify(newValue)) continue;
+                    if (pending && JSON.stringify(pending.value) !== JSON.stringify(newValue)) {
+                        continue;
+                    }
                     this.cachedSyncConfig![key] = newValue;
                     currentChanges[key] = { ...changes[key], newValue };
                 }
 
-                if (Object.keys(currentChanges).length) for (const callback of this.configSyncListeners) {
-                    callback(currentChanges);
+                if (Object.keys(currentChanges).length) {
+                    for (const callback of this.configSyncListeners) {
+                        callback(currentChanges);
+                    }
                 }
             } else if (areaName === "local") {
                 for (const key in changes) {
-                    // skip bsb_cache
-                    if (key.startsWith("bsb_cache") || key === SERVER_ROUTER_STORAGE_KEY) {
+                    // skip bsb_cache and internal metadata keys
+                    if (key.startsWith("bsb_cache") || key === SERVER_ROUTER_STORAGE_KEY || key === LOCAL_MERGE_BASE_KEY) {
                         continue;
                     }
                     this.cachedLocalStorage![key] = changes[key].newValue;
@@ -95,7 +110,6 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
         });
 
         let lastSet = 0;
-        const nextToUpdate = new Map<string, { value: unknown }>();
         let activeTimeout: NodeJS.Timeout | null = null;
 
         const self = this;
@@ -112,7 +126,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                         const delayUpdate = () => {
                             const items = new Map(nextToUpdate);
                             nextToUpdate.clear();
-                            if (items.size) writeSync(items);
+                            if (items.size) {
+                                writeSync(items);
+                            }
 
                             activeTimeout = null;
                         };
@@ -164,7 +180,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             deleteProperty(obj: LocalStorage, prop: keyof LocalStorage) {
                 chrome.storage.local.remove(<string>prop, () => {
                     const error = chrome.runtime.lastError;
-                    if (error) logLocalStorageError("remove", prop, error);
+                    if (error) {
+                        logLocalStorageError("remove", prop, error);
+                    }
                 });
 
                 return true;
@@ -179,6 +197,56 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
 
     forceSyncUpdate(prop: string): void {
         this.config![prop] = this.cachedSyncConfig![prop];
+    }
+
+    /**
+     * Atomically apply multiple sync-storage settings in a single chrome.storage.sync.set()
+     * call, returning a Promise that resolves after Chrome commits or rejects on quota errors.
+     */
+    applySyncBatch(patch: Record<string, unknown>): Promise<void> {
+        const entries = Object.entries(patch);
+        if (entries.length === 0) {
+            return Promise.resolve();
+        }
+        const pendingItems = new Map<string, { value: unknown }>();
+        const serialized: Record<string, unknown> = {};
+        const previousValues = new Map<string, unknown>();
+
+        for (let i = 0; i < entries.length; i++) {
+            const [key, rawValue] = entries[i];
+            const normalized = this.normalizeSyncValue(key, rawValue);
+            if (this.cachedSyncConfig) {
+                previousValues.set(key, Reflect.get(this.cachedSyncConfig, key));
+                Reflect.set(this.cachedSyncConfig, key, normalized);
+            }
+            const pendingEntry = { value: normalized };
+            this.nextToUpdate.delete(key);
+            this.pendingSync.set(key, pendingEntry);
+            pendingItems.set(key, pendingEntry);
+            serialized[key] = this.serializeSyncValue(key, normalized);
+        }
+
+        return new Promise<void>((resolve, reject) => {
+            chrome.storage.sync.set(serialized, () => {
+                const error = chrome.runtime.lastError;
+                for (const [key, entry] of pendingItems) {
+                    if (this.pendingSync.get(key) === entry) {
+                        this.pendingSync.delete(key);
+                    }
+                }
+                if (error) {
+                    // Roll back in-memory cache if chrome.storage.sync rejected the batch write.
+                    if (this.cachedSyncConfig) {
+                        for (const [key, prev] of previousValues) {
+                            Reflect.set(this.cachedSyncConfig, key, prev);
+                        }
+                    }
+                    reject(new Error(error.message || "Failed to save settings to chrome.storage.sync"));
+                    return;
+                }
+                resolve();
+            });
+        });
     }
 
     protected normalizeSyncValue(_key: string, value: unknown): unknown {
@@ -202,10 +270,14 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     private writeLocal(prop: string, value: unknown, notify: boolean): void {
         chrome.storage.local.set({ [prop]: value }, () => {
             const error = chrome.runtime.lastError;
-            if (!error) return;
+            if (!error) {
+                return;
+            }
 
             logLocalStorageError("set", prop, error);
-            if (notify) alert(`${chrome.i18n.getMessage("storageWriteFailed")}\n\n${error.message}`);
+            if (notify) {
+                alert(`${chrome.i18n.getMessage("storageWriteFailed")}\n\n${error.message}`);
+            }
         });
     }
 
@@ -227,6 +299,12 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                                 }`
                             );
                         }
+                    } else {
+                        for (const key of Object.keys(this.cachedSyncConfig)) {
+                            if (isCloudBackupStorageKey(key)) {
+                                Reflect.deleteProperty(this.cachedSyncConfig, key);
+                            }
+                        }
                     }
 
                     resolve();
@@ -235,7 +313,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             new Promise<void>((resolve) => {
                 chrome.storage.local.get(null, (items) => {
                     const error = chrome.runtime.lastError;
-                    if (error) logLocalStorageError("get", "*", error);
+                    if (error) {
+                        logLocalStorageError("get", "*", error);
+                    }
                     this.cachedLocalStorage = <U>(<unknown>(items ?? {}));
                     resolve();
                 });

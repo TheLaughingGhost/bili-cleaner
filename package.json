@@ -76,6 +76,7 @@
     "test:fragments": "node --experimental-strip-types --test scripts/test-builtin-fragments.mjs",
     "test:ui-safety": "node --experimental-strip-types --test scripts/test-i18n-and-theme.mjs",
     "test:whats-new": "node --experimental-strip-types --test scripts/test-whats-new.mjs",
+    "test:settings-sync": "node --experimental-strip-types --test scripts/test-settings-sync.mjs",
     "test:cws": "node --test scripts/test-publish-cws.mjs",
     "test:pkg": "node --test scripts/test-verify-package.mjs",
     "verify:chrome": "node scripts/verify-package.mjs dist --target=chrome",
