@@ -101,18 +101,24 @@ test("release catalog lookup, fallback history, and GitHub Release URLs are vali
     assert.equal(getReleasePageUrl("1.3.0"), `${GITHUB_RELEASES_BASE_URL}/tag/v1.3.0`);
     assert.equal(getReleasePageUrl("invalid"), GITHUB_RELEASES_BASE_URL);
 
+    const v130 = getWhatsNewReleaseEntry("1.3.0");
+    assert.ok(v130 && v130.version === "1.3.0");
+    assert.equal(getWhatsNewReleaseEntry("1.3.2")?.version, "1.3.0", "patch release falls back to minor release entry");
+
     const v120 = getWhatsNewReleaseEntry("1.2.0");
     assert.ok(v120 && v120.version === "1.2.0");
     assert.equal(getWhatsNewReleaseEntry("1.2.3")?.version, "1.2.0", "patch release falls back to minor release entry");
 
-    // Unauthored future version 1.3.0 returns null featured (renders localized fallback card) and lists prior releases
-    const futureHistory = getWhatsNewReleaseHistory("1.3.0");
+    // Unauthored future version 1.4.0 returns null featured (renders localized fallback card) and lists prior releases
+    const futureHistory = getWhatsNewReleaseHistory("1.4.0");
     assert.equal(futureHistory.featured, null);
+    assert.ok(futureHistory.previous.some((r) => r.version === "1.3.0"));
     assert.ok(futureHistory.previous.some((r) => r.version === "1.2.0"));
 
-    const currentHistory = getWhatsNewReleaseHistory("1.2.0");
-    assert.equal(currentHistory.featured?.version, "1.2.0");
-    assert.equal(currentHistory.previous.some((r) => r.version === "1.2.0"), false);
+    const currentHistory = getWhatsNewReleaseHistory("1.3.0");
+    assert.equal(currentHistory.featured?.version, "1.3.0");
+    assert.equal(currentHistory.previous.some((r) => r.version === "1.3.0"), false);
+    assert.ok(currentHistory.previous.some((r) => r.version === "1.2.0"));
     assert.ok(currentHistory.previous.some((r) => r.version === "1.1.0"));
 });
 

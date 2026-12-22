@@ -2773,6 +2773,36 @@
     "whatsNewActionOpenTextRules": {
         "message": "前往文字規則"
     },
+    "whatsNewActionOpenCloudSync": {
+        "message": "前往雲端同步與合併"
+    },
+    "whatsNewV130Summary": {
+        "message": "獨立雲端同步與合併頁面、可攜式 JSON 備份、Chrome 雲端快照與三方合併、即時同步狀態顯示，以及跨分類移動文字規則。"
+    },
+    "whatsNewV130CloudMergeTitle": {
+        "message": "JSON 備份、Chrome 雲端快照與三方合併"
+    },
+    "whatsNewV130CloudMergeDesc": {
+        "message": "可匯出或匯入可攜式 JSON 備份於不同瀏覽器或正式／開發版之間遷移，並在維持 Chrome 即時同步的同時管理雲端快照與互動式三方合併。"
+    },
+    "whatsNewV130LiveSyncTitle": {
+        "message": "即時同步狀態與獨立雲端同步選單"
+    },
+    "whatsNewV130LiveSyncDesc": {
+        "message": "透過設定側邊欄的即時狀態列與獨立「雲端同步與合併」分頁，隨時掌握 Chrome 同步進度、上次同步時間與雲端分歧提醒。"
+    },
+    "whatsNewV130MoveRulesTitle": {
+        "message": "跨分類移動文字規則"
+    },
+    "whatsNewV130MoveRulesDesc": {
+        "message": "可將任何關鍵字或正規規則直接於通用、留言、動態、影片標題與 UP 主分類之間移動，並自動去除重複項目。"
+    },
+    "whatsNewV130HydrationTitle": {
+        "message": "修復播放頁延遲載入的 Hydration 例外"
+    },
+    "whatsNewV130HydrationDesc": {
+        "message": "於較慢載入的播放頁確實等待 Vue 2 SSR Hydration 完成並延後分類標籤與提示元素掛載，避免觸發 HierarchyRequestError。"
+    },
     "whatsNewV120Summary": {
         "message": "彈窗隱藏項目總覽、圖示角標計數、獨立充電專屬清理模組，以及融入右側欄的內建片段管理面板。"
     },

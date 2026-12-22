@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-22
+
 ### Added
 - **Standalone Cloud Sync & Merge Menu & Live Chrome Sync Status Indicator**: Split **Server & Data** into dedicated **Server** (`#advanced`) and **Cloud Sync & Merge** (`#sync-data`) items under **Options → Settings**, and added a persistent clickable live sync status pill in the Options sidebar (visible on every settings tab, jumping directly to **Cloud Sync & Merge**) plus a live sync telemetry strip showing real-time write progress (`Syncing...`), last synced timestamps (`Local change`, `Synced from another device`, `Merged settings`, `Chrome Cloud snapshot`), offline status, cloud divergence/update alerts, and write errors.
 - **Settings Export/Import, Chrome Cloud Snapshots & 3-Way Merge Popover**: Added a dedicated **Cloud Sync & Merge** page under **Options → Settings** allowing users to export/copy portable JSON backups (with opt-in anonymous User ID inclusion for Prod ↔ Dev or cross-browser migration), import JSON files or pasted JSON, and explicitly upload/download UTF-8 chunked, checksum-verified snapshots to/from Chrome Cloud (`chrome.storage.sync`) alongside live Chrome Sync and a live quota meter. Importing or downloading opens an interactive **3-Way Settings Merge Popover** comparing **Base**, **Local**, and **Incoming** values with automatic 3-way list merging (text rules, charge-only creators, channel whitelist), conflict highlighting, per-setting `Local` / `Merge` / `Incoming` selection, quick presets, and atomic batch persistence (`Config.applySyncBatch`).

@@ -2773,6 +2773,36 @@
     "whatsNewActionOpenTextRules": {
         "message": "Open Text Rules"
     },
+    "whatsNewActionOpenCloudSync": {
+        "message": "Open Cloud Sync & Merge"
+    },
+    "whatsNewV130Summary": {
+        "message": "Standalone Cloud Sync & Merge with portable JSON backups, Chrome Cloud snapshots, 3-way merge, live sync status, and cross-type text rule moving."
+    },
+    "whatsNewV130CloudMergeTitle": {
+        "message": "JSON Backup, Chrome Cloud Snapshots & 3-Way Merge"
+    },
+    "whatsNewV130CloudMergeDesc": {
+        "message": "Export or import portable JSON backups across browsers or Prod/Dev installs, save versioned Chrome Cloud snapshots alongside live Chrome Sync, and resolve conflicts in an interactive 3-Way Merge popover."
+    },
+    "whatsNewV130LiveSyncTitle": {
+        "message": "Live Sync Status & Dedicated Cloud Sync Menu"
+    },
+    "whatsNewV130LiveSyncDesc": {
+        "message": "Track real-time Chrome Sync activity, last-synced timestamps, and cloud divergence from the persistent Options sidebar pill or the standalone Cloud Sync & Merge page."
+    },
+    "whatsNewV130MoveRulesTitle": {
+        "message": "Move Text Rules Between Rule Types"
+    },
+    "whatsNewV130MoveRulesDesc": {
+        "message": "Move any keyword or regex rule directly across Common, Comments, Dynamic Posts, Video Titles, and Uploaders with automatic deduplication."
+    },
+    "whatsNewV130HydrationTitle": {
+        "message": "Delayed Watch-Page Vue 2 Hydration Fix"
+    },
+    "whatsNewV130HydrationDesc": {
+        "message": "Prevented delayed watch-page Vue 2 SSR HierarchyRequestError crashes by waiting for complete hydration and deferring category pill and tooltip mounts."
+    },
     "whatsNewV120Summary": {
         "message": "Popup hidden-items inspector, live toolbar count badge, standalone Charge-Only Cleaner, and native right-sidebar video fragments."
     },
