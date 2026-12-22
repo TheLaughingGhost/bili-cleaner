@@ -105,6 +105,7 @@ test("all themed extension HTML pages load theme-init.js before their stylesheet
         "public/options/options.html",
         "public/popup.html",
         "public/help/index.html",
+        "public/whats-new/index.html",
         "public/contributions/index.html",
     ];
     for (const rel of htmlPages) {

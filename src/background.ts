@@ -15,6 +15,7 @@ import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
 import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
+import { shouldTriggerWhatsNew } from "./utils/whatsNewCore";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
 
@@ -82,6 +83,9 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
             return false;
         case "openHelp":
             chrome.tabs.create({ url: chrome.runtime.getURL("help/index.html") });
+            return false;
+        case "openWhatsNew":
+            chrome.tabs.create({ url: chrome.runtime.getURL("whats-new/index.html") });
             return false;
         case "openPage":
             chrome.tabs.create({ url: chrome.runtime.getURL(request.url) });
@@ -154,11 +158,36 @@ chrome.runtime.onConnect.addListener((port) => {
     }
 });
 
+async function handleInstalledWhatsNew(details: chrome.runtime.InstalledDetails): Promise<void> {
+    await Config.ready;
+    if (!Config.local) return;
+
+    const currentVersion = chrome.runtime.getManifest().version;
+    if (details.reason === "install") {
+        Config.local.lastSeenWhatsNewVersion = currentVersion;
+        Config.local.pendingWhatsNewVersion = null;
+        return;
+    }
+
+    const pendingVersion = shouldTriggerWhatsNew(
+        details,
+        currentVersion,
+        Config.local.lastSeenWhatsNewVersion
+    );
+    if (pendingVersion) {
+        Config.local.pendingWhatsNewVersion = pendingVersion;
+    }
+}
+
 //add help page on install
-chrome.runtime.onInstalled.addListener(function () {
+chrome.runtime.onInstalled.addListener(function (details) {
     void ensureMainWorldDocumentScript()
         .then(() => injectMainWorldIntoOpenTabs())
         .catch((error) => console.error("[BSB] Failed to initialize page script on install", error));
+
+    void handleInstalledWhatsNew(details).catch((error) =>
+        console.warn("[BSB] Failed to record What's New update state", error)
+    );
 
     // This let's the config sync to run fully before checking.
     // This is required on Firefox

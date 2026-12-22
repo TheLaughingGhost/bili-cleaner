@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **In-Extension Updates Tips ("What's New") Page & Upgrade Notice (Active from v1.3.0+)**: Added a dedicated Architectural Studio **Updates Tips** page (`whats-new/index.html`) with Light/Dark/Auto zero-flash theme sync, full English & Traditional Chinese (`zh-TW`) localization, categorized release highlight cards with direct Options quick-jump links, graceful fallback summaries for upcoming releases, and a collapsible previous-releases timeline. Upgraded `chrome.runtime.onInstalled` to detect major/minor version advances starting from `v1.3.0` (staying quiet on fresh installs and patch updates) and surface non-intrusive unread indicators in **Options** (dismissible top banner + clickable sidebar version pill) and the **Popup** header (sparkle button with subtle cyan dot), automatically synced and cleared on view or dismiss, alongside `scripts/bump-version.mjs` release-note checklist integration.
+
 ## [1.2.0] - 2026-12-21
 
 ### Added

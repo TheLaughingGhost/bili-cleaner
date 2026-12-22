@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>__MSG_whatsNewPageTitle__</title>
+	<link rel="icon" href="../icons/IconSponsorBlocker32px.png" type="image/png" />
+	<link rel="icon" href="../icons/IconSponsorBlocker.svg" type="image/svg+xml" sizes="any" />
+	<script src="../theme-init.js"></script>
+	<link href="styles.css" rel="stylesheet" />
+	<script src="../js/whatsNew.js"></script>
+</head>
+<body class="sponsorBlockPageBody">
+	<div id="bc-ghost-backdrop" class="bc-ghost-backdrop" aria-hidden="true"></div>
+	<main class="wn-shell">
+		<section class="wn-card wn-hero-card">
+			<header class="wn-hero-head">
+				<div class="wn-brand-row">
+					<img class="wn-logo" src="../icons/LogoSponsorBlocker.svg" alt="Bili-Cleaner" />
+					<div class="wn-title-group">
+						<div class="wn-title-line">
+							<h1>__MSG_whatsNewHeading__</h1>
+							<span id="wn-version-badge" class="wn-version-badge"></span>
+							<span id="wn-new-chip" class="wn-new-chip hidden">__MSG_whatsNewUnreadChip__</span>
+						</div>
+						<p id="wn-hero-summary" class="wn-subtitle">__MSG_whatsNewSubtitle__</p>
+					</div>
+				</div>
+				<div class="wn-hero-actions">
+					<a class="wn-btn wn-btn-primary" href="../options/options.html">__MSG_whatsNewOpenSettings__</a>
+					<a
+						id="wn-release-link"
+						class="wn-btn wn-btn-secondary"
+						href="https://github.com/TheLaughingGhost/bili-cleaner/releases"
+						target="_blank"
+						rel="noopener noreferrer"
+					>__MSG_whatsNewViewRelease__</a>
+				</div>
+			</header>
+
+			<div id="wn-featured-meta" class="wn-meta-bar hidden">
+				<span id="wn-release-date" class="wn-meta-item"></span>
+			</div>
+
+			<div id="wn-highlights-grid" class="wn-highlights-grid" aria-live="polite"></div>
+
+			<aside class="wn-policy-note" aria-label="__MSG_whatsNewPolicyAriaLabel__">
+				<svg class="wn-policy-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+					<circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6" />
+					<path d="M10 9.1v4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+					<circle cx="10" cy="6.6" r="0.95" fill="currentColor" />
+				</svg>
+				<span id="wn-policy-text"></span>
+			</aside>
+		</section>
+
+		<section id="wn-history-section" class="wn-history-section hidden">
+			<div class="wn-section-head">
+				<h2>__MSG_whatsNewPreviousHeading__</h2>
+				<a
+					class="wn-all-releases-link"
+					href="https://github.com/TheLaughingGhost/bili-cleaner/releases"
+					target="_blank"
+					rel="noopener noreferrer"
+				>__MSG_whatsNewAllReleases__</a>
+			</div>
+			<div id="wn-history-list" class="wn-history-list"></div>
+		</section>
+	</main>
+</body>
+</html>

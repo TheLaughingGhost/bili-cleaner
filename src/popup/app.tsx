@@ -9,6 +9,7 @@ import {
     resolveEffectiveTheme,
     subscribeSystemTheme,
 } from "../utils/theme";
+import { resolvePendingWhatsNewVersion } from "../utils/whatsNewCore";
 import ChargingFilterBox, { ChargingFilterBoxHandle } from "./ChargingFilterBox";
 import ControlMenu from "./ControlMenu";
 import HiddenItemsBox, { ChargingHiddenState, HiddenItemsBoxHandle } from "./HiddenItemsBox";
@@ -21,10 +22,43 @@ function App(): JSX.Element {
         supported: false,
         items: [],
     });
+    const [pendingWhatsNewVersion, setPendingWhatsNewVersion] = React.useState<string | null>(() =>
+        Config.local
+            ? resolvePendingWhatsNewVersion(
+                  Config.local.pendingWhatsNewVersion,
+                  Config.local.lastSeenWhatsNewVersion
+              )
+            : null
+    );
     const messageHandlerRef = React.useRef<MessageHandler | null>(null);
     if (!messageHandlerRef.current) {
         messageHandlerRef.current = new MessageHandler();
     }
+
+    React.useEffect(() => {
+        let active = true;
+        const syncWhatsNew = () => {
+            if (!active || !Config.local) return;
+            setPendingWhatsNewVersion(
+                resolvePendingWhatsNewVersion(
+                    Config.local.pendingWhatsNewVersion,
+                    Config.local.lastSeenWhatsNewVersion
+                )
+            );
+        };
+        void Config.ready.then(syncWhatsNew);
+        const handleLocalChanges = (changes: StorageChangesObject) => {
+            if ("pendingWhatsNewVersion" in changes || "lastSeenWhatsNewVersion" in changes) {
+                syncWhatsNew();
+            }
+        };
+        Config.configLocalListeners.push(handleLocalChanges);
+        return () => {
+            active = false;
+            const idx = Config.configLocalListeners.indexOf(handleLocalChanges);
+            if (idx >= 0) Config.configLocalListeners.splice(idx, 1);
+        };
+    }, []);
 
     React.useEffect(() => {
         const syncTheme = (changes?: StorageChangesObject) => {
@@ -94,6 +128,10 @@ function App(): JSX.Element {
         chrome.runtime.sendMessage({ message: "openConfig", hash: location });
     }, []);
 
+    const openWhatsNew = React.useCallback(() => {
+        chrome.runtime.sendMessage({ message: "openWhatsNew" });
+    }, []);
+
     const sendTabMessage = React.useCallback((data: Message, callback?: (response: unknown) => void) => {
         const handler = messageHandlerRef.current;
         if (!handler) {
@@ -130,7 +168,11 @@ function App(): JSX.Element {
                 </div>
 
                 <div className="sbPopupHeaderActions">
-                    <ControlMenu openOptionsAt={openOptionsAt} />
+                    <ControlMenu
+                        openOptionsAt={openOptionsAt}
+                        openWhatsNew={openWhatsNew}
+                        pendingWhatsNewVersion={pendingWhatsNewVersion}
+                    />
                 </div>
             </header>
 

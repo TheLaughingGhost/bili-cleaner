@@ -2,15 +2,45 @@ import * as React from "react";
 
 interface ControlMenuProps {
     openOptionsAt: (section: string) => void;
+    openWhatsNew: () => void;
+    pendingWhatsNewVersion: string | null;
 }
 
 const GITHUB_REPO_URL = "https://github.com/TheLaughingGhost/bili-cleaner";
 
-function ControlMenu({ openOptionsAt }: ControlMenuProps): JSX.Element {
+function ControlMenu({ openOptionsAt, openWhatsNew, pendingWhatsNewVersion }: ControlMenuProps): JSX.Element {
     const optionsLabel = chrome.i18n.getMessage("optionsInfo") || chrome.i18n.getMessage("Options");
+    const whatsNewLabel = pendingWhatsNewVersion
+        ? chrome.i18n.getMessage("whatsNewBannerTitle", [`v${pendingWhatsNewVersion}`]) ||
+          chrome.i18n.getMessage("whatsNewOpenTooltip")
+        : chrome.i18n.getMessage("whatsNewOpenTooltip") || chrome.i18n.getMessage("whatsNewHeading");
 
     return (
         <div className="sbControlsMenu">
+            <button
+                type="button"
+                className={`sbHeaderIconBtn sbWhatsNewIconBtn${pendingWhatsNewVersion ? " has-unread" : ""}`}
+                title={whatsNewLabel}
+                aria-label={whatsNewLabel}
+                onClick={openWhatsNew}
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    width="15"
+                    height="15"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <path d="M12 3l1.9 4.7L18.6 9.6l-4.7 1.9L12 16.2l-1.9-4.7-4.7-1.9 4.7-1.9L12 3Z" />
+                    <path d="M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z" />
+                </svg>
+                {pendingWhatsNewVersion ? <span className="sbHeaderIconDot" aria-hidden="true" /> : null}
+            </button>
+
             <a
                 href={GITHUB_REPO_URL}
                 target="_blank"
