@@ -49,6 +49,12 @@ import {
     subscribeSystemTheme,
     ThemeMode,
 } from "./utils/theme";
+import {
+    computeNextLastSeenVersion,
+    getReleasePageUrl,
+    getWhatsNewReleaseEntry,
+    resolvePendingWhatsNewVersion,
+} from "./utils/whatsNewCore";
 
 let embed = false;
 let reloadingForLanguageChange = false;
@@ -216,7 +222,7 @@ function syncOptionsThemeUI(): void {
 }
 
 async function init() {
-    await waitFor(() => Config.config !== null, 5000, 10);
+    await waitFor(() => Config.config !== null && Config.local !== null, 5000, 10);
 
     // Apply and cache theme immediately before async locale fetch to avoid any theme flash
     const initialMode = normalizeThemeMode(Config.config.themeMode, Config.config.darkMode);
@@ -278,7 +284,7 @@ async function init() {
 
     const versionElement = document.getElementById("version");
     if (versionElement) {
-        versionElement.innerText = "v" + chrome.runtime.getManifest().version;
+        versionElement.textContent = "v" + chrome.runtime.getManifest().version;
     }
 
     // Remove header if needed
@@ -293,6 +299,8 @@ async function init() {
     } else {
         mountGhostBackdrop(document.getElementById("bc-ghost-backdrop"));
     }
+
+    syncWhatsNewBanner();
 
     if (!Config.configSyncListeners.includes(optionsConfigUpdateListener)) {
         Config.configSyncListeners.push(optionsConfigUpdateListener);
@@ -729,9 +737,173 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
     }
 }
 
+function createSparkleIconSvg(): SVGSVGElement {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "17");
+    svg.setAttribute("height", "17");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.85");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const p1 = document.createElementNS(ns, "path");
+    p1.setAttribute("d", "M12 3l1.9 4.7L18.6 9.6l-4.7 1.9L12 16.2l-1.9-4.7-4.7-1.9 4.7-1.9L12 3Z");
+    const p2 = document.createElementNS(ns, "path");
+    p2.setAttribute("d", "M19 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z");
+    svg.appendChild(p1);
+    svg.appendChild(p2);
+    return svg;
+}
+
+function createDismissIconSvg(): SVGSVGElement {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("width", "14");
+    svg.setAttribute("height", "14");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.8");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", "M4 4l8 8M12 4l-8 8");
+    svg.appendChild(path);
+    return svg;
+}
+
+function acknowledgeWhatsNew(pendingVersion: string): void {
+    if (!Config.local) return;
+    const nextLastSeen = computeNextLastSeenVersion(
+        chrome.runtime.getManifest().version,
+        pendingVersion,
+        Config.local.lastSeenWhatsNewVersion
+    );
+    if (nextLastSeen) {
+        Config.local.lastSeenWhatsNewVersion = nextLastSeen;
+    }
+    Config.local.pendingWhatsNewVersion = null;
+    syncWhatsNewBanner();
+}
+
+function syncWhatsNewBanner(): void {
+    const banner = document.getElementById("bc-whats-new-banner");
+    const versionElement = document.getElementById("version");
+    const pendingVersion = Config.local
+        ? resolvePendingWhatsNewVersion(
+              Config.local.pendingWhatsNewVersion,
+              Config.local.lastSeenWhatsNewVersion
+          )
+        : null;
+
+    if (versionElement) {
+        if (pendingVersion) {
+            versionElement.setAttribute("data-has-update", "true");
+            versionElement.title =
+                chrome.i18n.getMessage("whatsNewBannerTitle", [`v${pendingVersion}`]) ||
+                chrome.i18n.getMessage("whatsNewOpenTooltip");
+        } else {
+            versionElement.removeAttribute("data-has-update");
+            versionElement.title = chrome.i18n.getMessage("whatsNewOpenTooltip");
+        }
+    }
+
+    if (!banner) return;
+    if (embed || !pendingVersion) {
+        banner.classList.add("hidden");
+        banner.replaceChildren();
+        return;
+    }
+
+    const entry = getWhatsNewReleaseEntry(pendingVersion);
+    const titleText = chrome.i18n.getMessage("whatsNewBannerTitle", [`v${pendingVersion}`]);
+    const descText = entry
+        ? chrome.i18n.getMessage(entry.summaryKey)
+        : chrome.i18n.getMessage("whatsNewBannerFallbackDesc", [`v${pendingVersion}`]);
+
+    banner.replaceChildren();
+
+    const main = document.createElement("div");
+    main.className = "bc-whats-new-banner-main";
+
+    const iconWrap = document.createElement("span");
+    iconWrap.className = "bc-whats-new-banner-icon";
+    iconWrap.appendChild(createSparkleIconSvg());
+
+    const copy = document.createElement("div");
+    copy.className = "bc-whats-new-banner-copy";
+
+    const titleRow = document.createElement("div");
+    titleRow.className = "bc-whats-new-banner-title-row";
+
+    const title = document.createElement("h2");
+    title.className = "bc-whats-new-banner-title";
+    title.textContent = titleText;
+
+    const chip = document.createElement("span");
+    chip.className = "bc-whats-new-banner-badge";
+    chip.textContent = chrome.i18n.getMessage("whatsNewUnreadChip");
+
+    titleRow.appendChild(title);
+    titleRow.appendChild(chip);
+
+    const desc = document.createElement("p");
+    desc.className = "bc-whats-new-banner-desc";
+    desc.textContent = descText;
+
+    copy.appendChild(titleRow);
+    copy.appendChild(desc);
+    main.appendChild(iconWrap);
+    main.appendChild(copy);
+
+    const actions = document.createElement("div");
+    actions.className = "bc-whats-new-banner-actions";
+
+    const viewTipsBtn = document.createElement("a");
+    viewTipsBtn.className = "bc-whats-new-btn bc-whats-new-btn-primary";
+    viewTipsBtn.href = "../whats-new/index.html";
+    viewTipsBtn.target = "_blank";
+    viewTipsBtn.rel = "noopener noreferrer";
+    viewTipsBtn.textContent = chrome.i18n.getMessage("whatsNewBannerOpenTips");
+
+    const releaseBtn = document.createElement("a");
+    releaseBtn.className = "bc-whats-new-btn bc-whats-new-btn-secondary";
+    releaseBtn.href = getReleasePageUrl(pendingVersion);
+    releaseBtn.target = "_blank";
+    releaseBtn.rel = "noopener noreferrer";
+    releaseBtn.textContent = chrome.i18n.getMessage("whatsNewViewRelease");
+
+    const dismissBtn = document.createElement("button");
+    dismissBtn.type = "button";
+    dismissBtn.className = "bc-whats-new-dismiss";
+    const dismissLabel = chrome.i18n.getMessage("whatsNewDismiss");
+    dismissBtn.title = dismissLabel;
+    dismissBtn.setAttribute("aria-label", dismissLabel);
+    dismissBtn.appendChild(createDismissIconSvg());
+    dismissBtn.addEventListener("click", () => {
+        acknowledgeWhatsNew(pendingVersion);
+    });
+
+    actions.appendChild(viewTipsBtn);
+    actions.appendChild(releaseBtn);
+    actions.appendChild(dismissBtn);
+
+    banner.appendChild(main);
+    banner.appendChild(actions);
+    banner.classList.remove("hidden");
+}
+
 function optionsLocalConfigUpdateListener(changes: StorageChangesObject) {
     if (changes[SERVER_ROUTER_STORAGE_KEY] || changes.officialServers) {
         refreshServerStatus();
+    }
+    if ("pendingWhatsNewVersion" in changes || "lastSeenWhatsNewVersion" in changes) {
+        syncWhatsNewBanner();
     }
 }
 

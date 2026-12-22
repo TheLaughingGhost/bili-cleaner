@@ -2655,5 +2655,149 @@
     },
     "bcPopupModulePausedNotice": {
         "message": "$1已停用。"
+    },
+    "whatsNewPageTitle": {
+        "message": "更新提示 - Bili-Cleaner"
+    },
+    "whatsNewHeading": {
+        "message": "更新提示"
+    },
+    "whatsNewSubtitle": {
+        "message": "快速瀏覽 Bili-Cleaner 近期功能版本的重點更新與使用提示。"
+    },
+    "whatsNewUnreadChip": {
+        "message": "已更新"
+    },
+    "whatsNewOpenTooltip": {
+        "message": "更新提示與版本重點"
+    },
+    "whatsNewOpenSettings": {
+        "message": "開啟設定"
+    },
+    "whatsNewViewRelease": {
+        "message": "GitHub 版本說明"
+    },
+    "whatsNewReleasedOn": {
+        "message": "發布日期：$1"
+    },
+    "whatsNewPolicyAriaLabel": {
+        "message": "更新通知規則"
+    },
+    "whatsNewPolicyNote": {
+        "message": "自 $1 起，僅於功能或主版本升級時顯示非干擾式更新提示（小幅修正版本不會打擾）。"
+    },
+    "whatsNewPreviousHeading": {
+        "message": "過往功能版本"
+    },
+    "whatsNewAllReleases": {
+        "message": "在 GitHub 檢視所有版本"
+    },
+    "whatsNewKindAdded": {
+        "message": "新增"
+    },
+    "whatsNewKindImproved": {
+        "message": "最佳化"
+    },
+    "whatsNewKindFixed": {
+        "message": "修正"
+    },
+    "whatsNewFallbackTitle": {
+        "message": "已升級至 Bili-Cleaner $1"
+    },
+    "whatsNewFallbackDesc": {
+        "message": "Bili-Cleaner 已更新至 $1。您可以前往 GitHub 檢視完整更新日誌，或直接開啟設定開始使用。"
+    },
+    "whatsNewBannerTitle": {
+        "message": "Bili-Cleaner $1 更新重點"
+    },
+    "whatsNewBannerFallbackDesc": {
+        "message": "Bili-Cleaner 已更新至 $1。開啟更新提示了解本次新功能，或在 GitHub 閱讀完整版本說明。"
+    },
+    "whatsNewBannerOpenTips": {
+        "message": "檢視更新提示"
+    },
+    "whatsNewDismiss": {
+        "message": "關閉提示"
+    },
+    "whatsNewActionOpenUiCleaner": {
+        "message": "前往介面清理"
+    },
+    "whatsNewActionOpenChargingRules": {
+        "message": "前往充電專屬規則"
+    },
+    "whatsNewActionOpenVideoCleaner": {
+        "message": "前往影片清理"
+    },
+    "whatsNewActionOpenTextRules": {
+        "message": "前往文字規則"
+    },
+    "whatsNewV120Summary": {
+        "message": "彈窗隱藏項目總覽、圖示角標計數、獨立充電專屬清理模組，以及融入右側欄的內建片段管理面板。"
+    },
+    "whatsNewV120PopupTitle": {
+        "message": "彈窗隱藏項目總覽與角標計數"
+    },
+    "whatsNewV120PopupDesc": {
+        "message": "擴充圖示即時顯示目前頁面已清理項目數；點開彈窗可展開各清理器分組，檢視原始圖示、影片連結與動態連結，並隨時切換模組開關。"
+    },
+    "whatsNewV120ChargingTitle": {
+        "message": "獨立充電專屬清理分組"
+    },
+    "whatsNewV120ChargingDesc": {
+        "message": "充電專屬過濾升級為獨立側邊欄分組與開關，可依創作者同時隱藏充電專屬影片與充電專屬動態貼文。"
+    },
+    "whatsNewV120SidebarTitle": {
+        "message": "播放頁右側欄內建片段面板"
+    },
+    "whatsNewV120SidebarDesc": {
+        "message": "片段標記、章節快速填入、社群片段列表與頻道白名單整合至播放頁 UP 主資訊卡下方，風格與原生右側欄一致。"
+    },
+    "whatsNewV120StabilityTitle": {
+        "message": "播放頁載入穩定度提升"
+    },
+    "whatsNewV120StabilityDesc": {
+        "message": "強化播放頁 Vue SSR 掛載偵測，避免擴充面板在頁面初始化階段發生 DOM 衝突。"
+    },
+    "whatsNewV110Summary": {
+        "message": "側邊欄分組卡片化與模組開關、熱搜與搜尋提示清理，以及拆分的文字規則與屬性規則頁面。"
+    },
+    "whatsNewV110SidebarCardsTitle": {
+        "message": "側邊欄卡片化與模組獨立開關"
+    },
+    "whatsNewV110SidebarCardsDesc": {
+        "message": "於側邊欄各卡片標題旁直接切換介面清理、內容清理與影片清理，並依標題列、首頁、影片頁、動態頁與空間頁清晰分類。"
+    },
+    "whatsNewV110SearchCleanerTitle": {
+        "message": "搜尋欄熱搜與推薦提示清理"
+    },
+    "whatsNewV110SearchCleanerDesc": {
+        "message": "移除主搜尋框的推廣預留文字與彈窗熱搜區塊，同時完整保留即時輸入聯想與創作者空間內搜尋。"
+    },
+    "whatsNewV110RulesSplitTitle": {
+        "message": "文字規則與屬性規則獨立分頁"
+    },
+    "whatsNewV110RulesSplitDesc": {
+        "message": "於文字規則分頁中直接編輯各類別關鍵字與正規表示式，並在屬性規則設定最短影片時長門檻。"
+    },
+    "whatsNewV100Summary": {
+        "message": "首個公開版本，提供互動式介面清理、社群片段跳過與完整的英文及繁體中文在地化。"
+    },
+    "whatsNewV100CleanerTitle": {
+        "message": "互動式頁面元素與內容清理"
+    },
+    "whatsNewV100CleanerDesc": {
+        "message": "透過視覺化示意圖開關，彈性精簡 Bilibili 導覽列、首頁推薦、播放頁、留言區與動態頁元素。"
+    },
+    "whatsNewV100SkipperTitle": {
+        "message": "社群影片片段跳過與章節標記"
+    },
+    "whatsNewV100SkipperDesc": {
+        "message": "自動跳過、靜音或快轉贊助與無關片段，並支援一鍵帶入影片內建章節與鍵盤逐幀播放。"
+    },
+    "whatsNewV100LocaleThemeTitle": {
+        "message": "英繁雙語與零閃爍自動主題"
+    },
+    "whatsNewV100LocaleThemeDesc": {
+        "message": "支援淺色、深色與跟隨系統自動外觀切換，並提供英文與繁體中文即時語系切換。"
     }
 }

@@ -271,6 +271,12 @@ interface SBStorage {
 
     //  true, ; .
     lastSponsorRegexConfigCheckFailed: boolean;
+
+    // Unread feature/major update version pending display in Options/Popup.
+    pendingWhatsNewVersion: string | null;
+
+    // Highest version whose What's New notice was acknowledged or viewed.
+    lastSeenWhatsNewVersion: string | null;
 }
 
 class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
@@ -820,6 +826,8 @@ const localDefaults = {
     sponsorRegexRemoteConfig: null,
     lastSponsorRegexConfigCheck: 0,
     lastSponsorRegexConfigCheckFailed: false,
+    pendingWhatsNewVersion: null,
+    lastSeenWhatsNewVersion: null,
 };
 
 const Config = new ConfigClass(syncDefaults, localDefaults, migrateOldSyncFormats);

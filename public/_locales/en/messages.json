@@ -2655,5 +2655,149 @@
     },
     "bcPopupModulePausedNotice": {
         "message": "$1 is turned off."
+    },
+    "whatsNewPageTitle": {
+        "message": "What's New - Bili-Cleaner"
+    },
+    "whatsNewHeading": {
+        "message": "What's New"
+    },
+    "whatsNewSubtitle": {
+        "message": "Highlights and quick tips for recent Bili-Cleaner feature releases."
+    },
+    "whatsNewUnreadChip": {
+        "message": "Updated"
+    },
+    "whatsNewOpenTooltip": {
+        "message": "What's New & Update Tips"
+    },
+    "whatsNewOpenSettings": {
+        "message": "Open Settings"
+    },
+    "whatsNewViewRelease": {
+        "message": "GitHub Release"
+    },
+    "whatsNewReleasedOn": {
+        "message": "Released $1"
+    },
+    "whatsNewPolicyAriaLabel": {
+        "message": "Update notification policy"
+    },
+    "whatsNewPolicyNote": {
+        "message": "Non-intrusive update notices activate automatically for feature and major upgrades starting from $1 (patch fixes stay quiet)."
+    },
+    "whatsNewPreviousHeading": {
+        "message": "Previous Feature Releases"
+    },
+    "whatsNewAllReleases": {
+        "message": "All Releases on GitHub"
+    },
+    "whatsNewKindAdded": {
+        "message": "New"
+    },
+    "whatsNewKindImproved": {
+        "message": "Improved"
+    },
+    "whatsNewKindFixed": {
+        "message": "Fixed"
+    },
+    "whatsNewFallbackTitle": {
+        "message": "Updated to Bili-Cleaner $1"
+    },
+    "whatsNewFallbackDesc": {
+        "message": "Bili-Cleaner has been upgraded to $1. Review the full changelog and release highlights on GitHub, or jump straight into Settings."
+    },
+    "whatsNewBannerTitle": {
+        "message": "What's New in Bili-Cleaner $1"
+    },
+    "whatsNewBannerFallbackDesc": {
+        "message": "Bili-Cleaner was updated to $1. Open Update Tips to explore what changed, or read the full notes on GitHub."
+    },
+    "whatsNewBannerOpenTips": {
+        "message": "View Update Tips"
+    },
+    "whatsNewDismiss": {
+        "message": "Dismiss"
+    },
+    "whatsNewActionOpenUiCleaner": {
+        "message": "Open UI Cleaner"
+    },
+    "whatsNewActionOpenChargingRules": {
+        "message": "Open Charge-Only Rules"
+    },
+    "whatsNewActionOpenVideoCleaner": {
+        "message": "Open Video Cleaner"
+    },
+    "whatsNewActionOpenTextRules": {
+        "message": "Open Text Rules"
+    },
+    "whatsNewV120Summary": {
+        "message": "Popup hidden-items inspector, live toolbar count badge, standalone Charge-Only Cleaner, and native right-sidebar video fragments."
+    },
+    "whatsNewV120PopupTitle": {
+        "message": "Popup Hidden-Items Inspector & Count Badge"
+    },
+    "whatsNewV120PopupDesc": {
+        "message": "See how many items are cleaned on the toolbar badge, and expand each cleaner group in the popover to inspect hidden icons, video links, and dynamic posts with live switches."
+    },
+    "whatsNewV120ChargingTitle": {
+        "message": "Standalone Charge-Only Cleaner"
+    },
+    "whatsNewV120ChargingDesc": {
+        "message": "Charge-only filtering now has its own sidebar group and independent toggle, hiding both charge-only videos and charge-only dynamic posts per creator."
+    },
+    "whatsNewV120SidebarTitle": {
+        "message": "Builtin Watch-Page Fragments Panel"
+    },
+    "whatsNewV120SidebarDesc": {
+        "message": "Video segment capture, chapter quick-marking, community segments, and channel whitelist now sit cleanly beneath the creator card in the watch-page right sidebar."
+    },
+    "whatsNewV120StabilityTitle": {
+        "message": "Reliable Watch-Page Hydration"
+    },
+    "whatsNewV120StabilityDesc": {
+        "message": "Hardened Vue SSR hydration detection across watch pages so sidebar mounting never conflicts with Bilibili's initial page render."
+    },
+    "whatsNewV110Summary": {
+        "message": "Cardified sidebar groups with per-module switches, hot-search & placeholder cleaners, and split Text & Attribute Rules."
+    },
+    "whatsNewV110SidebarCardsTitle": {
+        "message": "Cardified Sidebar & Per-Module Switches"
+    },
+    "whatsNewV110SidebarCardsDesc": {
+        "message": "Toggle UI Cleaner, Content Cleaner, or Video Cleaner directly beside each sidebar card header, with dedicated sub-pages for Title Bar, Main Page, Video Page, Dynamic, and Space."
+    },
+    "whatsNewV110SearchCleanerTitle": {
+        "message": "Search Popover Trending & Placeholder Cleaners"
+    },
+    "whatsNewV110SearchCleanerDesc": {
+        "message": "Hide trending hot searches and promoted search placeholders across Bilibili headers while preserving live autocomplete suggestions and creator Space search."
+    },
+    "whatsNewV110RulesSplitTitle": {
+        "message": "Merged Text Rules & Attribute Rules"
+    },
+    "whatsNewV110RulesSplitDesc": {
+        "message": "Edit custom keyword/regex rules inline beside each text filter tab, and configure minimum video duration in Attribute Rules."
+    },
+    "whatsNewV100Summary": {
+        "message": "Initial public release with interactive UI Cleaner, community Video Segment Skipper, and full English + Traditional Chinese localization."
+    },
+    "whatsNewV100CleanerTitle": {
+        "message": "Interactive Page Element & Content Cleaner"
+    },
+    "whatsNewV100CleanerDesc": {
+        "message": "Visual diagram toggles for decluttering Bilibili navigation bars, feeds, watch pages, comments, and dynamic timelines."
+    },
+    "whatsNewV100SkipperTitle": {
+        "message": "Community Segment Skipper & Built-in Chapters"
+    },
+    "whatsNewV100SkipperDesc": {
+        "message": "Automatically skip, mute, or fast-forward sponsor segments with 1-click built-in chapter marking and keyboard frame stepping."
+    },
+    "whatsNewV100LocaleThemeTitle": {
+        "message": "English, Traditional Chinese & Auto Theme"
+    },
+    "whatsNewV100LocaleThemeDesc": {
+        "message": "Zero-flash Light, Dark, and System Auto appearance with live English and Traditional Chinese language switching."
     }
 }

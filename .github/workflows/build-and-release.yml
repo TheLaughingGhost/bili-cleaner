@@ -190,11 +190,13 @@ jobs:
           echo "build_channel=$BUILD_CHANNEL" >> "$GITHUB_OUTPUT"
           echo "Build channel: $BUILD_CHANNEL"
 
-      - name: Run unit tests (cleaner, built-in fragments, i18n/theme safety, CWS publisher, package verifier)
+      - name: Run unit tests (cleaner, built-in fragments, video sidebar, i18n/theme, What's New, CWS publisher, package verifier)
         run: |
           node --experimental-strip-types --test scripts/test-cleaner.mjs
           node --experimental-strip-types --test scripts/test-builtin-fragments.mjs
+          node --experimental-strip-types --test scripts/test-video-fragment-panel.mjs
           node --experimental-strip-types --test scripts/test-i18n-and-theme.mjs
+          node --experimental-strip-types --test scripts/test-whats-new.mjs
           node --test scripts/test-publish-cws.mjs
           node --test scripts/test-verify-package.mjs
 

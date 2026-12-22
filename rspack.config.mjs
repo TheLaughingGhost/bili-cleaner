@@ -108,6 +108,7 @@ export default defineConfig((_env, argv) => {
             options: "./src/options.ts",
             permissions: "./src/permissions.ts",
             popup: "./src/popup/popupRender.tsx",
+            whatsNew: "./src/whatsNew.ts",
         },
         output: {
             path: path.resolve("dist"),

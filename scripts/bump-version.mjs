@@ -26,6 +26,15 @@ export function computeNextVersion(currentVersion, spec) {
     throw new Error(`Invalid bump spec "${spec}". Expected patch, minor, major, or X.Y.Z.`);
 }
 
+export function isFeatureBumpVersion(previousVersion, nextVersion) {
+    const prev = SEMVER_RE.exec(String(previousVersion || "").trim());
+    const next = SEMVER_RE.exec(String(nextVersion || "").trim());
+    if (!prev || !next) return false;
+    const [pMaj, pMin] = [Number(prev[1]), Number(prev[2])];
+    const [nMaj, nMin] = [Number(next[1]), Number(next[2])];
+    return nMaj > pMaj || (nMaj === pMaj && nMin > pMin);
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
     const args = process.argv.slice(2);
@@ -57,6 +66,21 @@ if (isMain) {
             fs.writeFileSync(abs, JSON.stringify(json, null, rel.startsWith("manifest/") ? 4 : 2) + "\n", "utf8");
         }
         console.log(`${dryRun ? "[dry-run] " : ""}Updated ${rel}: ${prev} -> ${nextVersion}`);
+    }
+
+    if (isFeatureBumpVersion(currentVersion, nextVersion)) {
+        const whatsNewPath = path.join(root, "src/utils/whatsNewCore.ts");
+        const hasReleaseEntry =
+            fs.existsSync(whatsNewPath) &&
+            fs.readFileSync(whatsNewPath, "utf8").includes(`version: "${nextVersion}"`);
+        if (!hasReleaseEntry) {
+            console.log(
+                `\n[What's New] Feature/major release v${nextVersion} detected:\n` +
+                    `  - Add release highlights for "${nextVersion}" in src/utils/whatsNewCore.ts\n` +
+                    `  - Add matching en & zh_TW keys in public/_locales/{en,zh_TW}/messages.json\n` +
+                    `  - Update CHANGELOG.md before tagging v${nextVersion}`
+            );
+        }
     }
 
     if (!dryRun) {
