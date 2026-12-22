@@ -40,6 +40,7 @@ import {
     mountCleanerPreferences,
 } from "./options/cleaner/CleanerPreferences";
 import { mountSettingsSyncSection } from "./options/cleaner/SettingsSyncSection";
+import { mountSidebarSyncStatus } from "./options/cleaner/SyncStatusIndicator";
 import { mountGhostBackdrop } from "./utils/ghostBackdrop";
 import {
     applyThemeToDocument,
@@ -397,6 +398,18 @@ async function init() {
         initialCleanerTab
     );
     mountSettingsSyncSection(document.getElementById("bc-settings-sync-root"));
+    mountSidebarSyncStatus(document.getElementById("bc-sidebar-sync-root"), () => {
+        const advancedTab = document.querySelector<HTMLElement>('.tab-heading[data-tab-id="advanced"]');
+        if (advancedTab) {
+            activateSidebarTab(advancedTab, true);
+        }
+        window.requestAnimationFrame(() => {
+            const syncRoot = document.getElementById("bc-settings-sync-root");
+            if (syncRoot) {
+                syncRoot.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            }
+        });
+    });
     const initialPanelId = initialMenuItem?.getAttribute("data-for") || "cleaner";
     document.getElementById(initialPanelId)?.classList.remove("hidden");
 

@@ -293,15 +293,18 @@ export async function uploadSettingsToCloud(params: {
         }
     }
 
+    Config.reportExternalSyncEvent({ type: "write-start", count: 1 });
     try {
         await setSyncItems(chunked.storageEntries);
         if (staleKeys.length > 0) {
             await removeSyncKeys(staleKeys);
         }
     } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to upload snapshot to Chrome Cloud.";
+        Config.reportExternalSyncEvent({ type: "write-error", count: 1, error: message });
         return {
             ok: false,
-            error: err instanceof Error ? err.message : "Failed to upload snapshot to Chrome Cloud.",
+            error: message,
         };
     }
 
@@ -312,10 +315,18 @@ export async function uploadSettingsToCloud(params: {
         settings: envelope.settings,
     });
 
+    Config.reportExternalSyncEvent({
+        type: "write-success",
+        count: 1,
+        timestamp: chunked.meta.updatedAt,
+        source: "cloud-upload",
+    });
+
     return { ok: true, meta: chunked.meta };
 }
 
 export async function clearCloudBackupSnapshot(): Promise<{ ok: true } | { ok: false; error: string }> {
+    Config.reportExternalSyncEvent({ type: "write-start", count: 1 });
     try {
         const existingItems = await getAllSyncItems();
         const keysToRemove: string[] = [];
@@ -334,11 +345,19 @@ export async function clearCloudBackupSnapshot(): Promise<{ ok: true } | { ok: f
             }
         }
         await removeSyncKeys(keysToRemove);
+        Config.reportExternalSyncEvent({
+            type: "write-success",
+            count: 1,
+            timestamp: new Date().toISOString(),
+            source: "cloud-clear",
+        });
         return { ok: true };
     } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to clear Chrome Cloud snapshot.";
+        Config.reportExternalSyncEvent({ type: "write-error", count: 1, error: message });
         return {
             ok: false,
-            error: err instanceof Error ? err.message : "Failed to clear Chrome Cloud snapshot.",
+            error: message,
         };
     }
 }

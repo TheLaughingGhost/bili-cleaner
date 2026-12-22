@@ -2,6 +2,12 @@ import { isFirefox } from "../utils/";
 import { SERVER_ROUTER_STORAGE_KEY } from "./serverConfig";
 import { logLocalStorageError } from "../utils/storage";
 import { isCloudBackupStorageKey, LOCAL_MERGE_BASE_KEY } from "../utils/settingsBackupCore";
+import {
+    createInitialLiveSyncStatus,
+    LiveSyncEvent,
+    LiveSyncStatusSnapshot,
+    transitionLiveSyncStatus,
+} from "../utils/syncStatusCore";
 
 export interface SyncStorage {
     invidiousInstances: string[];
@@ -29,6 +35,7 @@ export type Keybind = {
 export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     configLocalListeners: Array<(changes: StorageChangesObject) => unknown> = [];
     configSyncListeners: Array<(changes: StorageChangesObject) => unknown> = [];
+    syncStatusListeners: Array<(status: LiveSyncStatusSnapshot) => unknown> = [];
     syncDefaults: T;
     localDefaults: U;
     cachedSyncConfig: T | null = null;
@@ -39,6 +46,10 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     inDeArrow = false;
     private pendingSync = new Map<string, { value: unknown }>();
     private nextToUpdate = new Map<string, { value: unknown }>();
+    private recentLocalWriteExpiry = new Map<string, number>();
+    private liveSyncStatus: LiveSyncStatusSnapshot = createInitialLiveSyncStatus(
+        typeof navigator !== "undefined" && typeof navigator.onLine === "boolean" ? navigator.onLine : true
+    );
 
     constructor(
         syncDefaults: T,
@@ -56,25 +67,90 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
         });
     }
 
+    getLiveSyncStatus(): LiveSyncStatusSnapshot {
+        return this.liveSyncStatus;
+    }
+
+    reportExternalSyncEvent(event: LiveSyncEvent): void {
+        this.emitSyncEvent(event);
+    }
+
+    private emitSyncEvent(event: LiveSyncEvent): void {
+        const next = transitionLiveSyncStatus(this.liveSyncStatus, event);
+        if (next === this.liveSyncStatus) {
+            return;
+        }
+        this.liveSyncStatus = next;
+        for (let i = 0; i < this.syncStatusListeners.length; i++) {
+            try {
+                this.syncStatusListeners[i](next);
+            } catch (err) {
+                console.warn("[BSB] syncStatusListener error", err);
+            }
+        }
+    }
+
+    private markLocalWriteKeys(keys: Iterable<string>): void {
+        const now = Date.now();
+        const expiry = now + 2500;
+        for (const [k, exp] of this.recentLocalWriteExpiry) {
+            if (exp < now) {
+                this.recentLocalWriteExpiry.delete(k);
+            }
+        }
+        for (const key of keys) {
+            this.recentLocalWriteExpiry.set(key, expiry);
+        }
+    }
+
+    private isRecentLocalWrite(key: string): boolean {
+        const exp = this.recentLocalWriteExpiry.get(key);
+        if (exp === undefined) {
+            return false;
+        }
+        if (exp < Date.now()) {
+            this.recentLocalWriteExpiry.delete(key);
+            return false;
+        }
+        return true;
+    }
+
     configProxy(): StorageObjects<T, U> {
         const pendingSync = this.pendingSync;
         const nextToUpdate = this.nextToUpdate;
         const writeSync = (items: Map<string, { value: unknown }>) => {
             const values = Object.fromEntries([...items].map(([key, entry]) => [key, this.serializeSyncValue(key, entry.value)]));
+            this.markLocalWriteKeys(items.keys());
+            this.emitSyncEvent({ type: "write-start", count: 1 });
             chrome.storage.sync.set(values, () => {
-                if (chrome.runtime.lastError) {
-                    console.error("Could not save settings:", chrome.runtime.lastError.message);
-                }
+                const error = chrome.runtime.lastError;
+                this.markLocalWriteKeys(items.keys());
                 for (const [key, entry] of items) {
                     if (pendingSync.get(key) === entry) {
                         pendingSync.delete(key);
                     }
+                }
+                if (error) {
+                    console.error("Could not save settings:", error.message);
+                    this.emitSyncEvent({
+                        type: "write-error",
+                        count: 1,
+                        error: error.message || "Could not save settings to Chrome Sync",
+                    });
+                } else {
+                    this.emitSyncEvent({
+                        type: "write-success",
+                        count: 1,
+                        timestamp: new Date().toISOString(),
+                        source: "local",
+                    });
                 }
             });
         };
         chrome.storage.onChanged.addListener((changes: { [key: string]: chrome.storage.StorageChange }, areaName) => {
             if (areaName === "sync") {
                 const currentChanges: StorageChangesObject = {};
+                let hasRemoteChange = false;
                 for (const key in changes) {
                     if (isCloudBackupStorageKey(key)) {
                         continue;
@@ -85,8 +161,18 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                     if (pending && JSON.stringify(pending.value) !== JSON.stringify(newValue)) {
                         continue;
                     }
+                    if (!pending && !this.isRecentLocalWrite(key)) {
+                        hasRemoteChange = true;
+                    }
                     this.cachedSyncConfig![key] = newValue;
                     currentChanges[key] = { ...changes[key], newValue };
+                }
+
+                if (hasRemoteChange) {
+                    this.emitSyncEvent({
+                        type: "remote-change",
+                        timestamp: new Date().toISOString(),
+                    });
                 }
 
                 if (Object.keys(currentChanges).length) {
@@ -154,9 +240,30 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             },
 
             deleteProperty(obj: SyncStorage, prop: keyof SyncStorage) {
-                nextToUpdate.delete(prop);
-                pendingSync.delete(prop);
-                void chrome.storage.sync.remove(<string>prop);
+                const key = String(prop);
+                nextToUpdate.delete(key);
+                pendingSync.delete(key);
+                self.markLocalWriteKeys([key]);
+                self.emitSyncEvent({ type: "write-start", count: 1 });
+                chrome.storage.sync.remove(key, () => {
+                    const error = chrome.runtime.lastError;
+                    self.markLocalWriteKeys([key]);
+                    if (error) {
+                        console.error("Could not remove setting:", error.message);
+                        self.emitSyncEvent({
+                            type: "write-error",
+                            count: 1,
+                            error: error.message || "Could not remove setting from Chrome Sync",
+                        });
+                    } else {
+                        self.emitSyncEvent({
+                            type: "write-success",
+                            count: 1,
+                            timestamp: new Date().toISOString(),
+                            source: "local",
+                        });
+                    }
+                });
 
                 return true;
             },
@@ -226,9 +333,13 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
             serialized[key] = this.serializeSyncValue(key, normalized);
         }
 
+        this.markLocalWriteKeys(pendingItems.keys());
+        this.emitSyncEvent({ type: "write-start", count: 1 });
+
         return new Promise<void>((resolve, reject) => {
             chrome.storage.sync.set(serialized, () => {
                 const error = chrome.runtime.lastError;
+                this.markLocalWriteKeys(pendingItems.keys());
                 for (const [key, entry] of pendingItems) {
                     if (this.pendingSync.get(key) === entry) {
                         this.pendingSync.delete(key);
@@ -241,9 +352,21 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                             Reflect.set(this.cachedSyncConfig, key, prev);
                         }
                     }
-                    reject(new Error(error.message || "Failed to save settings to chrome.storage.sync"));
+                    const message = error.message || "Failed to save settings to chrome.storage.sync";
+                    this.emitSyncEvent({
+                        type: "write-error",
+                        count: 1,
+                        error: message,
+                    });
+                    reject(new Error(message));
                     return;
                 }
+                this.emitSyncEvent({
+                    type: "write-success",
+                    count: 1,
+                    timestamp: new Date().toISOString(),
+                    source: "batch",
+                });
                 resolve();
             });
         });

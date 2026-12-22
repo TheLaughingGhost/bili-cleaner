@@ -3187,5 +3187,117 @@
     },
     "bcMergeApplyAndUpload": {
         "message": "Apply & Upload to Cloud"
+    },
+    "bcSyncStatusSrcLocal": {
+        "message": "Local change"
+    },
+    "bcSyncStatusSrcRemote": {
+        "message": "Synced from another device"
+    },
+    "bcSyncStatusSrcBatch": {
+        "message": "Merged settings"
+    },
+    "bcSyncStatusSrcCloudUpload": {
+        "message": "Chrome Cloud snapshot"
+    },
+    "bcSyncStatusSrcCloudClear": {
+        "message": "Cloud snapshot cleared"
+    },
+    "bcSyncStatusSrcAuto": {
+        "message": "Auto-sync active"
+    },
+    "bcSyncLiveSyncingShort": {
+        "message": "Syncing..."
+    },
+    "bcSyncLiveSyncedShort": {
+        "message": "Synced"
+    },
+    "bcSyncLiveRemoteShort": {
+        "message": "Updated from cloud"
+    },
+    "bcSyncLiveIdleShort": {
+        "message": "Chrome Sync"
+    },
+    "bcSyncLiveOfflineShort": {
+        "message": "Offline · Local"
+    },
+    "bcSyncLiveCloudUpdateShort": {
+        "message": "Cloud update"
+    },
+    "bcSyncLiveDivergedShort": {
+        "message": "Cloud diverged"
+    },
+    "bcSyncLiveErrorShort": {
+        "message": "Sync error"
+    },
+    "bcSyncLiveSyncingTitle": {
+        "message": "Syncing settings to Chrome..."
+    },
+    "bcSyncLiveSyncingPending": {
+        "message": "$COUNT$ sync operation(s) in progress",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcSyncLiveSyncingOne": {
+        "message": "Writing changes to Chrome Sync storage"
+    },
+    "bcSyncLivePillSyncing": {
+        "message": "Syncing"
+    },
+    "bcSyncLiveErrorTitle": {
+        "message": "Chrome Sync attention needed"
+    },
+    "bcSyncLiveErrorDetail": {
+        "message": "Last Chrome Sync write failed."
+    },
+    "bcSyncLivePillError": {
+        "message": "Error"
+    },
+    "bcSyncLiveOfflineTitle": {
+        "message": "Offline — changes saved locally"
+    },
+    "bcSyncLiveOfflineDetail": {
+        "message": "Chrome will sync your settings automatically once you are back online."
+    },
+    "bcSyncLivePillOffline": {
+        "message": "Offline"
+    },
+    "bcSyncLiveDivergedTitle": {
+        "message": "Live Sync active · Cloud snapshot diverged"
+    },
+    "bcSyncLiveDivergedDetail": {
+        "message": "Local settings and your Chrome Cloud snapshot both changed — click Download & Merge to review."
+    },
+    "bcSyncLiveCloudUpdateTitle": {
+        "message": "Live Sync active · Cloud snapshot updated"
+    },
+    "bcSyncLiveCloudUpdateDetail": {
+        "message": "A newer Chrome Cloud snapshot is available — click Download & Merge to inspect."
+    },
+    "bcSyncLiveRemoteTitle": {
+        "message": "Updated from Chrome Sync"
+    },
+    "bcSyncLiveSyncedTitle": {
+        "message": "All settings synced"
+    },
+    "bcSyncLiveLastSyncedMeta": {
+        "message": "Last synced $TIME$ · $SOURCE$",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "source": { "content": "$2" }
+        }
+    },
+    "bcSyncLiveIdleTitle": {
+        "message": "Live Chrome Sync active"
+    },
+    "bcSyncLiveIdleDetail": {
+        "message": "Changes sync automatically across your signed-in Chrome browsers."
+    },
+    "bcSyncLivePillActive": {
+        "message": "Live Sync"
+    },
+    "bcSyncSidebarOpenHint": {
+        "message": "Open Settings Backup & Chrome Cloud Sync"
     }
 }

@@ -44,7 +44,8 @@
                 "src/utils/extensionSettings.ts",
                 "src/utils/scriptInjector.ts",
                 "src/utils/settingsBackupCore.ts",
-                "src/utils/settingsCloudStorage.ts"
+                "src/utils/settingsCloudStorage.ts",
+                "src/utils/syncStatusCore.ts"
             ],
             "rules": {
                 "@typescript-eslint/consistent-type-assertions": [
@@ -58,8 +59,10 @@
                 "src/options/cleaner/CleanerPreferences.tsx",
                 "src/options/cleaner/SettingsMergeModal.tsx",
                 "src/options/cleaner/SettingsSyncSection.tsx",
+                "src/options/cleaner/SyncStatusIndicator.tsx",
                 "src/utils/settingsBackupCore.ts",
-                "src/utils/settingsCloudStorage.ts"
+                "src/utils/settingsCloudStorage.ts",
+                "src/utils/syncStatusCore.ts"
             ],
             "rules": {
                 "curly": ["error", "all"]

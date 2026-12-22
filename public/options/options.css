@@ -293,14 +293,14 @@ svg {
 	max-width: 1320px;
 	height: 100vh;
 	margin: 0 auto;
-	padding: 32px clamp(32px, 5vw, 72px);
+	padding: 24px clamp(32px, 5vw, 72px);
 }
 
 /* Frosted Glass Sidebar */
 #menubar {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 5px;
 	flex: 0 0 264px;
 	min-width: 248px;
 	max-width: 272px;
@@ -308,7 +308,7 @@ svg {
 	overflow-y: auto;
 	border-radius: 20px;
 	margin: 0;
-	padding: 10px 10px 9px;
+	padding: 9px 10px 8px;
 	z-index: 10;
 	background-color: var(--menu-background);
 	backdrop-filter: blur(26px) saturate(180%);
@@ -320,7 +320,7 @@ svg {
 
 #title {
 	text-align: center;
-	padding: 0 8px 7px;
+	padding: 0 8px 6px;
 	border-bottom: 1px solid var(--hairline);
 	display: flex;
 	flex-direction: column;
@@ -330,8 +330,8 @@ svg {
 }
 
 #title .profilepic {
-	height: 28px;
-	width: 28px;
+	height: 26px;
+	width: 26px;
 	border-radius: 8px;
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 }
@@ -404,14 +404,14 @@ svg {
 #navigation {
 	display: flex;
 	flex-direction: column;
-	gap: 6px;
+	gap: 5px;
 }
 
 .bc-nav-group {
 	display: flex;
 	flex-direction: column;
 	gap: 1px;
-	padding: 5px;
+	padding: 4px 5px;
 	border-radius: 13px;
 	background-color: var(--nav-card-bg);
 	border: 1px solid var(--nav-card-border);
@@ -1876,6 +1876,10 @@ input:checked + .slider:before {
 		align-items: center;
 		justify-content: center;
 		gap: 8px;
+	}
+
+	#menubar #bc-sidebar-sync-root {
+		flex: 0 1 200px;
 	}
 
 	#menubar .bc-sidebar-language {

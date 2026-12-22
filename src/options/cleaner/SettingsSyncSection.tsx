@@ -27,6 +27,8 @@ import {
     SettingsMergeApplyPayload,
     SettingsMergeModal,
 } from "./SettingsMergeModal";
+import { resolveDisplaySyncStatus } from "../../utils/syncStatusCore";
+import { LiveSyncStatusStrip, useLiveSyncStatus } from "./SyncStatusIndicator";
 
 interface PendingMergeSession {
     plan: ThreeWayMergePlan;
@@ -523,8 +525,14 @@ export function SettingsSyncSection(): JSX.Element {
         }
     };
 
+    const liveStatus = useLiveSyncStatus();
     const relation = cloudState?.relation ?? "none";
     const relationPill = getRelationPillMeta(relation);
+    const liveDisplaySummary = resolveDisplaySyncStatus(
+        liveStatus,
+        cloudState ? cloudState.relation : null,
+        cloudState?.cloudError ?? null
+    );
     const bytesInUse = cloudState?.syncBytesInUse ?? 0;
     const quotaBytes = cloudState?.syncQuotaBytes ?? CHROME_SYNC_QUOTA_BYTES;
     const quotaPct = Math.min(100, Math.round((bytesInUse / Math.max(1, quotaBytes)) * 100));
@@ -546,6 +554,8 @@ export function SettingsSyncSection(): JSX.Element {
                     </div>
                 </div>
             </div>
+
+            <LiveSyncStatusStrip summary={liveDisplaySummary} />
 
             {banner && (
                 <div
