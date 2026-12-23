@@ -335,6 +335,7 @@ export class VideoFragmentPanel {
             host.id = VIDEO_FRAGMENT_PANEL_ID;
             host.setAttribute("data-bc-role", "video-fragment-panel");
             host.style.margin = "0 0 18px 0";
+            host.style.pointerEvents = "auto";
             const shadowRoot = host.attachShadow({ mode: "open" });
             const mountNode = document.createElement("div");
             shadowRoot.appendChild(mountNode);

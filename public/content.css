@@ -1375,12 +1375,13 @@ div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
     display: none !important;
 }
 
-/* Built-in watch-page right-sidebar Video Fragments panel spacing (matches Bilibili's 18px module gap) */
+/* Built-in watch-page right-sidebar Video Fragments panel spacing & hit-testing (matches Bilibili's 18px module gap and overrides .right-container pointer-events: none) */
 #bcVideoFragmentPanel[data-bc-role="video-fragment-panel"] {
     display: block;
     width: 100%;
     margin: 0 0 18px 0 !important;
     padding: 0;
     box-sizing: border-box;
+    pointer-events: auto !important;
 }
 

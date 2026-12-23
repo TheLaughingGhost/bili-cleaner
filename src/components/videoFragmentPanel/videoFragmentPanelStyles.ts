@@ -6,6 +6,7 @@ export const VIDEO_FRAGMENT_PANEL_STYLES = /* css */ `
     width: 100%;
     margin: 0 0 18px 0 !important;
     box-sizing: border-box;
+    pointer-events: auto !important;
     font-family:
         "PingFang SC",
         "PingFang TC",

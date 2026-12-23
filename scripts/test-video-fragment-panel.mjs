@@ -633,7 +633,7 @@ test("sortCommunitySegments orders segments by start time then end time without 
     assert.equal(input[0].UUID, "b");
 });
 
-test("VideoFragmentPanel enforces an 18px bottom gap against Bilibili light-DOM resets without breaking display:none hiding", async () => {
+test("VideoFragmentPanel enforces an 18px bottom gap and pointer-events:auto against Bilibili light-DOM resets without breaking display:none hiding", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const { fileURLToPath } = await import("node:url");
@@ -648,6 +648,11 @@ test("VideoFragmentPanel enforces an 18px bottom gap against Bilibili light-DOM 
         /:host\s*\{[\s\S]*?margin:\s*0\s+0\s+18px\s+0\s*!important;/,
         "Shadow DOM :host must enforce 18px bottom margin with !important so light-DOM resets cannot zero it out"
     );
+    assert.match(
+        VIDEO_FRAGMENT_PANEL_STYLES,
+        /:host\s*\{[\s\S]*?pointer-events:\s*auto\s*!important;/,
+        "Shadow DOM :host must restore pointer-events:auto because Bilibili .right-container sets pointer-events:none"
+    );
     const hostRuleMatch = contentCss.match(
         /#bcVideoFragmentPanel\[data-bc-role="video-fragment-panel"\]\s*\{([\s\S]*?)\}/
     );
@@ -657,6 +662,11 @@ test("VideoFragmentPanel enforces an 18px bottom gap against Bilibili light-DOM 
         /margin:\s*0\s+0\s+18px\s+0\s*!important;/,
         "content.css #bcVideoFragmentPanel rule must preserve the 18px bottom gap matching Bilibili sidebar blocks"
     );
+    assert.match(
+        hostRuleMatch[1],
+        /pointer-events:\s*auto\s*!important;/,
+        "content.css #bcVideoFragmentPanel rule must restore pointer-events:auto inside .right-container-inner"
+    );
     assert.equal(
         /display:\s*block\s*!important/.test(hostRuleMatch[1]),
         false,
@@ -665,6 +675,10 @@ test("VideoFragmentPanel enforces an 18px bottom gap against Bilibili light-DOM 
     assert.ok(
         panelTsx.includes('host.style.margin = "0 0 18px 0";'),
         "VideoFragmentPanel must also initialize host.style.margin to 0 0 18px 0"
+    );
+    assert.ok(
+        panelTsx.includes('host.style.pointerEvents = "auto";'),
+        "VideoFragmentPanel must also initialize host.style.pointerEvents to auto"
     );
 });
 
