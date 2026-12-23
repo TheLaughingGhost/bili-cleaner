@@ -4,47 +4,23 @@ export function isVisible(element: HTMLElement | null, ignoreWidth = false): boo
     }
     const doc = element.ownerDocument;
 
-    // Special case for when a video is first loaded, and the main video element is technically hidden
-    if (
-        element.tagName === "VIDEO" &&
-        (element.classList.contains("html5-main-video") ||
-            element.id === "player" ||
-            element.id === "player_html5_api") &&
-        [...doc.querySelectorAll("video")].filter((v) => v.duration).length === 1 &&
-        (element as HTMLVideoElement).duration
-    ) {
-        return true;
-    }
-
     if (element.offsetHeight === 0 || (element.offsetWidth === 0 && !ignoreWidth)) {
         return false;
     }
 
-    const boundingRect = element?.getBoundingClientRect();
+    const boundingRect = element.getBoundingClientRect();
     const elementAtPoint =
         doc.elementFromPoint(
             boundingRect.left + boundingRect.width / 2,
             boundingRect.top + boundingRect.height / 2
         ) || doc.elementFromPoint(boundingRect.left, boundingRect.top);
 
-    if (!elementAtPoint && element.id === "movie_player" && boundingRect.top < 0) {
-        return true;
-    }
-
     if (
         elementAtPoint === element ||
-        (!!elementAtPoint && element.contains(elementAtPoint)) ||
-        (!!elementAtPoint && elementAtPoint.contains(element))
+        (Boolean(elementAtPoint) && element.contains(elementAtPoint)) ||
+        (Boolean(elementAtPoint) && elementAtPoint.contains(element))
     ) {
         return true;
-    }
-
-    // Hover previews will have their controls appear on top, go back to the nearest player
-    // to make sure this is the correct element.
-    // If a hover preview is inactive, it will instead have the thumbnail as the top element, which
-    // is at a different tree to the video player, so it will properly return false for this.
-    if (element.tagName === "VIDEO") {
-        return !!elementAtPoint?.closest(".html5-video-player")?.contains(element);
     }
 
     return false;

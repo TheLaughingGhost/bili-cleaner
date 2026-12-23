@@ -49,13 +49,6 @@ export interface ContentUIRegistryState {
     lastPreviewBarUpdate: NewVideoID | null;
 }
 
-export interface LastKnownVideoTimeState {
-    videoTime: number | null;
-    preciseTime: number | null;
-    fromPause: boolean;
-    approximateDelay: number | null;
-}
-
 export interface ContentEventMeta {
     source: string;
     timestamp: number;
@@ -90,13 +83,6 @@ export interface ContentEventMap {
         UUID: SegmentUUID;
         segment: SponsorTime;
         reason: "popupHide" | "voteDown" | "voteUp" | "categoryVote";
-    };
-    [CONTENT_EVENTS.SKIP_EXECUTED]: {
-        skipTime: [number, number];
-        skippingSegments: SponsorTime[];
-        autoSkip: boolean;
-        openNotice: boolean;
-        unskipTime?: number | null;
     };
     [CONTENT_EVENTS.SKIP_NOTICE_REQUESTED]: {
         noticeKind: "skip" | "advance";
@@ -163,7 +149,6 @@ export interface ContentCommandMap {
         getFromConfig?: boolean;
     }, void>;
     "segments/removeSubmitting": ContentCommandDefinition<{ index: number; source?: string }, void>;
-    "segments/clearSubmitting": ContentCommandDefinition<{ source?: string; resetNotice?: boolean }, void>;
     "segments/import": ContentCommandDefinition<{ importedSegments: SponsorTime[] }, void>;
     "segments/select": ContentCommandDefinition<{ UUID: SegmentUUID | null }, void>;
     "skip/startSchedule": ContentCommandDefinition<{
@@ -172,19 +157,13 @@ export interface ContentCommandMap {
         includeNonIntersectingSegments?: boolean;
     }, void>;
     "skip/closeNotices": ContentCommandDefinition<{ includeAdvance?: boolean; dismiss?: boolean }, void>;
-    "skip/closeNoticesForSegments": ContentCommandDefinition<{ segments: SponsorTime[] }, void>;
     "skip/dontShowNoticeAgain": ContentCommandDefinition<void, void>;
     "skip/checkStartSponsors": ContentCommandDefinition<void, void>;
     "skip/unskip": ContentCommandDefinition<{ segment: SponsorTime; unskipTime?: number; forceSeek?: boolean }, void>;
     "skip/reskip": ContentCommandDefinition<{ segment: SponsorTime; forceSeek?: boolean }, void>;
     "skip/execute": ContentCommandDefinition<SkipToTimeParams, void>;
     "skip/previewTime": ContentCommandDefinition<{ time: number; unpause?: boolean; segmentId?: string }, void>;
-    "skip/updateVirtualTime": ContentCommandDefinition<void, void>;
-    "skip/updateWaitingTime": ContentCommandDefinition<void, void>;
-    "skip/clearWaitingTime": ContentCommandDefinition<void, void>;
-    "skip/cancelSchedule": ContentCommandDefinition<void, void>;
     "skip/getVirtualTime": ContentCommandDefinition<void, number>;
-    "skip/getLastKnownVideoTime": ContentCommandDefinition<void, LastKnownVideoTimeState>;
     "skip/markRangeExecuted": ContentCommandDefinition<{ start: number; end: number }, void>;
     "skip/recordSkipped": ContentCommandDefinition<{ segments: SponsorTime[]; rate: number }, void>;
     "skip/isSegmentMarkedNearCurrentTime": ContentCommandDefinition<{ currentTime: number; range?: number }, boolean>;

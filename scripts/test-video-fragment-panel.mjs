@@ -20,6 +20,7 @@ import {
 import { isPageMountReady, readPageMountState } from "../src/document/pageMount.ts";
 import { resolveSettledPageReadyReason } from "../src/content/pageReadinessCore.ts";
 import { stripBilibiliLocalePrefix } from "../src/content/cleanerCore.ts";
+import { GenericUtils, mergeTimestampRanges } from "../src/utils/genericUtils.ts";
 
 class FakeComment {
     constructor(data = "") {
@@ -931,5 +932,102 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         assert.ok(zhTw[key]?.message, `Missing zh_TW locale message for ${key}`);
     }
 });
+
+test("mergeTimestampRanges merges unsorted, overlapping, adjacent, contained, reversed, and skips invalid entries", () => {
+    assert.deepEqual(mergeTimestampRanges([]), []);
+    assert.deepEqual(mergeTimestampRanges([[5, 10]]), [[5, 10]]);
+    assert.deepEqual(
+        mergeTimestampRanges([
+            [20, 10],
+            [0, 5],
+            [5, 12],
+            [15, 18],
+            [25, 30],
+            [26, 28],
+            [Number.NaN, 10],
+            [1, Number.POSITIVE_INFINITY],
+            [42],
+        ]),
+        [
+            [0, 20],
+            [25, 30],
+        ]
+    );
+    assert.deepEqual(
+        mergeTimestampRanges([
+            [30, 40],
+            [10, 20],
+            [0, 5],
+        ]),
+        [
+            [0, 5],
+            [10, 20],
+            [30, 40],
+        ]
+    );
+});
+
+test("GenericUtils.getLuminance handles uppercase, shorthand, and malformed colors safely and indexesOf finds all matches", () => {
+    assert.equal(Math.round(GenericUtils.getLuminance("#FFFFFF")), 255);
+    assert.equal(Math.round(GenericUtils.getLuminance("#fff")), 255);
+    assert.equal(Math.round(GenericUtils.getLuminance("ffffff")), 255);
+    assert.equal(GenericUtils.getLuminance("#000000"), 0);
+    assert.equal(GenericUtils.getLuminance("not-a-color"), 0);
+    assert.equal(
+        Math.round(GenericUtils.getLuminance("#00D4D6")),
+        Math.round(GenericUtils.getLuminance("#00d4d6"))
+    );
+    assert.deepEqual(GenericUtils.indexesOf([3, 1, 3, 2, 3], 3), [0, 2, 4]);
+    assert.deepEqual(GenericUtils.indexesOf([1, 2], 9), []);
+});
+
+test("first-principles cleanup invariants: dead deps, dead files, and bloated web_accessible_resources stay removed", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const repoRoot = process.cwd();
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+    const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+    for (const removedDep of ["antd", "@ant-design/icons", "content-scripts-register-polyfill"]) {
+        assert.equal(removedDep in allDeps, false, `Unused dependency ${removedDep} must stay removed`);
+    }
+
+    for (const removedPath of [
+        "src/config/configUtils.ts",
+        "src/utils/animationUtils.ts",
+        "src/permissions.ts",
+        "public/permissions",
+    ]) {
+        assert.equal(
+            fs.existsSync(path.join(repoRoot, removedPath)),
+            false,
+            `Dead path ${removedPath} must stay removed`
+        );
+    }
+
+    const expectedWar = [
+        "icons/beep.ogg",
+        "content.css",
+        "js/document.js",
+        "_locales/en/messages.json",
+        "_locales/zh_TW/messages.json",
+    ];
+    for (const manifestExtra of [
+        "manifest/chrome-manifest-extra.json",
+        "manifest/firefox-manifest-extra.json",
+        "manifest/safari-manifest-extra.json",
+    ]) {
+        const parsed = JSON.parse(fs.readFileSync(path.join(repoRoot, manifestExtra), "utf8"));
+        const resources = Array.isArray(parsed.web_accessible_resources)
+            ? typeof parsed.web_accessible_resources[0] === "string"
+                ? parsed.web_accessible_resources
+                : parsed.web_accessible_resources[0]?.resources
+            : [];
+        assert.deepEqual(resources, expectedWar, `${manifestExtra} must expose only the minimal runtime WAR set`);
+        const optPerms = parsed.optional_permissions || [];
+        assert.equal(optPerms.includes("webNavigation"), false, `${manifestExtra} must not request unused webNavigation`);
+    }
+});
+
 
 

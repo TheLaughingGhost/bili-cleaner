@@ -26,8 +26,12 @@ const DEV_ICON_FILES = [
 
 function resolveBuildChannel(isProdMode) {
     const raw = (process.env.BUILD_CHANNEL || "").trim().toLowerCase();
-    if (raw === "prod" || raw === "production") return "prod";
-    if (raw === "dev" || raw === "development" || raw === "test") return "dev";
+    if (raw === "prod" || raw === "production") {
+        return "prod";
+    }
+    if (raw === "dev" || raw === "development" || raw === "test") {
+        return "dev";
+    }
     if (raw) {
         throw new Error(`Unsupported BUILD_CHANNEL "${raw}". Expected "prod" or "dev".`);
     }
@@ -106,7 +110,6 @@ export default defineConfig((_env, argv) => {
             document: "./src/document/document.ts",
             help: "./src/help.ts",
             options: "./src/options.ts",
-            permissions: "./src/permissions.ts",
             popup: "./src/popup/popupRender.tsx",
             whatsNew: "./src/whatsNew.ts",
         },

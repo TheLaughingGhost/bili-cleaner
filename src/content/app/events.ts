@@ -10,7 +10,6 @@ export const CONTENT_EVENTS = {
     SEGMENTS_LOADED: "segments/loaded",
     SEGMENTS_SUBMITTING_CHANGED: "segments/submittingChanged",
     SEGMENT_UPDATED: "segment/updated",
-    SKIP_EXECUTED: "skip/executed",
     SKIP_NOTICE_REQUESTED: "skip/noticeRequested",
     SKIP_BUTTON_STATE_CHANGED: "skip/buttonStateChanged",
     SPEEDUP_STATE_CHANGED: "speedup/stateChanged",

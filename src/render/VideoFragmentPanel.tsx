@@ -471,7 +471,12 @@ export class VideoFragmentPanel {
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.PLAYER_TIME_UPDATED, ({ time }) => {
-                if (!this.hostElement || contentState.sponsorTimes.length === 0) {
+                if (
+                    !this.hostElement ||
+                    this.collapsed ||
+                    this.activeDrawer !== "segments" ||
+                    contentState.sponsorTimes.length === 0
+                ) {
                     return;
                 }
                 const wholeSecond = Math.floor(time);

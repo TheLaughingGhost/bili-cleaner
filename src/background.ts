@@ -1,6 +1,5 @@
 import { isCommunityStats } from "./contributions/communityModel";
 import { contributionValidator } from "./contributions/model";
-import "content-scripts-register-polyfill";
 import Config from "./config";
 import { reportCidReplacement } from "./requests/background/cidReplacement";
 import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRegexConfigUpdate";
@@ -9,7 +8,7 @@ import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./reque
 import { getSegmentsBackground } from "./requests/background/segmentRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
-import { CacheStats, NewVideoID, Registration } from "./types";
+import { CacheStats, NewVideoID } from "./types";
 import { applyTabHiddenCountBadge, normalizeHiddenCount } from "./utils/badge";
 import { chromeP } from "./utils/browserApi";
 import { getHash } from "./utils/hash";
@@ -19,9 +18,6 @@ import { syncPaidChargingUpsBackground } from "./utils/paidChargingSync";
 import { shouldTriggerWhatsNew } from "./utils/whatsNewCore";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
-
-// Used only on Firefox, which does not support non persistent background pages.
-const contentScriptRegistrations = {};
 
 setupBackgroundRequestProxy();
 setupTabUpdates(Config);
@@ -42,7 +38,9 @@ void Config.ready
     .catch((error) => console.warn("[BSB] Config initialization failed", error));
 
 async function ensureMainWorldDocumentScript(): Promise<void> {
-    if (chrome.runtime.getManifest().manifest_version !== 3) return;
+    if (chrome.runtime.getManifest().manifest_version !== 3) {
+        return;
+    }
     // Dynamic MAIN-world injection supports Chromium 102+, unlike the static manifest entry (111+).
     const script: chrome.scripting.RegisteredContentScript = {
         id: "bsb-document-main",
@@ -63,11 +61,17 @@ async function ensureMainWorldDocumentScript(): Promise<void> {
 }
 
 async function injectMainWorldIntoOpenTabs(): Promise<void> {
-    if (chrome.runtime.getManifest().manifest_version !== 3 || !chrome.scripting?.executeScript) return;
+    if (chrome.runtime.getManifest().manifest_version !== 3 || !chrome.scripting?.executeScript) {
+        return;
+    }
     const tabs = await chromeP.tabs.query({ url: ["https://*.bilibili.com/*"] }).catch(() => []);
     for (const tab of tabs) {
-        if (tab.id === undefined || !tab.url) continue;
-        if (tab.url.startsWith("https://live.bilibili.com/")) continue;
+        if (tab.id === undefined || !tab.url) {
+            continue;
+        }
+        if (tab.url.startsWith("https://live.bilibili.com/")) {
+            continue;
+        }
         await chrome.scripting
             .executeScript({
                 target: { tabId: tab.id, allFrames: true },
@@ -96,12 +100,6 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
         case "openPage":
             chrome.tabs.create({ url: chrome.runtime.getURL(request.url) });
             return false;
-        case "registerContentScript":
-            registerFirefoxContentScript(request);
-            return false;
-        case "unregisterContentScript":
-            unregisterFirefoxContentScript(request.id);
-            return false;
         case "tabs": {
             chrome.tabs.query(
                 {
@@ -109,7 +107,13 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
                     currentWindow: true,
                 },
                 (tabs) => {
-                    chrome.tabs.sendMessage(tabs[0].id, request.data, (response) => {
+                    const tabId = tabs?.[0]?.id;
+                    if (tabId === undefined) {
+                        callback(undefined);
+                        return;
+                    }
+                    chrome.tabs.sendMessage(tabId, request.data, (response) => {
+                        void chrome.runtime?.lastError;
                         callback(response);
                     });
                 }
@@ -119,10 +123,10 @@ chrome.runtime.onMessage.addListener(function (request, sender, callback) {
         case "time":
         case "infoUpdated":
         case "videoChanged":
-            if (sender.tab) {
+            if (sender.tab?.id !== undefined) {
                 try {
                     popupPort[sender.tab.id]?.postMessage(request);
-                } catch (e) {
+                } catch {
                     // This can happen if the popup is closed
                 }
             }
@@ -152,7 +156,9 @@ chrome.runtime.onConnect.addListener((port) => {
             },
             (tabs) => {
                 const tabId = tabs?.[0]?.id;
-                if (tabId === undefined) return;
+                if (tabId === undefined) {
+                    return;
+                }
                 popupPort[tabId] = port;
                 port.onDisconnect.addListener(() => {
                     if (popupPort[tabId] === port) {
@@ -166,7 +172,9 @@ chrome.runtime.onConnect.addListener((port) => {
 
 async function handleInstalledWhatsNew(details: chrome.runtime.InstalledDetails): Promise<void> {
     await Config.ready;
-    if (!Config.local) return;
+    if (!Config.local) {
+        return;
+    }
 
     const currentVersion = chrome.runtime.getManifest().version;
     if (details.reason === "install") {
@@ -185,7 +193,7 @@ async function handleInstalledWhatsNew(details: chrome.runtime.InstalledDetails)
     }
 }
 
-//add help page on install
+// Open welcome page on first install
 chrome.runtime.onInstalled.addListener(function (details) {
     void ensureMainWorldDocumentScript()
         .then(() => injectMainWorldIntoOpenTabs())
@@ -195,98 +203,19 @@ chrome.runtime.onInstalled.addListener(function (details) {
         console.warn("[BSB] Failed to record What's New update state", error)
     );
 
-    // This let's the config sync to run fully before checking.
-    // This is required on Firefox
+    // Allow config sync to settle before checking first-install state (required on Firefox)
     setTimeout(async () => {
         const userID = Config.config.userID;
 
-        // If there is no userID, then it is the first install.
         if (!userID && !Config.local.alreadyInstalled) {
-            //open up the install page
             chrome.tabs.create({ url: chrome.runtime.getURL("/help/index.html") });
 
-            //generate a userID
             const newUserID = generateUserID();
-            //save this UUID
             Config.config.userID = newUserID;
             Config.local.alreadyInstalled = true;
-
-            // Don't show update notification
-            Config.config.categoryPillUpdate = true;
         }
     }, 1500);
 });
-
-/**
- * Only works on Firefox.
- * Firefox requires that it be applied after every extension restart.
- *
- * @param {JSON} options
- */
-async function registerFirefoxContentScript(options: Registration) {
-    if ("scripting" in chrome && "getRegisteredContentScripts" in chrome.scripting) {
-        const existingRegistrations = await chromeP.scripting
-            .getRegisteredContentScripts({
-                ids: [options.id],
-            })
-            .catch(() => []);
-
-        if (
-            existingRegistrations &&
-            existingRegistrations.length > 0 &&
-            options.matches.every((match) => existingRegistrations[0].matches.includes(match))
-        ) {
-            // No need to register another script, already registered
-            return;
-        }
-    }
-
-    await unregisterFirefoxContentScript(options.id);
-
-    if ("scripting" in chrome && "getRegisteredContentScripts" in chrome.scripting) {
-        await chromeP.scripting.registerContentScripts([
-            {
-                id: options.id,
-                runAt: "document_start",
-                matches: options.matches,
-                allFrames: options.allFrames,
-                js: options.js,
-                css: options.css,
-                persistAcrossSessions: true,
-            },
-        ]);
-    } else {
-        chrome.contentScripts
-            .register({
-                allFrames: options.allFrames,
-                js: options.js?.map?.((file) => ({ file })),
-                css: options.css?.map?.((file) => ({ file })),
-                matches: options.matches,
-            })
-            .then((registration) => void (contentScriptRegistrations[options.id] = registration));
-    }
-}
-
-/**
- * Only works on Firefox.
- * Firefox requires that this is handled by the background script
- */
-async function unregisterFirefoxContentScript(id: string) {
-    if ("scripting" in chrome && "getRegisteredContentScripts" in chrome.scripting) {
-        try {
-            await chromeP.scripting.unregisterContentScripts({
-                ids: [id],
-            });
-        } catch (e) {
-            // Not registered yet
-        }
-    } else {
-        if (contentScriptRegistrations[id]) {
-            contentScriptRegistrations[id].unregister();
-            delete contentScriptRegistrations[id];
-        }
-    }
-}
 
 function setupBackgroundRequestProxy() {
     chrome.runtime.onMessage.addListener((request, sender, callback) => {

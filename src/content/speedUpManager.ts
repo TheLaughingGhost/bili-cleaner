@@ -319,16 +319,6 @@ async function checkCompletion(): Promise<void> {
             rate: completedRate,
         }), "recordSkipped");
 
-        // Emit completion events for UI (reuse skip executed semantics but as speedUp)
-        safeCommand(() => getContentApp().bus.emit(CONTENT_EVENTS.SKIP_EXECUTED, {
-            skipTime: [completedSegments[0].segment[0], completedEnd] as [number, number],
-            skippingSegments: completedSegments,
-            autoSkip: true,
-            openNotice: false,
-        }, { source: "speedUpManager.checkCompletion" }), "emit SKIP_EXECUTED");
-
-        // :  notice .
-        // ,  notice.
         safeCommand(() => getContentApp().commands.execute("skip/markRangeExecuted", {
             start: completedSegments[0].segment[0],
             end: completedEnd,

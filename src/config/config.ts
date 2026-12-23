@@ -10,7 +10,7 @@ import {
 } from "../utils/syncStatusCore";
 
 export interface SyncStorage {
-    invidiousInstances: string[];
+    userID: string;
 }
 
 export interface LocalStorage {
@@ -43,7 +43,6 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     config: T | null = null;
     local: U | null = null;
     readonly ready: Promise<void>;
-    inDeArrow = false;
     private pendingSync = new Map<string, { value: unknown }>();
     private nextToUpdate = new Map<string, { value: unknown }>();
     private recentLocalWriteExpiry = new Map<string, number>();
@@ -54,12 +53,10 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
     constructor(
         syncDefaults: T,
         localDefaults: U,
-        migrateOldSyncFormats: (config: T, initialSyncKeys: ReadonlySet<string>) => void,
-        inDeArrow = false
+        migrateOldSyncFormats: (config: T, initialSyncKeys: ReadonlySet<string>) => void
     ) {
         this.syncDefaults = syncDefaults;
         this.localDefaults = localDefaults;
-        this.inDeArrow = inDeArrow;
 
         this.ready = this.setupConfig(migrateOldSyncFormats).then((result) => {
             this.config = result?.sync;
@@ -413,11 +410,9 @@ export class ProtoConfig<T extends SyncStorage, U extends LocalStorage> {
                     if (this.cachedSyncConfig === undefined) {
                         this.cachedSyncConfig = {} as T;
 
-                        if (this.inDeArrow || window.location.href.includes("options.html")) {
+                        if (window.location.href.includes("options.html")) {
                             alert(
                                 `${chrome.i18n.getMessage("syncDisabledWarning")}${
-                                    this.inDeArrow ? `\n\n${chrome.i18n.getMessage("syncDisabledWarningDeArrow")}` : ``
-                                }${
                                     isFirefox() ? `\n\n${chrome.i18n.getMessage("syncDisabledFirefoxSuggestions")}` : ``
                                 }`
                             );

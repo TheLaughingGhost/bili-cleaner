@@ -7,7 +7,6 @@ import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
 import { contentState } from "./state";
 import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
-import { noticeSegmentsIntersect } from "../utils/noticeUtils";
 import { SkipButtonControlBar } from "../js-components/skipButtonControlBar";
 import type { PlayerUIReadySnapshot } from "./playerUi";
 import { getVideo } from "../utils/video";
@@ -58,18 +57,13 @@ function closeAdvanceSkipNotice(): void {
 
 function closeSkipNotices(includeAdvance = false, dismiss = false): void {
     for (const notice of [...contentState.skipNotices]) {
-        if (!includeAdvance && notice.upcoming) continue;
-        if (dismiss && isRuleEngineEnabled()) getRuleRuntime().action({ kind: "dismiss", id: notice.segments[0].UUID });
-        notice.close();
-    }
-}
-
-function closeSkipNoticesForSegments(segments: SponsorTime[]): void {
-    // close  skipNotices , 
-    for (const notice of [...contentState.skipNotices]) {
-        if (noticeSegmentsIntersect(notice.segments, segments)) {
-            notice.close();
+        if (!includeAdvance && notice.upcoming) {
+            continue;
         }
+        if (dismiss && isRuleEngineEnabled()) {
+            getRuleRuntime().action({ kind: "dismiss", id: notice.segments[0].UUID });
+        }
+        notice.close();
     }
 }
 
@@ -143,7 +137,6 @@ export function registerSkipUIManager(): void {
     });
 
     app.commands.register("skip/closeNotices", ({ includeAdvance, dismiss }) => closeSkipNotices(includeAdvance, dismiss));
-    app.commands.register("skip/closeNoticesForSegments", ({ segments }) => closeSkipNoticesForSegments(segments));
     app.commands.register("skip/dontShowNoticeAgain", () => dontShowNoticeAgain());
 
     app.bus.on(CONTENT_EVENTS.SKIP_NOTICE_REQUESTED, ({ noticeKind, skippingSegments, autoSkip, unskipTime, startReskip, updateOnly, ruleCard, noticeClock }) => {

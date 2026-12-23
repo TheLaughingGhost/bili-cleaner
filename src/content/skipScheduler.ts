@@ -103,7 +103,6 @@ export function setStandalonePreviewActive(active: boolean): void {
     }
 }
 
-export function getLastKnownVideoTime() { return lastKnownVideoTime; }
 export function resetSponsorSkipped() { countedSponsorUuids.clear(); executedSkipRanges = []; }
 function isManuallyCancelledFor(segment: SponsorTime): boolean {
     return isManuallyCancelled(segment);
@@ -210,27 +209,6 @@ function emitSkipButtonStateChanged(enabled: boolean, segment: SponsorTime | nul
     );
 }
 
-function emitSkipExecuted(
-    skipTime: [number, number],
-    skippingSegments: SponsorTime[],
-    autoSkip: boolean,
-    openNotice: boolean,
-    unskipTime: number | null | undefined,
-    source: string
-): void {
-    getContentApp().bus.emit(
-        CONTENT_EVENTS.SKIP_EXECUTED,
-        {
-            skipTime,
-            skippingSegments,
-            autoSkip,
-            openNotice,
-            unskipTime,
-        },
-        { source }
-    );
-}
-
 export function registerSkipScheduler(): void {
     const app = getContentApp();
 
@@ -242,12 +220,7 @@ export function registerSkipScheduler(): void {
     app.commands.register("skip/reskip", ({ segment, forceSeek }) => reskipSponsorTime(segment, forceSeek));
     app.commands.register("skip/execute", (payload) => skipToTime(payload));
     app.commands.register("skip/previewTime", ({ time, unpause, segmentId }) => previewTime(time, unpause, segmentId));
-    app.commands.register("skip/updateVirtualTime", () => updateVirtualTime());
-    app.commands.register("skip/updateWaitingTime", () => updateWaitingTime());
-    app.commands.register("skip/clearWaitingTime", () => clearWaitingTime());
-    app.commands.register("skip/cancelSchedule", () => cancelSponsorSchedule());
     app.commands.register("skip/getVirtualTime", () => getVirtualTime());
-    app.commands.register("skip/getLastKnownVideoTime", () => getLastKnownVideoTime());
     app.commands.register("skip/markRangeExecuted", ({ start, end }) => markRangeExecuted(start, end));
     app.commands.register("skip/recordSkipped", ({ segments, rate }) =>
         recordSkippedSegments(segments, (segment) => (segment.segment[1] - segment.segment[0]) * (1 - 1 / rate), true)
@@ -1391,14 +1364,10 @@ export function skipToTime({ v, skipTime, skippingSegments, openNotice, forceAut
         }
     }
 
-    emitSkipExecuted(skipTime as [number, number], skippingSegments, speedUpDelegated ? true : autoSkip, openNotice, unskipTime, "skipScheduler.skipToTime");
-
     if ((autoSkip && !speedUpDelegated) || isSubmittingSegment) {
         recordSkippedSegments(skippingSegments, () => skipTime[1] - skipTime[0], true);
         markRangeExecuted(skipTime[0], skipTime[1]);
     }
-    // : ,  notice, 
-    //  speedUpManager  skip/markRangeExecuted 
 }
 
 export function unskipSponsorTime(segment: SponsorTime, unskipTime: number = null, forceSeek = false): void {

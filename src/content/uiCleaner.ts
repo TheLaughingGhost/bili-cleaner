@@ -232,7 +232,19 @@ let processedStatusFingerprints = new WeakMap<Element, string>();
 let processedVideoFingerprints = new WeakMap<Element, string>();
 let processedCommentFingerprints = new WeakMap<Element, string>();
 const filteredElementMeta = new WeakMap<Element, HiddenItemMeta>();
+const cardHideTargets = new WeakMap<Element, Element>();
+const elementStableIds = new WeakMap<Element, number>();
+let nextElementStableId = 1;
 const observedShadowRoots = new WeakSet<ShadowRoot>();
+
+function getElementStableId(el: Element): number {
+    let id = elementStableIds.get(el);
+    if (id === undefined) {
+        id = nextElementStableId++;
+        elementStableIds.set(el, id);
+    }
+    return id;
+}
 
 let rootObserver: MutationObserver | null = null;
 let fallbackInterval: number | null = null;
@@ -326,8 +338,11 @@ function collectSearchRoots(): Array<Document | ShadowRoot> {
     return roots;
 }
 
-function queryAllInSearchRoots(selector: string): Element[] {
-    const roots = collectSearchRoots();
+function queryAllInSearchRoots(
+    selector: string,
+    precomputedRoots?: ReadonlyArray<Document | ShadowRoot>
+): Element[] {
+    const roots = precomputedRoots ?? collectSearchRoots();
     const results: Element[] = [];
     const seen = new Set<Element>();
     for (let r = 0; r < roots.length; r++) {
@@ -1015,31 +1030,53 @@ function isChargingFilterItem(item: Element): boolean {
     return Boolean(text && CHARGING_FILTER_TEXT_RE.test(text));
 }
 
-function isGridOrFlexContainer(el: Element): boolean {
+function getCachedDisplay(el: Element, displayCache: Map<Element, string>): string {
+    const cached = displayCache.get(el);
+    if (cached !== undefined) {
+        return cached;
+    }
+    const display =
+        typeof window !== "undefined" && typeof window.getComputedStyle === "function"
+            ? window.getComputedStyle(el).display
+            : "";
+    displayCache.set(el, display);
+    return display;
+}
+
+function isGridOrFlexContainer(el: Element, displayCache: Map<Element, string>): boolean {
     if (typeof window === "undefined" || typeof window.getComputedStyle !== "function") {
         return el.matches(CARD_GRID_CONTAINER_SELECTOR);
     }
-    const display = window.getComputedStyle(el).display;
+    const display = getCachedDisplay(el, displayCache);
     return display === "grid" || display === "inline-grid" || display === "flex" || display === "inline-flex";
 }
 
-function resolveCardHideTarget(card: Element): Element {
+function resolveCardHideTarget(card: Element, displayCache: Map<Element, string>): Element {
     let target = card;
     for (let depth = 0; depth < 3; depth++) {
         const parent = target.parentElement;
-        if (!parent) break;
+        if (!parent) {
+            break;
+        }
         const tag = parent.tagName;
-        if (tag !== "DIV" && tag !== "LI") break;
-        if (parent.children.length !== 1) break;
-        if (parent.matches(CARD_GRID_CONTAINER_SELECTOR)) break;
-        const parentDisplay =
-            typeof window !== "undefined" && typeof window.getComputedStyle === "function"
-                ? window.getComputedStyle(parent).display
-                : "";
-        if (parentDisplay === "grid" || parentDisplay === "inline-grid") break;
+        if (tag !== "DIV" && tag !== "LI") {
+            break;
+        }
+        if (parent.children.length !== 1) {
+            break;
+        }
+        if (parent.matches(CARD_GRID_CONTAINER_SELECTOR)) {
+            break;
+        }
+        const parentDisplay = getCachedDisplay(parent, displayCache);
+        if (parentDisplay === "grid" || parentDisplay === "inline-grid") {
+            break;
+        }
         const grandParent = parent.parentElement;
-        if (!grandParent) break;
-        if (parent.matches(KNOWN_CARD_WRAPPER_SELECTOR) || isGridOrFlexContainer(grandParent)) {
+        if (!grandParent) {
+            break;
+        }
+        if (parent.matches(KNOWN_CARD_WRAPPER_SELECTOR) || isGridOrFlexContainer(grandParent, displayCache)) {
             target = parent;
             continue;
         }
@@ -1142,6 +1179,13 @@ function syncSpaceChargingSelector(): void {
     }
 }
 
+interface PendingVideoMutation {
+    card: Element;
+    hideTarget: Element;
+    hidden: boolean;
+    meta?: HiddenItemMeta;
+}
+
 function removeVideos(): void {
     const cfg = Config.config;
     if (!cfg) {
@@ -1149,88 +1193,124 @@ function removeVideos(): void {
         return;
     }
     const effectiveCfg = buildEffectiveFilterConfig(cfg);
-    if (
-        !effectiveCfg.cleanerFilterShortVideos &&
-        !effectiveCfg.cleanerFilterVideoTitles &&
-        !effectiveCfg.cleanerFilterUploaders &&
-        !effectiveCfg.cleanerHideChargingVideos
-    ) {
+    const needDuration = Boolean(effectiveCfg.cleanerFilterShortVideos);
+    const needTitleAndTags = Boolean(effectiveCfg.cleanerFilterVideoTitles);
+    const needUploader = Boolean(effectiveCfg.cleanerFilterUploaders || effectiveCfg.cleanerHideChargingVideos);
+    const needCharging = Boolean(effectiveCfg.cleanerHideChargingVideos);
+
+    if (!needDuration && !needTitleAndTags && !needUploader && !needCharging) {
         clearFilteredKind("video");
         return;
     }
 
     const spaceOwner = getSpaceOwnerInfo();
     const cards = collectVideoCards();
+    const displayCache = new Map<Element, string>();
+    const pendingMutations: PendingVideoMutation[] = [];
 
+    // Phase 1: Read DOM metadata & computed styles cleanly before applying writes (avoids layout thrashing).
     for (let i = 0; i < cards.length; i++) {
         const card = cards[i];
-        const durationStr = extractCardDuration(card);
-        const title = extractCardTitle(card);
-        const tagsText = extractCardTags(card);
-        const upId = extractCardUploaderId(card, spaceOwner.id);
-        const upName = extractCardUploader(card, spaceOwner.name);
-        const videoUrl = extractCardVideoUrl(card);
-        const isCharging = isCardCharging(card);
+        const durationStr = needDuration ? extractCardDuration(card) : null;
+        const title = needTitleAndTags ? extractCardTitle(card) : null;
+        const tagsText = needTitleAndTags ? extractCardTags(card) : null;
+        const upId = needUploader ? extractCardUploaderId(card, spaceOwner.id) : null;
+        const upName = needUploader ? extractCardUploader(card, spaceOwner.name) : null;
+        const isCharging = needCharging ? isCardCharging(card) : false;
 
-        if (!durationStr && !title && !tagsText && !upName && !upId && !isCharging) continue;
+        if (!durationStr && !title && !tagsText && !upName && !upId && !isCharging) {
+            continue;
+        }
 
-        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${videoUrl ?? ""}\0${isCharging ? "1" : "0"}`;
-        if (processedVideoFingerprints.get(card) === fingerprint) continue;
+        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${isCharging ? "1" : "0"}`;
+        if (processedVideoFingerprints.get(card) === fingerprint) {
+            continue;
+        }
         processedVideoFingerprints.set(card, fingerprint);
 
-        const hideTarget = resolveCardHideTarget(card);
         const decision = evaluateVideoCard(
             { durationStr, title, tagsText, upId, upName, isCharging },
             compiledPatterns,
             effectiveCfg
         );
         if (decision.shouldRemove) {
-            debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title, tagsText });
+            const hideTarget = resolveCardHideTarget(card, displayCache);
+            cardHideTargets.set(card, hideTarget);
+            const resolvedTitle = title ?? extractCardTitle(card);
+            const resolvedUpName = upName ?? extractCardUploader(card, spaceOwner.name);
+            const resolvedUpId = upId ?? extractCardUploaderId(card, spaceOwner.id);
+            const resolvedDurationStr = durationStr ?? extractCardDuration(card);
+            const videoUrl = extractCardVideoUrl(card);
+
+            debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title: resolvedTitle, tagsText });
             const reason = decision.reason ? mapDecisionToHiddenReason(decision.reason) : "content-title";
             let detail = decision.detail;
             if (decision.reason === "charging") {
-                detail = formatChargingDetail(upName, upId);
+                detail = formatChargingDetail(resolvedUpName, resolvedUpId);
             } else if (decision.reason === "uploader") {
                 detail =
-                    upName && decision.detail && upName !== decision.detail
-                        ? `${upName} \u00b7 ${decision.detail}`
-                        : upName || decision.detail;
+                    resolvedUpName && decision.detail && resolvedUpName !== decision.detail
+                        ? `${resolvedUpName} \u00b7 ${decision.detail}`
+                        : resolvedUpName || decision.detail;
             }
             const durationText =
                 decision.reason === "duration" && decision.durationSeconds !== undefined
                     ? formatClockDuration(decision.durationSeconds)
-                    : normalizeClockDurationText(durationStr);
+                    : normalizeClockDurationText(resolvedDurationStr);
             const minDurationText =
                 decision.reason === "duration" && decision.minDurationSeconds !== undefined
                     ? formatClockDuration(decision.minDurationSeconds)
                     : undefined;
             const viewsText = extractCardViews(card);
-            const publishText = extractCardPublishDate(card, upName);
-            setElementFiltered(hideTarget, true, "video", false, {
-                kind: "video",
-                reason,
-                label: truncateHiddenLabel(title || upName || tagsText || "", 72),
-                url: videoUrl,
-                detail,
-                ruleSource: decision.ruleSource,
-                matchField: decision.matchField,
-                rulePattern:
-                    decision.reason === "title" || decision.reason === "uploader" ? decision.detail : undefined,
-                chargingMode: decision.chargingMode,
-                creatorName: upName?.trim() || undefined,
-                creatorId: upId?.trim() || undefined,
-                durationText,
-                minDurationText,
-                viewsText,
-                publishText,
+            const publishText = extractCardPublishDate(card, resolvedUpName);
+            pendingMutations.push({
+                card,
+                hideTarget,
+                hidden: true,
+                meta: {
+                    kind: "video",
+                    reason,
+                    label: truncateHiddenLabel(resolvedTitle || resolvedUpName || tagsText || "", 72),
+                    url: videoUrl,
+                    detail,
+                    ruleSource: decision.ruleSource,
+                    matchField: decision.matchField,
+                    rulePattern:
+                        decision.reason === "title" || decision.reason === "uploader" ? decision.detail : undefined,
+                    chargingMode: decision.chargingMode,
+                    creatorName: resolvedUpName?.trim() || undefined,
+                    creatorId: resolvedUpId?.trim() || undefined,
+                    durationText,
+                    minDurationText,
+                    viewsText,
+                    publishText,
+                },
             });
-            if (hideTarget !== card) {
-                setElementFiltered(card, false, "video");
+        } else {
+            const previousTarget = cardHideTargets.get(card);
+            if (previousTarget || card.hasAttribute(FILTERED_ATTR)) {
+                cardHideTargets.delete(card);
+                pendingMutations.push({
+                    card,
+                    hideTarget: previousTarget ?? card,
+                    hidden: false,
+                });
+            }
+        }
+    }
+
+    // Phase 2: Commit DOM attribute writes in one contiguous batch.
+    for (let i = 0; i < pendingMutations.length; i++) {
+        const mutation = pendingMutations[i];
+        if (mutation.hidden) {
+            setElementFiltered(mutation.hideTarget, true, "video", false, mutation.meta);
+            if (mutation.hideTarget !== mutation.card) {
+                setElementFiltered(mutation.card, false, "video");
             }
         } else {
-            setElementFiltered(hideTarget, false, "video");
-            if (hideTarget !== card) {
-                setElementFiltered(card, false, "video");
+            setElementFiltered(mutation.hideTarget, false, "video");
+            if (mutation.hideTarget !== mutation.card) {
+                setElementFiltered(mutation.card, false, "video");
             }
         }
     }
@@ -1241,21 +1321,27 @@ function isExcludedSpaceInnerSearch(el: Element): boolean {
 }
 
 function isElementVisuallyShown(el: Element): boolean {
-    if (el.getAttribute(FILTERED_ATTR) === "on") return false;
-    if (el instanceof HTMLElement && (el.hidden || el.style.display === "none")) return false;
+    if (el.getAttribute(FILTERED_ATTR) === "on") {
+        return false;
+    }
+    if (el instanceof HTMLElement && (el.hidden || el.style.display === "none")) {
+        return false;
+    }
     if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
         const display = window.getComputedStyle(el).display;
-        if (display === "none") return false;
+        if (display === "none") {
+            return false;
+        }
     }
     return true;
 }
 
 let syncingSearchUi = false;
 
-function syncSearchPlaceholderInputs(): void {
+function syncSearchPlaceholderInputs(searchRoots?: ReadonlyArray<Document | ShadowRoot>): void {
     const hidePlaceholder =
         Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchPlaceholder !== false;
-    const inputs = queryAllInSearchRoots(SEARCH_INPUT_SELECTOR);
+    const inputs = queryAllInSearchRoots(SEARCH_INPUT_SELECTOR, searchRoots);
     for (let i = 0; i < inputs.length; i++) {
         const input = inputs[i];
         if (isExcludedSpaceInnerSearch(input)) continue;
@@ -1357,7 +1443,7 @@ function hasVisibleSearchPanelContent(panel: Element): boolean {
     return false;
 }
 
-function syncSearchPopoverTrending(): void {
+function syncSearchPopoverTrending(searchRoots?: ReadonlyArray<Document | ShadowRoot>): void {
     const hideTrending =
         Config.config?.enableUiCleaner !== false && Config.config?.cleanerHideSearchTrending !== false;
     if (!hideTrending) {
@@ -1365,10 +1451,12 @@ function syncSearchPopoverTrending(): void {
         return;
     }
 
-    const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR);
+    const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR, searchRoots);
     for (let i = 0; i < panels.length; i++) {
         const panel = panels[i];
-        if (isExcludedSpaceInnerSearch(panel)) continue;
+        if (isExcludedSpaceInnerSearch(panel)) {
+            continue;
+        }
 
         // Protect kept suggestion/history nodes if Vue reuses a previously filtered DOM element.
         const keptNodes = panel.querySelectorAll(`${SEARCH_KEPT_SECTION_SELECTOR}, ${SEARCH_KEPT_ITEM_SELECTOR}`);
@@ -1392,7 +1480,9 @@ function syncSearchPopoverTrending(): void {
         const nestedTrending = panel.querySelectorAll(SEARCH_TRENDING_SELECTOR);
         for (let j = 0; j < nestedTrending.length; j++) {
             const trendingEl = nestedTrending[j];
-            if (trendingEl.closest(SEARCH_KEPT_SECTION_SELECTOR)) continue;
+            if (trendingEl.closest(SEARCH_KEPT_SECTION_SELECTOR)) {
+                continue;
+            }
             setElementFiltered(trendingEl, true, "ui-trending", false);
         }
 
@@ -1418,10 +1508,27 @@ function pruneNestedEntries<T>(entries: ReadonlyMap<Element, T>): T[] {
     entries.forEach((value, el) => {
         let parent = el.parentElement;
         while (parent) {
-            if (entries.has(parent)) return;
+            if (entries.has(parent)) {
+                return;
+            }
             parent = parent.parentElement;
         }
         roots.push(value);
+    });
+    return roots;
+}
+
+function pruneNestedElements(elements: ReadonlySet<Element>): Element[] {
+    const roots: Element[] = [];
+    elements.forEach((el) => {
+        let parent = el.parentElement;
+        while (parent) {
+            if (elements.has(parent)) {
+                return;
+            }
+            parent = parent.parentElement;
+        }
+        roots.push(el);
     });
     return roots;
 }
@@ -1914,12 +2021,21 @@ function collectHiddenPageItems(): HiddenPageItem[] {
     }
 
     // Search UI hidden items (across light DOM and open shadow roots)
-    if (cfg.enableUiCleaner !== false) {
+    if (
+        cfg.enableUiCleaner !== false &&
+        (cfg.cleanerHideSearchPlaceholder !== false || cfg.cleanerHideSearchTrending !== false)
+    ) {
+        const searchRoots = collectSearchRoots();
         if (cfg.cleanerHideSearchPlaceholder !== false) {
-            const placeholderInputs = queryAllInSearchRoots(`[${PLACEHOLDER_HIDDEN_ATTR}="on"][${SAVED_PLACEHOLDER_ATTR}]`);
+            const placeholderInputs = queryAllInSearchRoots(
+                `[${PLACEHOLDER_HIDDEN_ATTR}="on"][${SAVED_PLACEHOLDER_ATTR}]`,
+                searchRoots
+            );
             for (let i = 0; i < placeholderInputs.length; i++) {
                 const input = placeholderInputs[i];
-                if (isExcludedSpaceInnerSearch(input)) continue;
+                if (isExcludedSpaceInnerSearch(input)) {
+                    continue;
+                }
                 const saved = input.getAttribute(SAVED_PLACEHOLDER_ATTR)?.trim() ?? "";
                 const savedTitle = input.getAttribute(SAVED_TITLE_ATTR)?.trim() ?? "";
                 if (saved) {
@@ -1934,10 +2050,12 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         }
 
         if (cfg.cleanerHideSearchTrending !== false) {
-            const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR);
+            const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR, searchRoots);
             for (let i = 0; i < panels.length; i++) {
                 const panel = panels[i];
-                if (isExcludedSpaceInnerSearch(panel)) continue;
+                if (isExcludedSpaceInnerSearch(panel)) {
+                    continue;
+                }
                 const trendingRoot =
                     panel.querySelector(SEARCH_TRENDING_SELECTOR) ??
                     panel.querySelector(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`);
@@ -1967,25 +2085,63 @@ function collectHiddenPageItems(): HiddenPageItem[] {
             reason: meta.reason,
             label: truncateHiddenLabel(meta.label, 72),
         };
-        if (meta.url) item.url = meta.url;
-        if (meta.detail) item.detail = truncateHiddenLabel(meta.detail, 96);
-        if (meta.ruleSource) item.ruleSource = meta.ruleSource;
-        if (meta.matchField) item.matchField = meta.matchField;
-        if (meta.rulePattern) item.rulePattern = truncateHiddenLabel(meta.rulePattern, 80);
-        if (meta.chargingMode) item.chargingMode = meta.chargingMode;
-        if (meta.creatorName) item.creatorName = truncateHiddenLabel(meta.creatorName, 60);
-        if (meta.creatorId) item.creatorId = truncateHiddenLabel(meta.creatorId, 32);
-        if (meta.isRepostOrigin) item.isRepostOrigin = true;
-        if (meta.durationText) item.durationText = meta.durationText;
-        if (meta.minDurationText) item.minDurationText = meta.minDurationText;
-        if (meta.viewsText) item.viewsText = truncateHiddenLabel(meta.viewsText, 24);
-        if (meta.publishText) item.publishText = truncateHiddenLabel(meta.publishText, 32);
-        if (meta.originIconUrl) item.originIconUrl = meta.originIconUrl;
-        if (meta.originSvg) item.originSvg = meta.originSvg;
-        if (meta.originBadge) item.originBadge = truncateHiddenLabel(meta.originBadge, 16);
-        if (meta.originCount !== undefined && meta.originCount > 0) item.originCount = meta.originCount;
-        if (meta.sponsorCategory) item.sponsorCategory = truncateHiddenLabel(meta.sponsorCategory, 60);
-        if (meta.sponsorMatches) item.sponsorMatches = truncateHiddenLabel(meta.sponsorMatches, 80);
+        if (meta.url) {
+            item.url = meta.url;
+        }
+        if (meta.detail) {
+            item.detail = truncateHiddenLabel(meta.detail, 96);
+        }
+        if (meta.ruleSource) {
+            item.ruleSource = meta.ruleSource;
+        }
+        if (meta.matchField) {
+            item.matchField = meta.matchField;
+        }
+        if (meta.rulePattern) {
+            item.rulePattern = truncateHiddenLabel(meta.rulePattern, 80);
+        }
+        if (meta.chargingMode) {
+            item.chargingMode = meta.chargingMode;
+        }
+        if (meta.creatorName) {
+            item.creatorName = truncateHiddenLabel(meta.creatorName, 60);
+        }
+        if (meta.creatorId) {
+            item.creatorId = truncateHiddenLabel(meta.creatorId, 32);
+        }
+        if (meta.isRepostOrigin) {
+            item.isRepostOrigin = true;
+        }
+        if (meta.durationText) {
+            item.durationText = meta.durationText;
+        }
+        if (meta.minDurationText) {
+            item.minDurationText = meta.minDurationText;
+        }
+        if (meta.viewsText) {
+            item.viewsText = truncateHiddenLabel(meta.viewsText, 24);
+        }
+        if (meta.publishText) {
+            item.publishText = truncateHiddenLabel(meta.publishText, 32);
+        }
+        if (meta.originIconUrl) {
+            item.originIconUrl = meta.originIconUrl;
+        }
+        if (meta.originSvg) {
+            item.originSvg = meta.originSvg;
+        }
+        if (meta.originBadge) {
+            item.originBadge = truncateHiddenLabel(meta.originBadge, 16);
+        }
+        if (meta.originCount !== undefined && meta.originCount > 0) {
+            item.originCount = meta.originCount;
+        }
+        if (meta.sponsorCategory) {
+            item.sponsorCategory = truncateHiddenLabel(meta.sponsorCategory, 60);
+        }
+        if (meta.sponsorMatches) {
+            item.sponsorMatches = truncateHiddenLabel(meta.sponsorMatches, 80);
+        }
         return item;
     });
 
@@ -2003,6 +2159,151 @@ function collectHiddenPageItems(): HiddenPageItem[] {
     return domItems;
 }
 
+function collectHiddenBadgeSnapshot(
+    precomputedRoots?: ReadonlyArray<Document | ShadowRoot>
+): { count: number; signature: string } {
+    const cfg = Config.config;
+    if (!cfg || typeof document === "undefined") {
+        return { count: 0, signature: "0" };
+    }
+
+    const hiddenLightElements = new Set<Element>();
+
+    if (cfg.enableUiCleaner !== false) {
+        for (let i = 0; i < UI_CSS_HIDE_COUNT_RULES.length; i++) {
+            const [configKey, selector] = UI_CSS_HIDE_COUNT_RULES[i];
+            if (cfg[configKey] === false) {
+                continue;
+            }
+            const matches = queryMatchesSafe(document, selector);
+            for (let j = 0; j < matches.length; j++) {
+                hiddenLightElements.add(matches[j]);
+            }
+        }
+    }
+
+    if (cfg.enableContentCleaner !== false || cfg.cleanerHideChargingVideos !== false) {
+        const filteredContent = document.querySelectorAll(
+            `[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="video"], [${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="status"], .radio-filter__item[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="selector"]`
+        );
+        for (let i = 0; i < filteredContent.length; i++) {
+            hiddenLightElements.add(filteredContent[i]);
+        }
+    }
+
+    const sponsorHiddenLight = document.querySelectorAll(`[${SPONSOR_HIDDEN_ATTR}="on"]`);
+    for (let i = 0; i < sponsorHiddenLight.length; i++) {
+        hiddenLightElements.add(sponsorHiddenLight[i]);
+    }
+
+    const prunedLight = pruneNestedElements(hiddenLightElements);
+    let count = prunedLight.length;
+    const tokens: string[] = [];
+    for (let i = 0; i < prunedLight.length; i++) {
+        const el = prunedLight[i];
+        const meta = filteredElementMeta.get(el);
+        tokens.push(
+            `l:${getElementStableId(el)}:${el.getAttribute(FILTERED_KIND_ATTR) ?? ""}:${meta?.reason ?? ""}:${el.getAttribute(SPONSOR_CATEGORY_ATTR) ?? ""}`
+        );
+    }
+
+    // Shadow DOM comments (Content Cleaner filtered threads + Sponsor Block hidden comments)
+    const commentContainers = document.getElementsByTagName("bili-comments");
+    for (let i = 0; i < commentContainers.length; i++) {
+        const root = commentContainers[i].shadowRoot;
+        if (!root) {
+            continue;
+        }
+        const filteredThreads = new Set<Element>(
+            cfg.enableContentCleaner !== false && cfg.cleanerFilterComments !== false
+                ? Array.from(root.querySelectorAll(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="comment"]`))
+                : []
+        );
+        filteredThreads.forEach((thread) => {
+            count++;
+            tokens.push(`c:${getElementStableId(thread)}:${filteredElementMeta.get(thread)?.reason ?? ""}`);
+        });
+
+        const threads = root.querySelectorAll("bili-comment-thread-renderer");
+        for (let t = 0; t < threads.length; t++) {
+            const thread = threads[t];
+            if (filteredThreads.has(thread)) {
+                continue;
+            }
+            const commentShadow = thread.shadowRoot?.querySelector("bili-comment-renderer")?.shadowRoot;
+            const sponsorContent = commentShadow?.querySelector(`[${SPONSOR_HIDDEN_ATTR}="on"]`);
+            if (sponsorContent) {
+                count++;
+                tokens.push(
+                    `sc:${getElementStableId(sponsorContent)}:${sponsorContent.getAttribute(SPONSOR_CATEGORY_ATTR) ?? ""}`
+                );
+            }
+        }
+    }
+
+    // Search UI hidden items (across light DOM and open shadow roots)
+    if (
+        cfg.enableUiCleaner !== false &&
+        (cfg.cleanerHideSearchPlaceholder !== false || cfg.cleanerHideSearchTrending !== false)
+    ) {
+        const searchRoots = precomputedRoots ?? collectSearchRoots();
+        if (cfg.cleanerHideSearchPlaceholder !== false) {
+            const placeholderInputs = queryAllInSearchRoots(
+                `[${PLACEHOLDER_HIDDEN_ATTR}="on"][${SAVED_PLACEHOLDER_ATTR}]`,
+                searchRoots
+            );
+            for (let i = 0; i < placeholderInputs.length; i++) {
+                const input = placeholderInputs[i];
+                if (isExcludedSpaceInnerSearch(input)) {
+                    continue;
+                }
+                const saved = input.getAttribute(SAVED_PLACEHOLDER_ATTR)?.trim() ?? "";
+                if (saved) {
+                    count++;
+                    tokens.push(`sp:${getElementStableId(input)}:${saved}`);
+                }
+            }
+        }
+
+        if (cfg.cleanerHideSearchTrending !== false) {
+            const panels = queryAllInSearchRoots(SEARCH_PANEL_SELECTOR, searchRoots);
+            for (let i = 0; i < panels.length; i++) {
+                const panel = panels[i];
+                if (isExcludedSpaceInnerSearch(panel)) {
+                    continue;
+                }
+                const trendingRoot =
+                    panel.querySelector(SEARCH_TRENDING_SELECTOR) ??
+                    panel.querySelector(`[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="ui-trending"]`);
+                if (trendingRoot) {
+                    count++;
+                    tokens.push(`st:${getElementStableId(panel)}:${getElementStableId(trendingRoot)}`);
+                }
+            }
+        }
+    }
+
+    if (videoCleanerItemsProvider) {
+        try {
+            const videoItems = videoCleanerItemsProvider();
+            for (let i = 0; i < videoItems.length; i++) {
+                const item = videoItems[i];
+                count++;
+                tokens.push(
+                    `v:${item.id}:${item.segmentCategory ?? ""}:${item.segmentAction ?? ""}:${item.segmentTimeRange ?? ""}`
+                );
+            }
+        } catch {
+            // Keep UI/Content cleaner reporting resilient if video provider throws
+        }
+    }
+
+    return {
+        count,
+        signature: count === 0 ? "0" : `${count}|${tokens.join("\u001f")}`,
+    };
+}
+
 let videoCleanerItemsProvider: (() => HiddenPageItem[]) | null = null;
 
 export function registerVideoCleanerHiddenItemsProvider(provider: (() => HiddenPageItem[]) | null): void {
@@ -2014,56 +2315,25 @@ export function getHiddenItemsOnPage(): HiddenPageItem[] {
 }
 
 export function countHiddenItemsOnPage(): number {
-    return collectHiddenPageItems().length;
+    return collectHiddenBadgeSnapshot().count;
 }
 
-function buildHiddenItemsSignature(items: readonly HiddenPageItem[]): string {
-    if (items.length === 0) return "0";
-    let sig = `${items.length}|`;
-    for (let i = 0; i < items.length; i++) {
-        const item = items[i];
-        sig += [
-            item.kind,
-            item.reason,
-            item.label,
-            item.url ?? "",
-            item.detail ?? "",
-            item.ruleSource ?? "",
-            item.matchField ?? "",
-            item.rulePattern ?? "",
-            item.chargingMode ?? "",
-            item.creatorName ?? "",
-            item.creatorId ?? "",
-            item.isRepostOrigin ? "1" : "",
-            item.durationText ?? "",
-            item.minDurationText ?? "",
-            item.viewsText ?? "",
-            item.publishText ?? "",
-            item.originIconUrl ?? "",
-            item.originSvg ? `${item.originSvg.viewBox}#${item.originSvg.shapes.length}` : "",
-            item.originBadge ?? "",
-            item.originCount !== undefined ? String(item.originCount) : "",
-            item.sponsorCategory ?? "",
-            item.sponsorMatches ?? "",
-            item.segmentCategory ?? "",
-            item.segmentAction ?? "",
-            item.segmentTimeRange ?? "",
-        ].join(":") + "\u001f";
+function syncHiddenCountBadge(force = false, searchRoots?: ReadonlyArray<Document | ShadowRoot>): void {
+    if (typeof window === "undefined" || window !== window.top) {
+        return;
     }
-    return sig;
-}
+    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) {
+        return;
+    }
 
-function syncHiddenCountBadge(force = false): void {
-    if (typeof window === "undefined" || window !== window.top) return;
-    if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return;
-
-    const items = collectHiddenPageItems();
-    const signature = buildHiddenItemsSignature(items);
-    if (!force && signature === lastReportedHiddenSignature) return;
+    const { count, signature } = collectHiddenBadgeSnapshot(searchRoots);
+    if (!force && signature === lastReportedHiddenSignature) {
+        return;
+    }
     lastReportedHiddenSignature = signature;
 
     try {
-        chrome.runtime.sendMessage({ message: "updateHiddenCount", count: items.length }, () => {
+        chrome.runtime.sendMessage({ message: "updateHiddenCount", count }, () => {
             void chrome.runtime?.lastError;
         });
     } catch {
@@ -2074,25 +2344,32 @@ function syncHiddenCountBadge(force = false): void {
 let badgeUpdateTimer: number | null = null;
 
 export function scheduleHiddenCountUpdate(): void {
-    if (typeof window === "undefined" || window !== window.top) return;
-    if (badgeUpdateTimer !== null) return;
+    if (typeof window === "undefined" || window !== window.top) {
+        return;
+    }
+    if (badgeUpdateTimer !== null) {
+        return;
+    }
     badgeUpdateTimer = window.setTimeout(() => {
         badgeUpdateTimer = null;
         syncHiddenCountBadge();
     }, 80);
 }
 
-function syncSearchUi(skipBadgeSync = false): void {
-    if (syncingSearchUi || !Config.config) return;
+function syncSearchUi(skipBadgeSync = false, precomputedRoots?: ReadonlyArray<Document | ShadowRoot>): void {
+    if (syncingSearchUi || !Config.config) {
+        return;
+    }
+    const searchRoots = precomputedRoots ?? collectSearchRoots();
     syncingSearchUi = true;
     try {
-        syncSearchPlaceholderInputs();
-        syncSearchPopoverTrending();
+        syncSearchPlaceholderInputs(searchRoots);
+        syncSearchPopoverTrending(searchRoots);
     } finally {
         syncingSearchUi = false;
     }
     if (!skipBadgeSync) {
-        syncHiddenCountBadge();
+        syncHiddenCountBadge(false, searchRoots);
     }
 }
 
@@ -2107,14 +2384,17 @@ function safeRunSubCleaner(label: string, fn: () => void): void {
 }
 
 function runCleanerPass(forceBadgeSync = false): void {
-    if (!Config.config) return;
+    if (!Config.config) {
+        return;
+    }
     syncCssAttributes();
-    syncSearchUi(true);
+    const searchRoots = collectSearchRoots();
+    syncSearchUi(true, searchRoots);
     safeRunSubCleaner("spaceChargingSelector", syncSpaceChargingSelector);
     safeRunSubCleaner("statuses", removeStatuses);
     safeRunSubCleaner("videos", removeVideos);
     safeRunSubCleaner("comments", removeComments);
-    syncHiddenCountBadge(forceBadgeSync);
+    syncHiddenCountBadge(forceBadgeSync, searchRoots);
 }
 
 function scheduleCleanerPass(): void {
@@ -2364,8 +2644,6 @@ function refreshPaidExpirySchedule(): void {
 }
 
 export function applyUiCleanerState(forceBadgeSync = false): void {
-    syncCssAttributes();
-    syncSearchUi(true);
     compiledPatterns = compileAllCleanerPatterns(Config.config || {});
     resetMemoizedNodes();
     refreshPaidExpirySchedule();
@@ -2385,14 +2663,17 @@ export function applyUiCleanerState(forceBadgeSync = false): void {
                 }
                 ensureRootObserver();
                 syncCssAttributes();
-                syncSearchUi(true);
+                const searchRoots = collectSearchRoots();
+                syncSearchUi(true, searchRoots);
                 if (Config.config?.enableContentCleaner !== false) {
                     safeRunSubCleaner("comments", removeComments);
                 }
-                syncHiddenCountBadge();
+                syncHiddenCountBadge(false, searchRoots);
             }, 2500);
         }
     } else {
+        syncCssAttributes();
+        syncSearchUi(true);
         clearAllFilteredElements();
         clearPaidExpiryTimer();
         nextPaidExpiryMs = null;

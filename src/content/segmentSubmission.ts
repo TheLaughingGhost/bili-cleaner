@@ -311,9 +311,6 @@ export function registerSegmentSubmission(): void {
         replaceSubmittingSegments(segments, source, getFromConfig)
     );
     app.commands.register("segments/removeSubmitting", ({ index, source }) => removeSubmittingSegment(index, source));
-    app.commands.register("segments/clearSubmitting", ({ source, resetNotice }) =>
-        clearSubmittingSegments(source, resetNotice)
-    );
     app.commands.register("segments/import", ({ importedSegments }) => importSegments(importedSegments));
     app.commands.register("ui/updatePlayerButtons", () => updateVisibilityOfPlayerControlsButton());
 

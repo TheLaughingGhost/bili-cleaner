@@ -124,9 +124,6 @@ interface SBConfig {
     hideDeleteButtonPlayerControls: boolean;
     hideUploadButtonPlayerControls: boolean;
     hideSkipButtonPlayerControls: boolean;
-    hideDiscordLaunches: number;
-    hideDiscordLink: boolean;
-    invidiousInstances: string[];
     serverAddress: string;
     mirrorServerAddresses: string[];
     serverPreferences: ServerPreferences;
@@ -138,23 +135,13 @@ interface SBConfig {
     skipSoundVolume: number;
     skipSoundFadeStart: number;
     checkForUnlistedVideos: boolean;
-    testingServer: boolean;
-    ytInfoPermissionGranted: boolean;
-    allowExperiments: boolean;
-    showDonationLink: boolean;
-    showPopupDonationCount: number;
     showNewFeaturePopups: boolean;
-    donateClicked: number;
-    autoHideInfoButton: boolean;
     autoSkipOnMusicVideos: boolean;
     colorPalette: {
         red: string;
         white: string;
         locked: string;
     };
-    scrollToEditTimeUpdate: boolean;
-    categoryPillUpdate: boolean;
-    showChapterInfoMessage: boolean;
     darkMode: boolean;
     themeMode: "system" | "light" | "dark";
     showCategoryGuidelines: boolean;
@@ -165,9 +152,7 @@ interface SBConfig {
     skipOnSeekToSegment: boolean;
     showSegmentFailedToFetchWarning: boolean;
     allowScrollingToEdit: boolean;
-    showPreviewYoutubeButton: boolean;
     showPortVideoButton: boolean;
-    cleanPopup: boolean;
     enableCache: boolean;
     lifecycleDebug: boolean;
 
@@ -570,9 +555,6 @@ const syncDefaults: SBConfig = {
     hideDeleteButtonPlayerControls: false,
     hideUploadButtonPlayerControls: false,
     hideSkipButtonPlayerControls: false,
-    hideDiscordLaunches: 0,
-    hideDiscordLink: false,
-    invidiousInstances: ["invidious.snopyta.org"], // leave as default
     serverAddress: CompileConfig.serverAddress,
     mirrorServerAddresses: CompileConfig.mirrorServerAddresses,
     serverPreferences: { migratedFrom: "0.16.0", primary: null, followOfficial: true, excludedIds: [], added: [] },
@@ -584,18 +566,8 @@ const syncDefaults: SBConfig = {
     skipSoundVolume: 0.1,
     skipSoundFadeStart: 1,
     checkForUnlistedVideos: false,
-    testingServer: false,
-    ytInfoPermissionGranted: false,
-    allowExperiments: true,
-    showDonationLink: false,
-    showPopupDonationCount: 0,
     showNewFeaturePopups: false,
-    donateClicked: 0,
-    autoHideInfoButton: true,
     autoSkipOnMusicVideos: false,
-    scrollToEditTimeUpdate: false, // false means the tooltip will be shown
-    categoryPillUpdate: false,
-    showChapterInfoMessage: true,
     darkMode: true,
     themeMode: "system",
     showCategoryGuidelines: true,
@@ -606,9 +578,7 @@ const syncDefaults: SBConfig = {
     skipOnSeekToSegment: false,
     showSegmentFailedToFetchWarning: true,
     allowScrollingToEdit: true,
-    showPreviewYoutubeButton: false,
     showPortVideoButton: false,
-    cleanPopup: false,
     enableCache: true,
     lifecycleDebug: false,
 
