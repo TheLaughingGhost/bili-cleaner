@@ -1003,7 +1003,10 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         "bcFragmentSeekFrame",
         "bcFragmentPrevFrame",
         "bcFragmentNextFrame",
+        "bcFragmentPrevFrameCompact",
+        "bcFragmentNextFrameCompact",
         "bcFragmentFrameStepHint",
+        "bcFragmentPreviewCompact",
         "bcFragmentPreviewStandalone",
         "bcFragmentPreviewStandaloneTooltip",
         "bcFragmentPreviewMute",
@@ -1020,6 +1023,8 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         "bcFragmentIncompleteDraft",
         "bcFragmentUsernamePlaceholder",
         "bcFragmentSaveAndSubmit",
+        "bcSkipToastPauseTimer",
+        "bcSkipToastResumeTimer",
     ];
     for (const key of requiredKeys) {
         assert.ok(en[key]?.message, `Missing EN locale message for ${key}`);
@@ -1230,6 +1235,171 @@ test("createMainWorldScriptEnsurer recovers from external Duplicate script ID an
     await ensureRetry();
     assert.equal(attempts, 2, "In-flight lock must reset after rejection so retries succeed");
 });
+
+test("every icon-only button and link across src/**/*.tsx exposes tips text and aria-label", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const repoRoot = process.cwd();
+
+    const collectFiles = (dir, out = []) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const fullPath = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                collectFiles(fullPath, out);
+            } else if (entry.name.endsWith(".tsx")) {
+                out.push(fullPath);
+            }
+        }
+        return out;
+    };
+
+    const tsxFiles = collectFiles(path.join(repoRoot, "src"));
+    const violations = [];
+    let checkedIconButtons = 0;
+
+    for (const file of tsxFiles) {
+        const src = fs.readFileSync(file, "utf8");
+        const openRe = /<(button|a)\b/g;
+        let match;
+        while ((match = openRe.exec(src))) {
+            const tag = match[1];
+            const start = match.index;
+            const line = src.slice(0, start).split("\n").length;
+            let i = start + match[0].length;
+            let brace = 0;
+            let quote = null;
+            while (i < src.length) {
+                const ch = src[i];
+                if (quote) {
+                    if (ch === "\\" && quote !== "`") {
+                        i += 2;
+                        continue;
+                    }
+                    if (ch === quote) {
+                        quote = null;
+                    }
+                    i += 1;
+                    continue;
+                }
+                if (ch === "\"" || ch === "'" || ch === "`") {
+                    quote = ch;
+                    i += 1;
+                    continue;
+                }
+                if (ch === "{") {
+                    brace += 1;
+                    i += 1;
+                    continue;
+                }
+                if (ch === "}") {
+                    brace = Math.max(0, brace - 1);
+                    i += 1;
+                    continue;
+                }
+                if (brace === 0 && ch === ">") {
+                    break;
+                }
+                i += 1;
+            }
+            const openTag = src.slice(start, i + 1);
+            const selfClosing = openTag.endsWith("/>");
+            let body = "";
+            if (!selfClosing) {
+                const closeRe = new RegExp(`</?${tag}\\b`, "g");
+                closeRe.lastIndex = i + 1;
+                let depth = 1;
+                let closeMatch;
+                while ((closeMatch = closeRe.exec(src))) {
+                    if (closeMatch[0].startsWith("</")) {
+                        depth -= 1;
+                    } else {
+                        depth += 1;
+                    }
+                    if (depth === 0) {
+                        body = src.slice(i + 1, closeMatch.index);
+                        break;
+                    }
+                }
+            }
+
+            const strippedBody = body
+                .replace(/<svg[\s\S]*?<\/svg>/g, "")
+                .replace(/<img[^>]*\/?>/g, "")
+                .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
+                .replace(/<[^>]+>/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            const isIconOrSymbolOnly =
+                strippedBody === "" ||
+                strippedBody === "×" ||
+                strippedBody === "✕" ||
+                strippedBody === "+" ||
+                strippedBody === "-" ||
+                strippedBody === "−" ||
+                strippedBody === "&times;";
+
+            if (!isIconOrSymbolOnly) {
+                continue;
+            }
+
+            // Custom heatmap cells manage their own floating React tooltip via aria-describedby.
+            if (/\baria-describedby=/.test(openTag)) {
+                continue;
+            }
+
+            checkedIconButtons += 1;
+            const hasTip = /\bdata-bc-tip=/.test(openTag) || /\btitle=/.test(openTag);
+            const hasAriaLabel = /\baria-label=/.test(openTag);
+            if (!hasTip || !hasAriaLabel) {
+                violations.push(
+                    `${path.relative(repoRoot, file)}:${line} <${tag}> missing ${!hasTip ? "tip" : ""}${
+                        !hasTip && !hasAriaLabel ? "+" : ""
+                    }${!hasAriaLabel ? "aria-label" : ""}`
+                );
+            }
+        }
+    }
+
+    assert.ok(checkedIconButtons >= 25, `Expected to audit >=25 icon-only buttons, audited ${checkedIconButtons}`);
+    assert.deepEqual(violations, [], `Icon-only buttons missing tips/aria-label:\n${violations.join("\n")}`);
+});
+
+test("DraftFragmentCard and sidebar styles enforce one-line Start/End grid, inline preview row, and red delete icons", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const repoRoot = process.cwd();
+
+    const cardSrc = fs.readFileSync(
+        path.join(repoRoot, "src/components/videoFragmentPanel/DraftFragmentCard.tsx"),
+        "utf8"
+    );
+    const panelSrc = fs.readFileSync(
+        path.join(repoRoot, "src/components/videoFragmentPanel/VideoFragmentPanelComponent.tsx"),
+        "utf8"
+    );
+    const stylesSrc = fs.readFileSync(
+        path.join(repoRoot, "src/components/videoFragmentPanel/videoFragmentPanelStyles.ts"),
+        "utf8"
+    );
+
+    assert.ok(cardSrc.includes("bc-vfp-bound-grid"), "DraftFragmentCard must use 2-column .bc-vfp-bound-grid");
+    assert.ok(cardSrc.includes("bc-vfp-type-preview-row"), "DraftFragmentCard must place Preview next to type picker");
+    assert.ok(cardSrc.includes("bc-vfp-icon-btn is-delete"), "Draft delete button must use semantic red .is-delete");
+    assert.ok(
+        panelSrc.includes("bc-vfp-btn bc-vfp-btn-square is-delete"),
+        "Clear segments trash button must use semantic red .is-delete"
+    );
+    assert.ok(
+        stylesSrc.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"),
+        "Sidebar styles must render Start & End side-by-side on one row"
+    );
+    assert.ok(
+        stylesSrc.includes("[data-bc-tip]:hover::after"),
+        "Sidebar Shadow-DOM styles must render instant [data-bc-tip] tooltips on hover/focus"
+    );
+});
+
 
 
 

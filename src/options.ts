@@ -896,7 +896,8 @@ function syncWhatsNewBanner(): void {
     dismissBtn.type = "button";
     dismissBtn.className = "bc-whats-new-dismiss";
     const dismissLabel = chrome.i18n.getMessage("whatsNewDismiss");
-    dismissBtn.title = dismissLabel;
+    dismissBtn.setAttribute("data-bc-tip", dismissLabel);
+    dismissBtn.setAttribute("data-bc-tip-align", "right");
     dismissBtn.setAttribute("aria-label", dismissLabel);
     dismissBtn.appendChild(createDismissIconSvg());
     dismissBtn.addEventListener("click", () => {

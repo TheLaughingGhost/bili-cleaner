@@ -2692,11 +2692,20 @@
     "bcFragmentPrevFrame": {
         "message": "Previous frame"
     },
+    "bcFragmentPrevFrameCompact": {
+        "message": "Prev frame"
+    },
     "bcFragmentNextFrame": {
+        "message": "Next frame"
+    },
+    "bcFragmentNextFrameCompact": {
         "message": "Next frame"
     },
     "bcFragmentFrameStepHint": {
         "message": "Click: 1 frame | Shift: 5 frames | Alt: 1s"
+    },
+    "bcFragmentPreviewCompact": {
+        "message": "Preview"
     },
     "bcFragmentPreviewStandalone": {
         "message": "Preview Skip ±3s"
@@ -2736,6 +2745,12 @@
     },
     "bcFragmentPreviewDone": {
         "message": "Done"
+    },
+    "bcSkipToastPauseTimer": {
+        "message": "Pause auto-close"
+    },
+    "bcSkipToastResumeTimer": {
+        "message": "Resume auto-close"
     },
     "bcFragmentIncompleteDraft": {
         "message": "Complete every segment's start and end times before submitting."

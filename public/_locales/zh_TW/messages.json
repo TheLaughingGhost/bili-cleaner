@@ -2692,11 +2692,20 @@
     "bcFragmentPrevFrame": {
         "message": "上一幀"
     },
+    "bcFragmentPrevFrameCompact": {
+        "message": "上一幀"
+    },
     "bcFragmentNextFrame": {
+        "message": "下一幀"
+    },
+    "bcFragmentNextFrameCompact": {
         "message": "下一幀"
     },
     "bcFragmentFrameStepHint": {
         "message": "點選：1 幀｜Shift：5 幀｜Alt：1 秒"
+    },
+    "bcFragmentPreviewCompact": {
+        "message": "預覽"
     },
     "bcFragmentPreviewStandalone": {
         "message": "預覽跳過 ±3 秒"
@@ -2736,6 +2745,12 @@
     },
     "bcFragmentPreviewDone": {
         "message": "完成"
+    },
+    "bcSkipToastPauseTimer": {
+        "message": "暫停自動關閉"
+    },
+    "bcSkipToastResumeTimer": {
+        "message": "繼續自動關閉"
     },
     "bcFragmentIncompleteDraft": {
         "message": "提交前請先完成所有片段的起點與終點時間。"

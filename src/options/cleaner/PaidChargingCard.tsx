@@ -278,7 +278,8 @@ export const PaidChargingCard: React.FC<PaidChargingCardProps> = ({
                                             className="bc-charging-chip-remove"
                                             disabled={!cleanerEnabled}
                                             aria-label={removeLabel}
-                                            title={removeLabel}
+                                            data-bc-tip={removeLabel}
+                                            data-bc-tip-align="right"
                                             onClick={() => onRemoveEntry(entry)}
                                         >
                                             ×

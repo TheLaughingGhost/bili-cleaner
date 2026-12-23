@@ -478,6 +478,9 @@ export function SettingsMergeModal({
                     <button
                         type="button"
                         className="bc-merge-close"
+                        data-bc-tip={t("cancel", "Cancel")}
+                        data-bc-tip-pos="bottom"
+                        data-bc-tip-align="right"
                         aria-label={t("cancel", "Cancel")}
                         disabled={applying}
                         onClick={onCancel}

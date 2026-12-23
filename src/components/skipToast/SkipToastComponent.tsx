@@ -927,7 +927,8 @@ class SkipToastComponent extends React.Component<SkipNoticeProps, SkipNoticeStat
                             type="button"
                             className="sponsorSkipStackCount bc-skip-toast-count"
                             hidden
-                            aria-label={chrome.i18n.getMessage("expandSkipNotices")}
+                            data-bc-tip={chrome.i18n.getMessage("expandSkipNotices") || "Expand notices"}
+                            aria-label={chrome.i18n.getMessage("expandSkipNotices") || "Expand notices"}
                         />
 
                         <button
@@ -935,6 +936,18 @@ class SkipToastComponent extends React.Component<SkipNoticeProps, SkipNoticeStat
                             id={`sponsorSkipNoticeTimeLeft${this.idSuffix}`}
                             className="sponsorSkipNoticeTimeLeft bc-skip-toast-timer"
                             disabled={this.upcomingStart !== undefined}
+                            data-bc-tip={
+                                this.upcomingStart === undefined
+                                    ? this.state.timerMode === "stopped"
+                                        ? chrome.i18n.getMessage("bcSkipToastResumeTimer") || "Resume auto-close"
+                                        : chrome.i18n.getMessage("bcSkipToastPauseTimer") || "Pause auto-close"
+                                    : undefined
+                            }
+                            aria-label={
+                                this.state.timerMode === "stopped"
+                                    ? chrome.i18n.getMessage("bcSkipToastResumeTimer") || "Resume auto-close"
+                                    : chrome.i18n.getMessage("bcSkipToastPauseTimer") || "Pause auto-close"
+                            }
                             onClick={() => this.toggleManualPause()}
                         >
                             {this.renderTimerContent()}
@@ -943,6 +956,8 @@ class SkipToastComponent extends React.Component<SkipNoticeProps, SkipNoticeStat
                         <button
                             type="button"
                             className="sponsorSkipNoticeCloseButton bc-skip-toast-icon-btn"
+                            data-bc-tip={chrome.i18n.getMessage("close") || "Close"}
+                            data-bc-tip-align="right"
                             aria-label={chrome.i18n.getMessage("close") || "Close"}
                             onClick={() => {
                                 if (isRuleEngineEnabled()) {
@@ -1001,8 +1016,9 @@ class SkipToastComponent extends React.Component<SkipNoticeProps, SkipNoticeStat
                                             type="button"
                                             id={`sponsorTimesDownvoteButtonsContainerUpvote${this.idSuffix}`}
                                             className="voteButton bc-skip-toast-icon-btn"
-                                            title={chrome.i18n.getMessage("upvoteButtonInfo")}
-                                            aria-label={chrome.i18n.getMessage("upvoteButtonInfo")}
+                                            data-bc-tip={chrome.i18n.getMessage("upvoteButtonInfo") || "Upvote"}
+                                            data-bc-tip-align="left"
+                                            aria-label={chrome.i18n.getMessage("upvoteButtonInfo") || "Upvote"}
                                             style={{
                                                 color:
                                                     this.state.actionState === SkipNoticeAction.Upvote
@@ -1030,8 +1046,8 @@ class SkipToastComponent extends React.Component<SkipNoticeProps, SkipNoticeStat
                                             type="button"
                                             id={`sponsorTimesDownvoteButtonsContainerDownvote${this.idSuffix}`}
                                             className="voteButton bc-skip-toast-icon-btn"
-                                            title={chrome.i18n.getMessage("reportButtonInfo")}
-                                            aria-label={chrome.i18n.getMessage("reportButtonInfo")}
+                                            data-bc-tip={chrome.i18n.getMessage("reportButtonInfo") || "Downvote"}
+                                            aria-label={chrome.i18n.getMessage("reportButtonInfo") || "Downvote"}
                                             style={{
                                                 color:
                                                     downvoteColor !== this.unselectedColor ? downvoteColor : undefined,
@@ -1057,8 +1073,8 @@ class SkipToastComponent extends React.Component<SkipNoticeProps, SkipNoticeStat
                                             type="button"
                                             id={`sponsorTimesDownvoteButtonsContainerCopyDownvote${this.idSuffix}`}
                                             className="voteButton bc-skip-toast-icon-btn"
-                                            title={chrome.i18n.getMessage("edit")}
-                                            aria-label={chrome.i18n.getMessage("edit")}
+                                            data-bc-tip={chrome.i18n.getMessage("edit") || "Edit"}
+                                            aria-label={chrome.i18n.getMessage("edit") || "Edit"}
                                             style={{
                                                 color:
                                                     this.state.editing ||

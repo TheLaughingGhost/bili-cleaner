@@ -802,7 +802,8 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                                                 <button
                                                     type="button"
                                                     className="sbChargingList-remove"
-                                                    title={removeLabel}
+                                                    data-bc-tip={removeLabel}
+                                                    data-bc-tip-pos="left"
                                                     aria-label={removeLabel}
                                                     onClick={() => handleRemoveEntry(entry)}
                                                 >

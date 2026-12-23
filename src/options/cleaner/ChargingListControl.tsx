@@ -290,7 +290,8 @@ export const ChargingListControl: React.FC<ChargingListControlProps> = ({
                                     className="bc-charging-chip-remove"
                                     disabled={disabled}
                                     aria-label={removeLabel}
-                                    title={removeLabel}
+                                    data-bc-tip={removeLabel}
+                                    data-bc-tip-align="right"
                                     onClick={() => handleRemove(entry)}
                                 >
                                     ×

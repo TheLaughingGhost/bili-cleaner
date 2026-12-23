@@ -812,3 +812,62 @@ div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
     pointer-events: auto !important;
 }
 
+/* Instant crisp hover/focus tips text for icon-only buttons in SkipToast overlays */
+.bc-skip-toast-shell {
+    overflow: visible;
+}
+
+.bc-skip-toast-shell [data-bc-tip] {
+    position: relative;
+}
+
+@keyframes bc-skip-toast-tip-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+.bc-skip-toast-shell [data-bc-tip]:hover::after,
+.bc-skip-toast-shell [data-bc-tip]:focus-visible::after {
+    content: attr(data-bc-tip);
+    position: absolute;
+    bottom: calc(100% + 6px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 220px;
+    padding: 3px 7px;
+    border-radius: 5px;
+    background: rgba(15, 17, 21, 0.96);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #f3f4f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: normal;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.36);
+    pointer-events: none;
+    z-index: 2147483647;
+    animation: bc-skip-toast-tip-in 0.12s ease both;
+}
+
+.bc-skip-toast-shell [data-bc-tip][data-bc-tip-align="left"]:hover::after,
+.bc-skip-toast-shell [data-bc-tip][data-bc-tip-align="left"]:focus-visible::after {
+    left: 0;
+    right: auto;
+    transform: none;
+}
+
+.bc-skip-toast-shell [data-bc-tip][data-bc-tip-align="right"]:hover::after,
+.bc-skip-toast-shell [data-bc-tip][data-bc-tip-align="right"]:focus-visible::after {
+    left: auto;
+    right: 0;
+    transform: none;
+}
+
+
+

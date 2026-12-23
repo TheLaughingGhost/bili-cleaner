@@ -311,7 +311,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                         type="button"
                                         className="bc-vfp-icon-btn"
                                         data-action="sort-drafts"
-                                        title={t("sortSegments", "Sort segments")}
+                                        data-bc-tip={t("sortSegments", "Sort segments")}
+                                        data-bc-tip-align="right"
                                         aria-label={t("sortSegments", "Sort segments")}
                                         onClick={callbacks.onSortDrafts}
                                     >
@@ -339,7 +340,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     type="button"
                                     className="bc-vfp-icon-btn"
                                     data-action="export-drafts"
-                                    title={t("exportSegments", "Export segments")}
+                                    data-bc-tip={t("exportSegments", "Export segments")}
+                                    data-bc-tip-align="right"
                                     aria-label={t("exportSegments", "Export segments")}
                                     onClick={callbacks.onExportDrafts}
                                 >
@@ -541,6 +543,22 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     const isPreviewingSeg = snapshot.activePreview?.segmentId === seg.UUID;
                                     const isSegPoi = seg.actionType === ActionType.Poi;
                                     const isSegMute = seg.actionType === ActionType.Mute;
+                                    const segPreviewTip = isPreviewingSeg
+                                        ? t("bcFragmentPreviewStop", "Stop")
+                                        : isSegPoi
+                                          ? t(
+                                                "bcFragmentPreviewPoiTooltip",
+                                                "Jump to this highlight point and play 3 seconds"
+                                            )
+                                          : isSegMute
+                                            ? t(
+                                                  "bcFragmentPreviewMuteTooltip",
+                                                  "Play 3s before, mute this fragment, and play 3s after"
+                                              )
+                                            : t(
+                                                  "bcFragmentPreviewStandaloneTooltip",
+                                                  "Play 3s before, skip this fragment, and play 3s after"
+                                              );
 
                                     return (
                                         <div
@@ -589,22 +607,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                                 }
                                                                 style={{ marginRight: "auto", height: "24px", fontSize: "11px" }}
                                                                 data-action="preview-segment-standalone"
-                                                                title={
-                                                                    isSegPoi
-                                                                        ? t(
-                                                                              "bcFragmentPreviewPoiTooltip",
-                                                                              "Jump to this highlight point and play 3 seconds"
-                                                                          )
-                                                                        : isSegMute
-                                                                          ? t(
-                                                                                "bcFragmentPreviewMuteTooltip",
-                                                                                "Play 3s before, mute this fragment, and play 3s after"
-                                                                            )
-                                                                          : t(
-                                                                                "bcFragmentPreviewStandaloneTooltip",
-                                                                                "Play 3s before, skip this fragment, and play 3s after"
-                                                                            )
-                                                                }
+                                                                data-bc-tip={segPreviewTip}
+                                                                data-bc-tip-align="left"
+                                                                aria-label={segPreviewTip}
                                                                 onClick={() => callbacks.onToggleStandalonePreview(seg)}
                                                             >
                                                                 {isPreviewingSeg ? (
@@ -643,7 +648,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             type="button"
                                                             className="bc-vfp-icon-btn"
                                                             disabled={isVoting}
-                                                            title={t("upvote", "Upvote")}
+                                                            data-bc-tip={t("upvote", "Upvote")}
+                                                            data-bc-tip-align="right"
                                                             aria-label={t("upvote", "Upvote")}
                                                             onClick={() => void handleVote(1, seg.UUID)}
                                                         >
@@ -656,7 +662,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             type="button"
                                                             className="bc-vfp-icon-btn is-danger"
                                                             disabled={isVoting}
-                                                            title={t("downvote", "Downvote")}
+                                                            data-bc-tip={t("downvote", "Downvote")}
+                                                            data-bc-tip-align="right"
                                                             aria-label={t("downvote", "Downvote")}
                                                             onClick={() => void handleVote(0, seg.UUID)}
                                                         >
@@ -668,7 +675,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                         <button
                                                             type="button"
                                                             className="bc-vfp-icon-btn"
-                                                            title={t("copySegmentID", "Copy Segment ID")}
+                                                            data-bc-tip={t("copySegmentID", "Copy Segment ID")}
+                                                            data-bc-tip-align="right"
                                                             aria-label={t("copySegmentID", "Copy Segment ID")}
                                                             onClick={() => callbacks.onCopyText(seg.UUID)}
                                                         >
@@ -682,7 +690,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             <button
                                                                 type="button"
                                                                 className={"bc-vfp-icon-btn" + (isHidden ? " is-active" : "")}
-                                                                title={t("hideSegment", "Hide segment")}
+                                                                data-bc-tip={t("hideSegment", "Hide segment")}
+                                                                data-bc-tip-align="right"
                                                                 aria-label={t("hideSegment", "Hide segment")}
                                                                 onClick={() => callbacks.onToggleHideSegment(seg)}
                                                             >
@@ -706,7 +715,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             <button
                                                                 type="button"
                                                                 className="bc-vfp-icon-btn"
-                                                                title={t("skipSegment", "Skip segment")}
+                                                                data-bc-tip={t("skipSegment", "Skip segment")}
+                                                                data-bc-tip-align="right"
                                                                 aria-label={t("skipSegment", "Skip segment")}
                                                                 onClick={() => callbacks.onSkipSegment(seg)}
                                                             >
@@ -831,13 +841,15 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                         </h2>
                         <span
                             className="bc-vfp-status-pill"
-                            title={
+                            data-bc-tip={
                                 snapshot.loadingSegments
                                     ? t("Loading", "Loading...")
                                     : sortedSegments.length > 0
                                       ? t("sponsorFound", "This video has segments")
                                       : t("sponsor404", "No segments found")
                             }
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="left"
                         >
                             <span
                                 className={`bc-vfp-status-dot ${getStatusDotClass(snapshot)}`}
@@ -852,7 +864,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             type="button"
                             className="bc-vfp-icon-btn"
                             data-action="refresh"
-                            title={t("refreshSegments", "Refresh segments")}
+                            data-bc-tip={t("refreshSegments", "Refresh segments")}
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="right"
                             aria-label={t("refreshSegments", "Refresh segments")}
                             onClick={callbacks.onRefreshSegments}
                         >
@@ -877,7 +891,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             type="button"
                             className={"bc-vfp-icon-btn" + (snapshot.channelWhitelisted ? " is-active" : "")}
                             data-action="whitelist"
-                            title={whitelistLabel}
+                            data-bc-tip={whitelistLabel}
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="right"
                             aria-label={whitelistLabel}
                             aria-pressed={snapshot.channelWhitelisted}
                             onClick={callbacks.onToggleWhitelist}
@@ -908,7 +924,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             type="button"
                             className="bc-vfp-icon-btn"
                             data-action="collapse"
-                            title={collapseLabel}
+                            data-bc-tip={collapseLabel}
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="right"
                             aria-label={collapseLabel}
                             aria-expanded={!collapsed}
                             onClick={callbacks.onToggleCollapsed}
@@ -960,7 +978,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                             type="button"
                                             className="bc-vfp-icon-btn"
                                             disabled={votingSegmentId === snapshot.fullVideoSegment.UUID}
-                                            title={t("upvote", "Upvote")}
+                                            data-bc-tip={t("upvote", "Upvote")}
+                                            data-bc-tip-align="right"
                                             aria-label={t("upvote", "Upvote")}
                                             onClick={() => void handleVote(1, snapshot.fullVideoSegment!.UUID)}
                                         >
@@ -972,7 +991,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                             type="button"
                                             className="bc-vfp-icon-btn is-danger"
                                             disabled={votingSegmentId === snapshot.fullVideoSegment.UUID}
-                                            title={t("downvote", "Downvote")}
+                                            data-bc-tip={t("downvote", "Downvote")}
+                                            data-bc-tip-align="right"
                                             aria-label={t("downvote", "Downvote")}
                                             onClick={() => void handleVote(0, snapshot.fullVideoSegment!.UUID)}
                                         >
@@ -1093,9 +1113,10 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     {showClearBtn && (
                                         <button
                                             type="button"
-                                            className="bc-vfp-btn bc-vfp-btn-square"
+                                            className="bc-vfp-btn bc-vfp-btn-square is-delete"
                                             data-action="clear-segments"
-                                            title={t("clearTimes", "Clear Segments")}
+                                            data-bc-tip={t("clearTimes", "Clear Segments")}
+                                            data-bc-tip-align="right"
                                             aria-label={t("clearTimes", "Clear Segments")}
                                             aria-expanded={confirmClear}
                                             onClick={() => setConfirmClear((prev) => !prev)}
@@ -1265,7 +1286,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                     "bc-vfp-icon-btn" + (activeDrawer === "import" ? " is-active" : "")
                                                 }
                                                 data-action="import-toggle"
-                                                title={t("importSegments", "Import segments")}
+                                                data-bc-tip={t("importSegments", "Import segments")}
+                                                data-bc-tip-align="right"
                                                 aria-label={t("importSegments", "Import segments")}
                                                 aria-expanded={activeDrawer === "import"}
                                                 onClick={() => toggleDrawer("import")}
@@ -1281,7 +1303,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                     type="button"
                                                     className="bc-vfp-icon-btn"
                                                     data-action="export"
-                                                    title={t("exportSegments", "Export segments")}
+                                                    data-bc-tip={t("exportSegments", "Export segments")}
+                                                    data-bc-tip-align="right"
                                                     aria-label={t("exportSegments", "Export segments")}
                                                     onClick={callbacks.onExportSegments}
                                                 >
