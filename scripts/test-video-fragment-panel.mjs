@@ -632,3 +632,39 @@ test("sortCommunitySegments orders segments by start time then end time without 
     );
     assert.equal(input[0].UUID, "b");
 });
+
+test("VideoFragmentPanel enforces an 18px bottom gap against Bilibili light-DOM resets without breaking display:none hiding", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const { VIDEO_FRAGMENT_PANEL_STYLES } = await import("../src/components/videoFragmentPanel/videoFragmentPanelStyles.ts");
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const contentCss = fs.readFileSync(path.join(repoRoot, "public/content.css"), "utf8");
+    const panelTsx = fs.readFileSync(path.join(repoRoot, "src/render/VideoFragmentPanel.tsx"), "utf8");
+
+    assert.match(
+        VIDEO_FRAGMENT_PANEL_STYLES,
+        /:host\s*\{[\s\S]*?margin:\s*0\s+0\s+18px\s+0\s*!important;/,
+        "Shadow DOM :host must enforce 18px bottom margin with !important so light-DOM resets cannot zero it out"
+    );
+    const hostRuleMatch = contentCss.match(
+        /#bcVideoFragmentPanel\[data-bc-role="video-fragment-panel"\]\s*\{([\s\S]*?)\}/
+    );
+    assert.ok(hostRuleMatch, "public/content.css must define explicit spacing for #bcVideoFragmentPanel");
+    assert.match(
+        hostRuleMatch[1],
+        /margin:\s*0\s+0\s+18px\s+0\s*!important;/,
+        "content.css #bcVideoFragmentPanel rule must preserve the 18px bottom gap matching Bilibili sidebar blocks"
+    );
+    assert.equal(
+        /display:\s*block\s*!important/.test(hostRuleMatch[1]),
+        false,
+        "content.css must not use !important on display so inline display:none still hides the panel"
+    );
+    assert.ok(
+        panelTsx.includes('host.style.margin = "0 0 18px 0";'),
+        "VideoFragmentPanel must also initialize host.style.margin to 0 0 18px 0"
+    );
+});
+

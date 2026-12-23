@@ -4,7 +4,7 @@ export const VIDEO_FRAGMENT_PANEL_STYLES = /* css */ `
 :host {
     display: block;
     width: 100%;
-    margin: 0 0 18px 0;
+    margin: 0 0 18px 0 !important;
     box-sizing: border-box;
     font-family:
         "PingFang SC",

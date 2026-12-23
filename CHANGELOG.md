@@ -15,6 +15,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Changed
 - **Renamed Video Cleaner to Video Fragments Cleaner**: Updated user-facing group titles, toggle labels, merge section headers, What's New labels, and documentation from **Video Cleaner** to **Video Fragments Cleaner** (across both English and Traditional Chinese `zh-TW` locales) in Options, Popup, Cloud Sync & Merge, and Updates Tips.
 
+### Fixed
+- **Watch-Page Video Fragments Sidebar Spacing**: Preserved the `18px` bottom gap between the built-in **Video Fragments** management block (`#bcVideoFragmentPanel`) and Bilibili's **Danmaku List** block (`#danmukuBox`) across both light-DOM (`content.css` + host inline margin) and Shadow-DOM `:host` rules so Bilibili's global CSS reset (`div { margin: 0 }`) no longer collapses the separation, matching the native `18px` gap between the Danmaku List and Video List blocks.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

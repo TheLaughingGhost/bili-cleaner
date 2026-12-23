@@ -1374,3 +1374,13 @@ div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .video-list__content > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]) {
     display: none !important;
 }
+
+/* Built-in watch-page right-sidebar Video Fragments panel spacing (matches Bilibili's 18px module gap) */
+#bcVideoFragmentPanel[data-bc-role="video-fragment-panel"] {
+    display: block;
+    width: 100%;
+    margin: 0 0 18px 0 !important;
+    padding: 0;
+    box-sizing: border-box;
+}
+
