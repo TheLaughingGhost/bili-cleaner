@@ -6,7 +6,7 @@ import { createRoot, Root } from "react-dom/client";
 import Config from "../config";
 import { getVideoID, getCid, getVideo } from "../utils/video";
 import Utils from "../utils";
-import SkipNoticeComponent, { SkipNoticeProps } from "../components/SkipNoticeComponent";
+import SkipToastComponent, { SkipNoticeProps } from "../components/skipToast/SkipToastComponent";
 import { ContentContainer } from "../ContentContainerTypes";
 import { ActionType, SponsorTime } from "../types";
 import { SkipNoticeAction } from "../utils/noticeUtils";
@@ -42,7 +42,7 @@ class NoticeList {
 
     render(): void {
         this.root.render(<>{[...this.cards].map(card => createPortal(
-            <SkipNoticeComponent {...card.props} ref={card.skipNoticeRef} />,
+            <SkipToastComponent {...card.props} ref={card.skipNoticeRef} />,
             card.noticeElement, card.id
         ))}</>);
     }
@@ -68,7 +68,7 @@ export default class SkipNotice {
     private readonly videoID = getVideoID();
     private readonly cid = getCid();
     readonly noticeElement = document.createElement("div");
-    readonly skipNoticeRef = React.createRef<SkipNoticeComponent>();
+    readonly skipNoticeRef = React.createRef<SkipToastComponent>();
     props: SkipNoticeProps;
     closed = false;
     private list: NoticeList;

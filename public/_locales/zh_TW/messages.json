@@ -2659,6 +2659,81 @@
     "bcFragmentCollapse": {
         "message": "收合面板"
     },
+    "actionType": {
+        "message": "動作類型"
+    },
+    "poi": {
+        "message": "精彩重點"
+    },
+    "bcFragmentTabDrafts": {
+        "message": "草稿"
+    },
+    "bcFragmentNoDrafts": {
+        "message": "尚無草稿片段。請點選「開始標記片段」來新增。"
+    },
+    "bcFragmentStart": {
+        "message": "起點"
+    },
+    "bcFragmentEnd": {
+        "message": "終點"
+    },
+    "bcFragmentPoint": {
+        "message": "時間點"
+    },
+    "bcFragmentNow": {
+        "message": "目前"
+    },
+    "bcFragmentSetNowTitle": {
+        "message": "設為目前播放時間"
+    },
+    "bcFragmentSeekFrame": {
+        "message": "跳轉並暫停於此幀"
+    },
+    "bcFragmentPrevFrame": {
+        "message": "前 1 幀"
+    },
+    "bcFragmentNextFrame": {
+        "message": "後 1 幀"
+    },
+    "bcFragmentFrameStepHint": {
+        "message": "點選：1 幀｜Shift：5 幀｜Alt：1 秒"
+    },
+    "bcFragmentPreviewStandalone": {
+        "message": "預覽 ±3 秒"
+    },
+    "bcFragmentPreviewStandaloneTooltip": {
+        "message": "獨立重播此片段（前後各保留 3 秒緩衝，期間不跳過）"
+    },
+    "bcFragmentPreviewStop": {
+        "message": "停止"
+    },
+    "bcFragmentTestSkip": {
+        "message": "測試跳過"
+    },
+    "bcFragmentTestSkipTooltip": {
+        "message": "從片段前 3 秒開始播放並測試自動跳過"
+    },
+    "bcFragmentPreviewLeadIn": {
+        "message": "前 3 秒"
+    },
+    "bcFragmentPreviewInside": {
+        "message": "片段內"
+    },
+    "bcFragmentPreviewLeadOut": {
+        "message": "後 3 秒"
+    },
+    "bcFragmentPreviewDone": {
+        "message": "完成"
+    },
+    "bcFragmentIncompleteDraft": {
+        "message": "提交前請先完成所有片段的起點與終點時間。"
+    },
+    "bcFragmentUsernamePlaceholder": {
+        "message": "請輸入使用者名稱"
+    },
+    "bcFragmentSaveAndSubmit": {
+        "message": "儲存並提交"
+    },
     "bcHiddenKindSegment": {
         "message": "片段"
     },

@@ -381,10 +381,14 @@ test("decodeBarColors preserves default colors on null slots and resolveCategory
     assert.equal(resolveCategoryBarColor(decoded, defaults, "unknown_server_category"), DEFAULT_CATEGORY_BAR_COLOR);
     assert.equal(resolveCategoryBarColor(undefined, undefined, undefined), DEFAULT_CATEGORY_BAR_COLOR);
 
-    const skipNoticeTsx = fs.readFileSync(path.join(REPO_ROOT, "src/components/SkipNoticeComponent.tsx"), "utf8");
+    const skipToastTsx = fs.readFileSync(path.join(REPO_ROOT, "src/components/skipToast/SkipToastComponent.tsx"), "utf8");
     assert.equal(
-        /barTypes\[this\.segments\[0\]\.category\]\.color/.test(skipNoticeTsx),
+        /barTypes\[this\.segments\[0\]\.category\]\.color/.test(skipToastTsx),
         false,
-        "SkipNoticeComponent must guard barTypes[category]?.color with a safe fallback"
+        "SkipToastComponent must guard barTypes[category]?.color with a safe fallback"
+    );
+    assert.ok(
+        skipToastTsx.includes("resolveCategoryBarColor("),
+        "SkipToastComponent must resolve accent colors via resolveCategoryBarColor"
     );
 });

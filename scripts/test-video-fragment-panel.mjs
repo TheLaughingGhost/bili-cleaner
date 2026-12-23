@@ -1,12 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+    STANDALONE_PREVIEW_PADDING_SECONDS,
+    computeStandalonePreviewWindow,
     detectPageThemeFromColor,
+    getStandalonePreviewPhase,
     getSubmitActionState,
+    normalizeFragmentActionKind,
+    nudgeSegmentBoundaryByFrames,
+    resolveEffectiveFrameRate,
+    resolveNextActionType,
     resolveSidebarMountTarget,
     resolveSidebarPanelTheme,
+    resolveSupportedActionTypes,
     shouldShowVideoFragmentPanel,
     sortCommunitySegments,
+    validateDraftSegmentsForSubmit,
 } from "../src/content/videoFragmentPanelCore.ts";
 import { isPageMountReady, readPageMountState } from "../src/document/pageMount.ts";
 import { resolveSettledPageReadyReason } from "../src/content/pageReadinessCore.ts";
@@ -681,4 +690,246 @@ test("VideoFragmentPanel enforces an 18px bottom gap and pointer-events:auto aga
         "VideoFragmentPanel must also initialize host.style.pointerEvents to auto"
     );
 });
+
+test("computeStandalonePreviewWindow builds symmetric +/-3s windows with clamping and handles POI, Full, and incomplete segments", () => {
+    assert.equal(STANDALONE_PREVIEW_PADDING_SECONDS, 3);
+
+    // Normal range inside video
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [20, 35], actionType: "skip" }, 120),
+        {
+            previewStart: 17,
+            previewEnd: 38,
+            fragmentStart: 20,
+            fragmentEnd: 35,
+        }
+    );
+
+    // Start < 3 clamps previewStart to 0
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [1.25, 8.5], actionType: "mute" }, 120),
+        {
+            previewStart: 0,
+            previewEnd: 11.5,
+            fragmentStart: 1.25,
+            fragmentEnd: 8.5,
+        }
+    );
+
+    // End + 3 > duration clamps previewEnd to duration
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [110, 118.8], actionType: "skip" }, 120),
+        {
+            previewStart: 107,
+            previewEnd: 120,
+            fragmentStart: 110,
+            fragmentEnd: 118.8,
+        }
+    );
+
+    // POI uses symmetric +/-3s window around the single highlight point
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [45, 45], actionType: "poi" }, 120),
+        {
+            previewStart: 42,
+            previewEnd: 48,
+            fragmentStart: 45,
+            fragmentEnd: 45,
+        }
+    );
+
+    // Full-video, empty, zero-length, and incomplete 1-bound segments return null
+    assert.equal(computeStandalonePreviewWindow({ segment: [0, 0], actionType: "full" }, 120), null);
+    assert.equal(computeStandalonePreviewWindow({ segment: [15], actionType: "skip" }, 120), null);
+    assert.equal(computeStandalonePreviewWindow({ segment: [15, 15], actionType: "skip" }, 120), null);
+    assert.equal(computeStandalonePreviewWindow({ segment: [], actionType: "skip" }, 120), null);
+});
+
+test("getStandalonePreviewPhase transitions cleanly through lead-in, inside, lead-out, and ended", () => {
+    const win = {
+        previewStart: 17,
+        previewEnd: 38,
+        fragmentStart: 20,
+        fragmentEnd: 35,
+    };
+    assert.equal(getStandalonePreviewPhase(17, win), "lead-in");
+    assert.equal(getStandalonePreviewPhase(19.99, win), "lead-in");
+    assert.equal(getStandalonePreviewPhase(20, win), "inside");
+    assert.equal(getStandalonePreviewPhase(27.5, win), "inside");
+    assert.equal(getStandalonePreviewPhase(35, win), "inside");
+    assert.equal(getStandalonePreviewPhase(35.01, win), "lead-out");
+    assert.equal(getStandalonePreviewPhase(37.95, win), "lead-out");
+    assert.equal(getStandalonePreviewPhase(37.985, win), "ended");
+    assert.equal(getStandalonePreviewPhase(38.1, win), "ended");
+    assert.equal(getStandalonePreviewPhase(Number.NaN, win), "ended");
+});
+
+test("nudgeSegmentBoundaryByFrames steps accurately by 1f, 5f, and 1s while respecting bounds and minimum frame gap", () => {
+    // 25 fps => 1 frame = 0.04s
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 0, 1, 25, 100, "skip"), [10.04, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 0, -5, 25, 100, "skip"), [9.8, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 1, 25, 25, 100, "skip"), [10, 21]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 1, -1, 25, 100, "skip"), [10, 19.96]);
+
+    // Clamps to [0, duration]
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([0.02, 10], 0, -5, 25, 100, "skip"), [0, 10]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([90, 99.98], 1, 5, 25, 100, "skip"), [90, 100]);
+
+    // Prevents start >= end by preserving at least one frame gap
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([19.92, 20], 0, 10, 25, 100, "skip"), [19.96, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([19.92, 20], 1, -10, 25, 100, "skip"), [19.92, 19.96]);
+
+    // POI keeps both timestamps identical
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([30, 30], 0, 1, 25, 100, "poi"), [30.04, 30.04]);
+
+    // Incomplete 1-bound draft steps start without inventing an end
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([12], 0, 1, 25, 100, "skip"), [12.04]);
+});
+
+test("resolveEffectiveFrameRate, action type resolution, and draft validation enforce clean defaults and invariants", () => {
+    assert.equal(resolveEffectiveFrameRate(59.94, 30), 59.94);
+    assert.equal(resolveEffectiveFrameRate(0, 24), 24);
+    assert.equal(resolveEffectiveFrameRate(Number.NaN, 500), 30);
+    assert.equal(normalizeFragmentActionKind("mute"), "mute");
+    assert.equal(normalizeFragmentActionKind("invalid"), "skip");
+
+    const support = {
+        sponsor: ["skip", "mute", "full"],
+        poi_highlight: ["poi"],
+        intro: ["skip", "mute"],
+    };
+    assert.deepEqual(resolveSupportedActionTypes("sponsor", support), ["skip", "mute", "full"]);
+    assert.deepEqual(resolveSupportedActionTypes("poi_highlight", support), ["poi"]);
+    assert.deepEqual(resolveSupportedActionTypes("unknown", support), ["skip"]);
+
+    assert.equal(resolveNextActionType("poi_highlight", "skip", support), "poi");
+    assert.equal(resolveNextActionType("intro", "mute", support), "mute");
+    assert.equal(resolveNextActionType("intro", "full", support), "skip");
+    assert.equal(resolveNextActionType("chooseACategory", "poi", support), "skip");
+
+    assert.deepEqual(
+        validateDraftSegmentsForSubmit([
+            { UUID: "d1", category: "sponsor", segment: [10, 20], actionType: "skip" },
+            { UUID: "d2", category: "chooseACategory", segment: [30], actionType: "skip" },
+            { UUID: "d3", category: "sponsor", segment: [0, 0], actionType: "full" },
+            { UUID: "d4", category: "poi_highlight", segment: [55, 55], actionType: "poi" },
+        ]),
+        {
+            valid: false,
+            missingCategoryIds: ["d2"],
+            incompleteIds: ["d2"],
+        }
+    );
+
+    assert.deepEqual(
+        validateDraftSegmentsForSubmit([
+            { UUID: "d1", category: "sponsor", segment: [10, 20], actionType: "skip" },
+            { UUID: "d3", category: "sponsor", segment: [0, 0], actionType: "full" },
+            { UUID: "d4", category: "poi_highlight", segment: [55, 55], actionType: "poi" },
+        ]),
+        {
+            valid: true,
+            missingCategoryIds: [],
+            incompleteIds: [],
+        }
+    );
+});
+
+test("all legacy original-repo UI files and antd imports are completely removed from src/", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const removedLegacyFiles = [
+        "src/render/SubmissionNotice.tsx",
+        "src/components/SubmissionNoticeComponent.tsx",
+        "src/components/SponsorTimeEditComponent.tsx",
+        "src/components/NoticeComponent.tsx",
+        "src/components/NoticeTextSectionComponent.tsx",
+        "src/render/GenericNotice.tsx",
+        "src/render/RectangleTooltip.tsx",
+        "src/components/SelectorComponent.tsx",
+        "src/render/CategoryPill.tsx",
+        "src/components/CategoryPillComponent.tsx",
+        "src/render/PersistedTooltip.tsx",
+        "src/render/ChapterVote.tsx",
+        "src/components/ChapterVoteComponent.tsx",
+        "src/render/Tooltip.tsx",
+        "src/components/Tooltip.tsx",
+        "src/components/component-types.ts",
+        "src/components/SkipNoticeComponent.tsx",
+        "src/components/StackNoticeComponent.tsx",
+        "src/components/icon/refresh.tsx",
+        "src/render/playerMessage.ts",
+        "src/svg-icons/sb_svg.tsx",
+        "src/svg-icons/pencil_svg.tsx",
+        "src/svg-icons/thumbs_up_svg.tsx",
+        "src/svg-icons/thumbs_down_svg.tsx",
+    ];
+    for (const rel of removedLegacyFiles) {
+        assert.equal(
+            fs.existsSync(path.join(repoRoot, rel)),
+            false,
+            `Legacy original-repo UI file must stay removed: ${rel}`
+        );
+    }
+
+    const walk = (dir, out = []) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                walk(full, out);
+            } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+                out.push(full);
+            }
+        }
+        return out;
+    };
+
+    const srcFiles = walk(path.join(repoRoot, "src"));
+    for (const file of srcFiles) {
+        const content = fs.readFileSync(file, "utf8");
+        assert.equal(
+            /from\s+["'](?:antd|@ant-design\/)/.test(content),
+            false,
+            `antd import must not exist in ${path.relative(repoRoot, file)}`
+        );
+    }
+
+    const en = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/en/messages.json"), "utf8"));
+    const zhTw = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/zh_TW/messages.json"), "utf8"));
+    const requiredKeys = [
+        "actionType",
+        "poi",
+        "bcFragmentTabDrafts",
+        "bcFragmentNoDrafts",
+        "bcFragmentStart",
+        "bcFragmentEnd",
+        "bcFragmentPoint",
+        "bcFragmentNow",
+        "bcFragmentSetNowTitle",
+        "bcFragmentSeekFrame",
+        "bcFragmentPrevFrame",
+        "bcFragmentNextFrame",
+        "bcFragmentFrameStepHint",
+        "bcFragmentPreviewStandalone",
+        "bcFragmentPreviewStandaloneTooltip",
+        "bcFragmentPreviewStop",
+        "bcFragmentTestSkip",
+        "bcFragmentTestSkipTooltip",
+        "bcFragmentPreviewLeadIn",
+        "bcFragmentPreviewInside",
+        "bcFragmentPreviewLeadOut",
+        "bcFragmentPreviewDone",
+        "bcFragmentIncompleteDraft",
+        "bcFragmentUsernamePlaceholder",
+        "bcFragmentSaveAndSubmit",
+    ];
+    for (const key of requiredKeys) {
+        assert.ok(en[key]?.message, `Missing EN locale message for ${key}`);
+        assert.ok(zhTw[key]?.message, `Missing zh_TW locale message for ${key}`);
+    }
+});
+
 

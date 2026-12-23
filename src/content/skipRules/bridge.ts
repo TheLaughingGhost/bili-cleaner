@@ -9,6 +9,7 @@ export interface RuleRuntime {
     toggleSkip(id?: string, forceSeek?: boolean): boolean;
     preview(time: number, unpause: boolean, id?: string): void;
     setEditing(open: boolean): void;
+    setStandalonePreviewActive(active: boolean): void;
     speedInfo(): { segments: SponsorTime[]; start: number; end: number; rate: number } | null;
     deadline(segments: SponsorTime[]): number | undefined;
     originalRate(): number;

@@ -1,11 +1,9 @@
 import type { PlayerUIReadySnapshot } from "../playerUi";
 import type { NoticeClock } from "../../notices/NoticeClock";
 import type { RuleCard } from "../skipRules/types";
-import SkipNoticeComponent from "../../components/SkipNoticeComponent";
+import type { SkipNoticeVoteTarget } from "../../components/skipToast/SkipToastComponent";
 import PreviewBar from "../../js-components/previewBar";
 import { SkipButtonControlBar } from "../../js-components/skipButtonControlBar";
-import SubmissionNotice from "../../render/SubmissionNotice";
-import { CategoryPill } from "../../render/CategoryPill";
 import { VideoFragmentPanel } from "../../render/VideoFragmentPanel";
 import SkipNotice from "../../render/SkipNotice";
 import { StorageChangesObject } from "../../config/config";
@@ -45,9 +43,7 @@ export interface ContentAppState {
 
 export interface ContentUIRegistryState {
     videoFragmentPanel: VideoFragmentPanel | null;
-    submissionNotice: SubmissionNotice | null;
     skipButtonControlBar: SkipButtonControlBar | null;
-    categoryPill: CategoryPill | null;
     previewBar: PreviewBar | null;
     selectedSegment: SegmentUUID | null;
     lastPreviewBarUpdate: NewVideoID | null;
@@ -147,12 +143,11 @@ export interface ContentCommandMap {
     "segment/previewRecent": ContentCommandDefinition<void, void>;
     "segment/isCreationInProgress": ContentCommandDefinition<void, boolean>;
     "segment/getRealCurrentTime": ContentCommandDefinition<void, number>;
-    "segment/resetSubmissionNotice": ContentCommandDefinition<{ callRef?: boolean }, void>;
     "segment/vote": ContentCommandDefinition<{
         type: number;
         UUID: SegmentUUID;
         category?: Category;
-        skipNotice?: SkipNoticeComponent;
+        skipNotice?: SkipNoticeVoteTarget;
     }, VoteResponse>;
     "segment/voteAsync": ContentCommandDefinition<{ type: number; UUID: SegmentUUID; category?: Category }, VoteResponse | undefined>;
     "segments/lookup": ContentCommandDefinition<{

@@ -71,6 +71,37 @@ let scheduleGeneration = 0;
 //  intersecting ,  seek , /notice .
 //  intersecting , ().
 let pendingIncludeIntersecting = false;
+let standalonePreviewActive = false;
+
+export function setStandalonePreviewActive(active: boolean): void {
+    const changed = standalonePreviewActive !== active;
+    standalonePreviewActive = active;
+    if (isRuleEngineEnabled()) {
+        getRuleRuntime()?.setStandalonePreviewActive(active);
+        return;
+    }
+    if (!changed) {
+        return;
+    }
+    if (active) {
+        cancelSponsorSchedule();
+        if (isSpeedUpActive()) {
+            void cancelSpeedUp(true, false, false);
+        }
+        if (videoMuted) {
+            const video = getVideo();
+            if (video) {
+                video.muted = false;
+            }
+            videoMuted = false;
+        }
+    } else {
+        const video = getVideo();
+        if (video && !video.paused) {
+            void startSponsorSchedule();
+        }
+    }
+}
 
 export function getLastKnownVideoTime() { return lastKnownVideoTime; }
 export function resetSponsorSkipped() { countedSponsorUuids.clear(); executedSkipRanges = []; }
@@ -111,7 +142,9 @@ function isInsideExecutedRange(start: number, end: number): boolean {
 }
 
 export function resetSchedulerState(restoreMute = false): void {
-    if (restoreMute && videoMuted && getVideo()) getVideo().muted = false;
+    if (restoreMute && videoMuted && getVideo()) {
+        getVideo().muted = false;
+    }
     scheduleGeneration++;
     if (currentSkipSchedule !== null) {
         clearTimeout(currentSkipSchedule);
@@ -141,6 +174,7 @@ export function resetSchedulerState(restoreMute = false): void {
     lastKnownVideoTime.approximateDelay = null;
     executedSkipRanges = [];
     pendingIncludeIntersecting = false;
+    standalonePreviewActive = false;
 }
 
 function emitSkipNoticeRequested(
@@ -412,7 +446,14 @@ export async function startSponsorSchedule(
     currentTime?: number,
     includeNonIntersectingSegments = true
 ): Promise<void> {
-    if (isRuleEngineEnabled()) { getRuleRuntime().observe(); return; }
+    if (standalonePreviewActive) {
+        cancelSponsorSchedule();
+        return;
+    }
+    if (isRuleEngineEnabled()) {
+        getRuleRuntime().observe();
+        return;
+    }
     // (PLAYING ) seek 
     if (includeIntersectingSegments) {
         pendingIncludeIntersecting = true;
@@ -1216,12 +1257,20 @@ export function shouldSkip(segment: SponsorTime): boolean {
 }
 
 export function skipToTime({ v, skipTime, skippingSegments, openNotice, forceAutoSkip, unskipTime }: SkipToTimeParams): void {
-    if (isRuleEngineEnabled()) {
-        if (forceAutoSkip && skippingSegments[0]) getRuleRuntime().action({ kind: "skip", id: skippingSegments[0].UUID, forceSeek: true });
-        else getRuleRuntime().observe();
+    if (standalonePreviewActive) {
         return;
     }
-    if (Config.config.disableSkipping) return;
+    if (isRuleEngineEnabled()) {
+        if (forceAutoSkip && skippingSegments[0]) {
+            getRuleRuntime().action({ kind: "skip", id: skippingSegments[0].UUID, forceSeek: true });
+        } else {
+            getRuleRuntime().observe();
+        }
+        return;
+    }
+    if (Config.config.disableSkipping) {
+        return;
+    }
 
     let autoSkip: boolean;
     if (upcomingSkipDecision.consume(`${getVideoID()}:${getCid()}`, skippingSegments.map(segment => segment.UUID))) {

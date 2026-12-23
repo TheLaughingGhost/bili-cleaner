@@ -14,9 +14,6 @@ export const getSkipNoticeContentContainer: ContentContainer = () => ({
     sponsorTimesSubmitting: contentState.sponsorTimesSubmitting,
     reskipSponsorTime: (segment, forceSeek) =>
         getContentApp().commands.execute("skip/reskip", { segment, forceSeek }),
-    resetSponsorSubmissionNotice: (callRef?: boolean) => {
-        void getContentApp().commands.execute("segment/resetSubmissionNotice", { callRef });
-    },
     updateEditButtonsOnPlayer: () => {
         void getContentApp().commands.execute("ui/updatePlayerButtons", undefined);
     },

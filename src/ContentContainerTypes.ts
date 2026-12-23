@@ -1,15 +1,14 @@
-import SkipNoticeComponent from "./components/SkipNoticeComponent";
+import type { SkipNoticeVoteTarget } from "./components/skipToast/SkipToastComponent";
 import { SegmentUUID, Category, SponsorTime, VideoInfo, ChannelIDInfo } from "./types";
 import type { BuiltinFragment } from "./utils/builtinFragments";
 
 export interface ContentContainer {
     (): {
-        vote: (type: number, UUID: SegmentUUID, category?: Category, skipNotice?: SkipNoticeComponent) => void;
+        vote: (type: number, UUID: SegmentUUID, category?: Category, skipNotice?: SkipNoticeVoteTarget) => void;
         dontShowNoticeAgain: () => void;
         unskipSponsorTime: (segment: SponsorTime, unskipTime: number, forceSeek?: boolean) => void;
         sponsorTimesSubmitting: SponsorTime[];
         reskipSponsorTime: (segment: SponsorTime, forceSeek?: boolean) => void;
-        resetSponsorSubmissionNotice: (callRef?: boolean) => void;
         updateEditButtonsOnPlayer: () => void;
         addSubmittingSegment: (segment: SponsorTime) => void;
         replaceSubmittingSegments: (segments: SponsorTime[]) => void;

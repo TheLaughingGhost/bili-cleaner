@@ -1,18 +1,15 @@
-import SkipNoticeComponent from "../components/SkipNoticeComponent";
+import type { SkipNoticeVoteTarget } from "../components/skipToast/SkipToastComponent";
 import Config from "../config";
 import { refreshMinimumDuration } from "./segmentVisibility";
 import { keybindToString } from "../config/config";
 import { VoteResponse } from "../messageTypes";
-import { CategoryPill } from "../render/CategoryPill";
 import { showMessage } from "../render/MessageNotice";
 import { VideoFragmentPanel } from "../render/VideoFragmentPanel";
-import SubmissionNotice from "../render/SubmissionNotice";
-import { showPlayerMessage } from "../render/playerMessage";
-import { getPlayerSurface, getPlayerSurfaces, observePlayerSurfaces } from "../player/PlayerSurface";
+import { getPlayerSurfaces, observePlayerSurfaces } from "../player/PlayerSurface";
 import { addCleanupListener } from "../utils/cleanup";
 import { asyncRequestToServer } from "../requests/requests";
 import { getSegmentsByVideoID } from "../requests/segments";
-import { hasCustomUsername, setUsername } from "../requests/user";
+import { hasCustomUsername } from "../requests/user";
 import { getVideoLabel } from "../requests/videoLabels";
 import {
     ActionType,
@@ -26,7 +23,6 @@ import {
 } from "../types";
 import Utils from "../utils";
 import { BuiltinFragment, fetchBuiltinFragments, isBuiltinFragmentMarked } from "../utils/builtinFragments";
-import { defaultPreviewTime } from "../utils/constants";
 import { checkCidReplacement } from "./cidReplacement";
 import { removePageCidMap } from "../utils/exporter";
 import { getErrorMessage, getFormattedTime } from "../utils/formating";
@@ -40,8 +36,6 @@ import { parseBvidAndCidFromVideoId } from "../utils/videoIdUtils";
 import { openWarningDialog } from "../utils/warnings";
 import { getContentApp } from "./app";
 import { CONTENT_EVENTS } from "./app/events";
-import { seekFrameByKeyPressListener } from "./hotkeyHandler";
-import { getSkipNoticeContentContainer } from "./skipNoticeContentContainer";
 import { isSponsorCounted, unmarkSponsorCounted } from "./skipScheduler";
 import { contentState, syncContentStateStore } from "./state";
 
@@ -66,6 +60,7 @@ function getVideoFragmentPanel(): VideoFragmentPanel {
 
     const videoFragmentPanel = new VideoFragmentPanel({
         clearSponsorTimes,
+        submitDraftSegments: (options) => sendSubmitMessage(options),
     });
     app.ui.patchState({ videoFragmentPanel });
     return videoFragmentPanel;
@@ -92,14 +87,18 @@ interface CommitSubmittingSegmentsOptions {
 }
 
 function cloneSubmittingSegment(segment: SponsorTime): SponsorTime {
+    const clonedBounds: SponsorTime["segment"] =
+        segment.segment.length === 2 ? [segment.segment[0], segment.segment[1]] : [segment.segment[0]];
     return {
         ...segment,
-        segment: [...segment.segment] as SponsorTime["segment"],
+        segment: clonedBounds,
     };
 }
 
 function persistSubmittingSegments(videoID: NewVideoID | null, segments: SponsorTime[]): void {
-    if (!videoID) return;
+    if (!videoID) {
+        return;
+    }
 
     if (segments.length > 0) {
         void storePageCidMap(getBvID()!);
@@ -181,7 +180,7 @@ function clearSubmittingSegments(source = "segmentSubmission.clearSubmittingSegm
     }
 
     if (resetNotice) {
-        resetSponsorSubmissionNotice();
+        closeSubmissionMenu();
     }
 
     commitSubmittingSegments([], {
@@ -260,21 +259,15 @@ async function storePageCidMap(bvid: BVID): Promise<void> {
     }
 }
 
-export function getSkipButtonControlBar() { return getUIState().skipButtonControlBar; }
-export function getCategoryPill() { return getUIState().categoryPill; }
-export function getSubmissionNotice() { return getUIState().submissionNotice; }
+export function getSkipButtonControlBar() {
+    return getUIState().skipButtonControlBar;
+}
 
 export function resetSubmissionState(): void {
     loadedPreloadedSegment = false;
     lookupWaiting = false;
-    const { submissionNotice } = getUIState();
-    if (submissionNotice) {
-        submissionNotice.close();
-    }
-    // The category pill and sidebar panel belong to the page, not the video element.
-    // The route reset clears their state while preserving their roots and observers.
+    getUIState().videoFragmentPanel?.closeSubmitDrawer();
     patchUIState({
-        submissionNotice: null,
         skipButtonControlBar: null,
     });
 }
@@ -282,15 +275,15 @@ export function resetSubmissionState(): void {
 export function registerSegmentSubmission(): void {
     const app = getContentApp();
     getVideoFragmentPanel();
-    addCleanupListener(observePlayerSurfaces(surface => {
-        // Close before the site adopts the video area and its editor into PiP.
-        // Drafts live in content state/storage and are retained when the panel closes.
-        if (!surface.supportsSubmission && getSubmissionNotice()) {
-            closeSubmissionMenu();
-            showSubmissionUnavailableMessage();
-        }
-        return () => undefined;
-    }));
+    addCleanupListener(
+        observePlayerSurfaces((surface) => {
+            if (!surface.supportsSubmission && getUIState().videoFragmentPanel?.isSubmitDrawerOpen()) {
+                closeSubmissionMenu();
+                showSubmissionUnavailableMessage();
+            }
+            return () => undefined;
+        })
+    );
 
     app.commands.register("segment/toggleCapture", () => startOrEndTimingNewSegment());
     app.commands.register("segment/cancelCapture", () => cancelCreatingSegment());
@@ -303,8 +296,9 @@ export function registerSegmentSubmission(): void {
     app.commands.register("segment/previewRecent", () => previewRecentSegment());
     app.commands.register("segment/isCreationInProgress", () => isSegmentCreationInProgress());
     app.commands.register("segment/getRealCurrentTime", () => getRealCurrentTime());
-    app.commands.register("segment/resetSubmissionNotice", ({ callRef }) => resetSponsorSubmissionNotice(callRef));
-    app.commands.register("segment/vote", ({ type, UUID, category, skipNotice }) => vote(type, UUID, category, skipNotice));
+    app.commands.register("segment/vote", ({ type, UUID, category, skipNotice }) =>
+        vote(type, UUID, category, skipNotice)
+    );
     app.commands.register("segment/voteAsync", ({ type, UUID, category }) => voteAsync(type, UUID, category));
     app.commands.register("segments/lookup", ({ keepOldSubmissions, ignoreServerCache, forceUpdatePreviewBar }) =>
         sponsorsLookup(keepOldSubmissions, ignoreServerCache, forceUpdatePreviewBar)
@@ -324,7 +318,6 @@ export function registerSegmentSubmission(): void {
     app.commands.register("ui/updatePlayerButtons", () => updateVisibilityOfPlayerControlsButton());
 
     app.bus.on(CONTENT_EVENTS.PLAYER_UI_READY, () => {
-        setupCategoryPill();
         void updateVisibilityOfPlayerControlsButton();
     });
 
@@ -333,7 +326,6 @@ export function registerSegmentSubmission(): void {
             return;
         }
 
-        setupCategoryPill();
         void updateVisibilityOfPlayerControlsButton();
         sendInfoUpdatedMessage();
 
@@ -347,7 +339,6 @@ export function registerSegmentSubmission(): void {
         }
 
         void updateVisibilityOfPlayerControlsButton();
-        getUIState().submissionNotice?.update();
     });
     app.bus.on(CONTENT_EVENTS.SEGMENT_UPDATED, ({ videoID }) => {
         if (videoID !== getVideoID()) {
@@ -356,40 +347,6 @@ export function registerSegmentSubmission(): void {
 
         disableSkipButtonIfNoVisiblePoi("segmentSubmission.segmentUpdated");
     });
-}
-
-export function setupCategoryPill(): void {
-    let { categoryPill } = getUIState();
-    logUiLifecycle("categoryPill", "state", {
-        action: "setupRequested",
-        existing: Boolean(categoryPill),
-        fullVideoSegmentPresent: contentState.sponsorTimes?.some((time) => time.actionType === ActionType.Full) ?? false,
-        videoID: getVideoID(),
-    });
-
-    if (!categoryPill) {
-        categoryPill = new CategoryPill();
-        patchUIState({ categoryPill });
-        logUiLifecycle("categoryPill", "attach", {
-            action: "create",
-            videoID: getVideoID(),
-        });
-    }
-
-    void categoryPill.attachToPage(voteAsync);
-
-    const fullVideoSegment = contentState.sponsorTimes?.find((time) => time.actionType === ActionType.Full);
-    if (fullVideoSegment) {
-        logUiLifecycle("categoryPill", "state", {
-            action: "restoreExistingSegment",
-            UUID: fullVideoSegment.UUID,
-            category: fullVideoSegment.category,
-            videoID: getVideoID(),
-        });
-        void categoryPill.setSegment(fullVideoSegment);
-    } else {
-        categoryPill.resetSegment();
-    }
 }
 
 export async function sponsorsLookup(keepOldSubmissions = true, ignoreServerCache = false, forceUpdatePreviewBar = false): Promise<void> {
@@ -709,32 +666,30 @@ export async function vote(
     type: number,
     UUID: SegmentUUID,
     category?: Category,
-    skipNotice?: SkipNoticeComponent
+    skipNotice?: SkipNoticeVoteTarget
 ): Promise<VoteResponse> {
     if (skipNotice !== null && skipNotice !== undefined) {
-        skipNotice.addVoteButtonInfo.bind(skipNotice)(chrome.i18n.getMessage("Loading"));
-        skipNotice.setNoticeInfoMessage.bind(skipNotice)();
+        skipNotice.addVoteButtonInfo(chrome.i18n.getMessage("Loading"));
+        skipNotice.setNoticeInfoMessage();
     }
 
     const response = await voteAsync(type, UUID, category);
-        if (response != undefined) {
-            if (skipNotice != null) {
-                if (response.successType == 1 || (response.successType == -1 && response.statusCode == 429)) {
-                    skipNotice.afterVote.bind(skipNotice)(utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID), type, category);
-                } else if (response.successType == -1) {
-                    if (
-                        response.statusCode === 403 &&
-                        response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
-                    ) {
-                        openWarningDialog();
-                    } else {
-                        skipNotice.setNoticeInfoMessage.bind(skipNotice)(
-                            getErrorMessage(response.statusCode, response.responseText)
-                        );
-                    }
-
-                skipNotice.resetVoteButtonInfo.bind(skipNotice)();
+    if (response !== undefined && skipNotice !== null && skipNotice !== undefined) {
+        if (response.successType === 1 || (response.successType === -1 && response.statusCode === 429)) {
+            const target = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, UUID);
+            if (target) {
+                skipNotice.afterVote(target, type, category);
             }
+        } else if (response.successType === -1) {
+            if (
+                response.statusCode === 403 &&
+                response.responseText.startsWith("Vote rejected due to a tip from a moderator.")
+            ) {
+                void openWarningDialog();
+            } else {
+                skipNotice.setNoticeInfoMessage(getErrorMessage(response.statusCode, response.responseText));
+            }
+            skipNotice.resetVoteButtonInfo();
         }
     }
 
@@ -744,13 +699,14 @@ export async function vote(
 export async function voteAsync(type: number, UUID: SegmentUUID, category?: Category): Promise<VoteResponse | undefined> {
     const sponsorIndex = utils.getSponsorIndexFromUUID(contentState.sponsorTimes, UUID);
 
-    if (sponsorIndex == -1 || contentState.sponsorTimes[sponsorIndex].source !== SponsorSourceType.Server)
+    if (sponsorIndex === -1 || contentState.sponsorTimes[sponsorIndex].source !== SponsorSourceType.Server) {
         return Promise.resolve(undefined);
+    }
 
     const counted = isSponsorCounted(UUID);
     if ((type === 0 && counted) || (type === 1 && !counted)) {
         let factor = 1;
-        if (type == 0) {
+        if (type === 0) {
             factor = -1;
 
             unmarkSponsorCounted(UUID);
@@ -803,106 +759,68 @@ export async function voteAsync(type: number, UUID: SegmentUUID, category?: Cate
     });
 }
 
-/**
- * Helper method for the submission notice to clear itself when it closes
- */
-export function resetSponsorSubmissionNotice(callRef = true): void {
-    const { submissionNotice } = getUIState();
-    submissionNotice?.close(callRef);
-    patchUIState({ submissionNotice: null });
-}
-
 export function closeSubmissionMenu(): void {
-    const { submissionNotice } = getUIState();
-    submissionNotice?.close();
-    patchUIState({ submissionNotice: null });
+    getUIState().videoFragmentPanel?.closeSubmitDrawer();
 }
 
 function showSubmissionUnavailableMessage(): void {
-    const video = getVideo();
-    if (video) showPlayerMessage(getPlayerSurface(video).overlayHost(video),
-        chrome.i18n.getMessage("submissionUnavailableInPip"));
+    showMessage(chrome.i18n.getMessage("submissionUnavailableInPip"), "warning");
 }
 
 function canOpenSubmission(): boolean {
-    if (getPlayerSurfaces().every(surface => surface.supportsSubmission)) return true;
+    if (getPlayerSurfaces().every((surface) => surface.supportsSubmission)) {
+        return true;
+    }
     showSubmissionUnavailableMessage();
     return false;
 }
 
 export function openSubmissionMenu(): void {
-    if (!canOpenSubmission()) return;
-    const { submissionNotice } = getUIState();
-    if (submissionNotice !== null) {
-        closeSubmissionMenu();
+    if (!canOpenSubmission()) {
         return;
     }
-
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        patchUIState({
-            submissionNotice: new SubmissionNotice(getSkipNoticeContentContainer, sendSubmitMessage),
-        });
-        document.addEventListener("keydown", seekFrameByKeyPressListener);
+        getVideoFragmentPanel().openSubmitDrawer(true);
     }
 }
 
 export function ensureSubmissionMenuOpen(): void {
-    if (!canOpenSubmission()) return;
-    const { submissionNotice } = getUIState();
-    if (submissionNotice !== null) {
-        submissionNotice.update();
-        submissionNotice.scrollToBottom();
+    if (!canOpenSubmission()) {
         return;
     }
-
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        patchUIState({
-            submissionNotice: new SubmissionNotice(getSkipNoticeContentContainer, sendSubmitMessage),
-        });
-        document.addEventListener("keydown", seekFrameByKeyPressListener);
+        getVideoFragmentPanel().openSubmitDrawer(false);
     }
 }
 
 export function previewRecentSegment(): void {
     if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0) {
-        const segment = contentState.sponsorTimesSubmitting[contentState.sponsorTimesSubmitting.length - 1];
-        void getContentApp().commands.execute("skip/previewTime", {
-            time: segment.segment[0] - defaultPreviewTime,
-            unpause: true,
-            segmentId: segment.UUID,
-        });
-
-        const { submissionNotice } = getUIState();
-        if (submissionNotice) {
-            submissionNotice.scrollToBottom();
-        }
+        getVideoFragmentPanel().previewRecentDraft();
     }
 }
 
 export function submitSegments(): void {
-    if (!canOpenSubmission()) return;
-    const { submissionNotice } = getUIState();
-    if (contentState.sponsorTimesSubmitting !== undefined && contentState.sponsorTimesSubmitting.length > 0 && submissionNotice !== null) {
-        submissionNotice.submit();
+    if (!canOpenSubmission()) {
+        return;
+    }
+    const panel = getUIState().videoFragmentPanel;
+    if (
+        contentState.sponsorTimesSubmitting !== undefined &&
+        contentState.sponsorTimesSubmitting.length > 0 &&
+        panel?.isSubmitDrawerOpen()
+    ) {
+        void panel.submitDrafts();
     }
 }
 
-export async function sendSubmitMessage(): Promise<boolean> {
-    if (!canOpenSubmission()) return false;
+export async function sendSubmitMessage(options?: { skipUsernameCheck?: boolean }): Promise<boolean> {
+    if (!canOpenSubmission()) {
+        return false;
+    }
 
-    if (!(await hasCustomUsername())) {
-        const entered = prompt(chrome.i18n.getMessage("usernameRequiredPrompt"));
-        const trimmed = entered?.trim() ?? "";
-        if (!trimmed) {
-            showMessage(chrome.i18n.getMessage("usernameRequiredToSubmit"), "warning");
-            return false;
-        }
-        const saveResponse = await setUsername(trimmed);
-        if (!saveResponse.ok) {
-            showMessage(getErrorMessage(saveResponse.status, saveResponse.responseText), "warning");
-            return false;
-        }
-        showMessage(chrome.i18n.getMessage("usernameSetSuccess"), "success");
+    if (!options?.skipUsernameCheck && !(await hasCustomUsername())) {
+        getVideoFragmentPanel().openUsernamePrompt();
+        return false;
     }
 
     if (
@@ -924,8 +842,9 @@ export async function sendSubmitMessage(): Promise<boolean> {
     let adjustedSegmentDuration = false;
     const normalizedSegments = contentState.sponsorTimesSubmitting.map((segment) => {
         const nextSegment = cloneSubmittingSegment(segment);
-        if (nextSegment.segment[1] > getVideo().duration) {
-            nextSegment.segment[1] = getVideo().duration;
+        const videoDuration = getVideo()?.duration;
+        if (typeof videoDuration === "number" && Number.isFinite(videoDuration) && nextSegment.segment[1] > videoDuration) {
+            nextSegment.segment[1] = videoDuration;
             adjustedSegmentDuration = true;
         }
 
@@ -943,7 +862,9 @@ export async function sendSubmitMessage(): Promise<boolean> {
                 const confirmShort =
                     chrome.i18n.getMessage("shortCheck") + "\n\n" + getSegmentsMessage(contentState.sponsorTimesSubmitting);
 
-                if (!confirm(confirmShort)) return false;
+                if (!confirm(confirmShort)) {
+                    return false;
+                }
             }
         }
     }
@@ -999,12 +920,13 @@ export async function sendSubmitMessage(): Promise<boolean> {
 
         if (response.status === 403 && response.responseText.includes("USERNAME_REQUIRED")) {
             Config.config.usernameSet = false;
+            panel.openUsernamePrompt();
             showMessage(chrome.i18n.getMessage("usernameRequiredToSubmit"), "warning");
         } else if (
             response.status === 403 &&
             response.responseText.startsWith("Submission rejected due to a tip from a moderator.")
         ) {
-            openWarningDialog();
+            void openWarningDialog();
         } else {
             showMessage(getErrorMessage(response.status, response.responseText), "warning");
         }

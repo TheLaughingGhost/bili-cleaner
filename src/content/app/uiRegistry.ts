@@ -3,9 +3,7 @@ import { ContentUIRegistryState } from "./types";
 function createInitialState(): ContentUIRegistryState {
     return {
         videoFragmentPanel: null,
-        submissionNotice: null,
         skipButtonControlBar: null,
-        categoryPill: null,
         previewBar: null,
         selectedSegment: null,
         lastPreviewBarUpdate: null,

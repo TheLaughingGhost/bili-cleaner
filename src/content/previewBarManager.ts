@@ -1,8 +1,6 @@
 import Config from "../config";
 import PreviewBar, { PreviewBarSegment } from "../js-components/previewBar";
-import { VoteResponse } from "../messageTypes";
-import { ChapterVote } from "../render/ChapterVote";
-import { ActionType, Category, SegmentUUID, SponsorHideType } from "../types";
+import { ActionType, SegmentUUID, SponsorHideType } from "../types";
 import Utils from "../utils";
 import { getPlayerContainer } from "../utils/pageUtils";
 import { getPlayerSurface, observePlayerSurfaces } from "../player/PlayerSurface";
@@ -48,13 +46,11 @@ export function resetPreviewBarState(): void {
 
 export const durationID = "sponsorBlockDurationAfterSkips";
 
-function voteAsync(type: number, UUID: SegmentUUID, category?: Category): Promise<VoteResponse | undefined> {
-    return Promise.resolve(getContentApp().commands.execute("segment/voteAsync", { type, UUID, category }));
-}
-
 function observeTimelines(): void {
-    if (stopObservingTimelines) return;
-    stopObservingTimelines = observePlayerSurfaces(surface => surface.timeline.observe(checkPreviewbarState));
+    if (stopObservingTimelines) {
+        return;
+    }
+    stopObservingTimelines = observePlayerSurfaces((surface) => surface.timeline.observe(checkPreviewbarState));
 }
 
 export function registerPreviewBarManager(): void {
@@ -103,9 +99,13 @@ export function createPreviewBar(): void {
     observeTimelines();
     const app = getContentApp();
     const { previewBar } = app.ui.getState();
-    if (previewBar !== null) return;
-    if (!getVideo()) return;
-    app.ui.patchState({ previewBar: new PreviewBar(new ChapterVote(voteAsync)) });
+    if (previewBar !== null) {
+        return;
+    }
+    if (!getVideo()) {
+        return;
+    }
+    app.ui.patchState({ previewBar: new PreviewBar() });
     updatePreviewBar();
 }
 
@@ -206,9 +206,6 @@ export function selectSegment(UUID: SegmentUUID): void {
 }
 
 export function updateActiveSegment(currentTime: number): void {
-    const { previewBar } = getContentApp().ui.getState();
-    previewBar?.updateChapterText(contentState.sponsorTimes, contentState.sponsorTimesSubmitting, currentTime);
-
     chrome.runtime.sendMessage({
         message: "time",
         time: currentTime,

@@ -2659,6 +2659,81 @@
     "bcFragmentCollapse": {
         "message": "Collapse panel"
     },
+    "actionType": {
+        "message": "Action type"
+    },
+    "poi": {
+        "message": "Highlight"
+    },
+    "bcFragmentTabDrafts": {
+        "message": "Drafts"
+    },
+    "bcFragmentNoDrafts": {
+        "message": "No draft segments yet. Use Start Segment to mark one."
+    },
+    "bcFragmentStart": {
+        "message": "Start"
+    },
+    "bcFragmentEnd": {
+        "message": "End"
+    },
+    "bcFragmentPoint": {
+        "message": "Point"
+    },
+    "bcFragmentNow": {
+        "message": "Now"
+    },
+    "bcFragmentSetNowTitle": {
+        "message": "Set to current player time"
+    },
+    "bcFragmentSeekFrame": {
+        "message": "Seek & pause at this frame"
+    },
+    "bcFragmentPrevFrame": {
+        "message": "-1 frame"
+    },
+    "bcFragmentNextFrame": {
+        "message": "+1 frame"
+    },
+    "bcFragmentFrameStepHint": {
+        "message": "Click: 1 frame | Shift: 5 frames | Alt: 1s"
+    },
+    "bcFragmentPreviewStandalone": {
+        "message": "Preview ±3s"
+    },
+    "bcFragmentPreviewStandaloneTooltip": {
+        "message": "Replay this fragment standalone with 3 seconds padding before and after (without skipping)"
+    },
+    "bcFragmentPreviewStop": {
+        "message": "Stop"
+    },
+    "bcFragmentTestSkip": {
+        "message": "Test Skip"
+    },
+    "bcFragmentTestSkipTooltip": {
+        "message": "Play from 3 seconds before and test the automatic skip jump"
+    },
+    "bcFragmentPreviewLeadIn": {
+        "message": "-3s Lead-in"
+    },
+    "bcFragmentPreviewInside": {
+        "message": "Fragment"
+    },
+    "bcFragmentPreviewLeadOut": {
+        "message": "+3s Lead-out"
+    },
+    "bcFragmentPreviewDone": {
+        "message": "Done"
+    },
+    "bcFragmentIncompleteDraft": {
+        "message": "Complete every segment's start and end times before submitting."
+    },
+    "bcFragmentUsernamePlaceholder": {
+        "message": "Enter username"
+    },
+    "bcFragmentSaveAndSubmit": {
+        "message": "Save & Submit"
+    },
     "bcHiddenKindSegment": {
         "message": "Segment"
     },

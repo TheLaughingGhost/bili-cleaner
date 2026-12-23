@@ -104,6 +104,7 @@ export async function injectUpdatedScripts(extraScripts: InjectedScript[] = [], 
 const bsbElementsSelector = [
     "#categoryPill",
     "#bcVideoFragmentPanel",
+    "#bcToastHost",
     "#bsbPlayerButtonContainer",
     ".playerButton",
     ".sponsorThumbnailLabel",
@@ -115,7 +116,7 @@ const bsbElementsSelector = [
     "#shadowPreviewbar",
     "#bsbPortButton",
     "#bsbDescriptionContainer",
-    "message-notice",
+    "#message-notice",
 ].join(", ");
 
 export function cleanPage() {

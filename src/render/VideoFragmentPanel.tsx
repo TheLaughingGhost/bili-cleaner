@@ -1,42 +1,55 @@
 import * as React from "react";
 import { createRoot, Root } from "react-dom/client";
+import CompileConfig from "../../config.json";
 import {
     VideoFragmentPanelCallbacks,
     VideoFragmentPanelShadowView,
     VideoFragmentPanelSnapshot,
 } from "../components/videoFragmentPanel/VideoFragmentPanelComponent";
 import Config from "../config";
+import { isCategoryEnabled } from "../config/categoryConfig";
 import { getContentApp } from "../content/app";
 import { CONTENT_EVENTS } from "../content/app/events";
+import { seekFrameByKeyPressListener } from "../content/hotkeyHandler";
 import { waitForPageReady } from "../content/pageReadiness";
 import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge";
+import { StandaloneFragmentPreviewController } from "../content/standaloneFragmentPreview";
 import { contentState, syncContentStateStore } from "../content/state";
 import {
     hasBilibiliDarkThemeStylesheet,
+    nudgeSegmentBoundaryByFrames,
+    PanelDrawerTab,
+    resolveEffectiveFrameRate,
+    resolveNextActionType,
     resolveSidebarMountTarget,
     resolveSidebarPanelTheme,
     shouldShowVideoFragmentPanel,
     sortCommunitySegments,
+    StandalonePreviewState,
     SubmitStatus,
+    validateDraftSegmentsForSubmit,
     VIDEO_FRAGMENT_PANEL_ID,
 } from "../content/videoFragmentPanelCore";
 import { VoteResponse } from "../messageTypes";
-import { NewVideoID, PageType, SegmentUUID, SponsorHideType, SponsorTime } from "../types";
+import { hasCustomUsername, setUsername } from "../requests/user";
+import { ActionType, Category, NewVideoID, PageType, SegmentUUID, SponsorHideType, SponsorTime } from "../types";
 import Utils from "../utils";
 import type { BuiltinFragment } from "../utils/builtinFragments";
+import { DEFAULT_CATEGORY, toActionType } from "../utils/categoryUtils";
 import { addCleanupListener } from "../utils/cleanup";
 import { exportTimes, importTimes } from "../utils/exporter";
 import { getErrorMessage } from "../utils/formating";
 import { translate as t } from "../utils/i18n";
 import { logUiLifecycle } from "../utils/logger";
 import { getSystemPrefersDark, subscribeSystemTheme } from "../utils/theme";
-import { getChannelIDInfo, getPageType, getVideo, getVideoID } from "../utils/video";
+import { getChannelIDInfo, getFrameRate, getPageType, getVideo, getVideoID, updateFrameRate } from "../utils/video";
 import { showMessage } from "./MessageNotice";
 
 const utils = new Utils();
 
 export interface VideoFragmentPanelOptions {
     clearSponsorTimes: () => void;
+    submitDraftSegments: (options?: { skipUsernameCheck?: boolean }) => Promise<boolean>;
 }
 
 function readCurrentChannelName(): string {
@@ -51,7 +64,9 @@ function readCurrentChannelName(): string {
 }
 
 function readPageBackgroundColor(): string | null {
-    if (typeof window === "undefined" || typeof document === "undefined") return null;
+    if (typeof window === "undefined" || typeof document === "undefined") {
+        return null;
+    }
     try {
         if (document.body) {
             const bodyBg = window.getComputedStyle(document.body).backgroundColor;
@@ -72,6 +87,20 @@ function isEmbedContext(): boolean {
     return window !== window.top || document.URL.includes("/embed/") || getPageType() === PageType.Embed;
 }
 
+function cloneSegmentBounds(segment: readonly number[]): [number, number] | [number] {
+    if (segment.length >= 2) {
+        return [segment[0], segment[1]];
+    }
+    return [segment[0]];
+}
+
+function cloneDrafts(segments: ReadonlyArray<SponsorTime>): SponsorTime[] {
+    return segments.map((seg) => ({
+        ...seg,
+        segment: cloneSegmentBounds(seg.segment),
+    }));
+}
+
 export class VideoFragmentPanel {
     private hostElement: HTMLDivElement | null = null;
     private root: Root | null = null;
@@ -83,6 +112,9 @@ export class VideoFragmentPanel {
     private attachRafId: number | null = null;
     private unsubscribers: Array<() => void> = [];
 
+    private collapsed = false;
+    private activeDrawer: PanelDrawerTab = "none";
+    private editingActive = false;
     private loadingSegments = false;
     private submitStatus: SubmitStatus = "idle";
     private highlightSegment: SponsorTime | null = null;
@@ -90,12 +122,26 @@ export class VideoFragmentPanel {
     private loadedFragmentsVideoId: NewVideoID | null = null;
     private lastRenderedSecond = -1;
     private systemPrefersDark = getSystemPrefersDark();
+    private activePreview: StandalonePreviewState | null = null;
+    private validationMessage: string | null = null;
+    private invalidDraftIds: string[] = [];
+    private usernamePromptOpen = false;
+    private savedBoundsByUuid = new Map<string, [number, number]>();
 
+    private readonly previewController: StandaloneFragmentPreviewController;
     private readonly clearSponsorTimes: () => void;
+    private readonly submitDraftSegments: (options?: { skipUsernameCheck?: boolean }) => Promise<boolean>;
     private readonly callbacks: VideoFragmentPanelCallbacks;
 
     constructor(options: VideoFragmentPanelOptions) {
         this.clearSponsorTimes = options.clearSponsorTimes;
+        this.submitDraftSegments = options.submitDraftSegments;
+        this.previewController = new StandaloneFragmentPreviewController({
+            onStateChange: (state) => {
+                this.activePreview = state;
+                this.renderPanel();
+            },
+        });
         this.callbacks = this.createCallbacks();
 
         const existingHost = document.getElementById(VIDEO_FRAGMENT_PANEL_ID);
@@ -109,34 +155,178 @@ export class VideoFragmentPanel {
     }
 
     public sync(): void {
-        if (this.disposed) return;
+        if (this.disposed) {
+            return;
+        }
         const currentVideoId = getVideoID();
         if (currentVideoId && this.loadedFragmentsVideoId !== currentVideoId) {
             void this.loadBuiltinFragments(currentVideoId);
         }
+        this.reconcileDrawerState();
         this.scheduleEnsureMounted();
         this.renderPanel();
     }
 
     public updateSegmentSubmitting(segments: SponsorTime[]): void {
-        if (this.disposed) return;
+        if (this.disposed) {
+            return;
+        }
         if (this.submitStatus === "failed" && segments.length === 0) {
             this.submitStatus = "idle";
         }
+        if (segments.length === 0) {
+            this.validationMessage = null;
+            this.invalidDraftIds = [];
+            this.usernamePromptOpen = false;
+            if (this.activeDrawer === "drafts") {
+                this.activeDrawer = "none";
+            }
+        }
+        this.syncEditingLifecycle();
         this.scheduleEnsureMounted();
         this.renderPanel();
     }
 
     public setSubmitStatus(status: SubmitStatus): void {
-        if (this.disposed) return;
+        if (this.disposed) {
+            return;
+        }
         this.submitStatus = status;
         this.renderPanel();
     }
 
+    public isSubmitDrawerOpen(): boolean {
+        return !this.collapsed && this.activeDrawer === "drafts" && contentState.sponsorTimesSubmitting.length > 0;
+    }
+
+    public openSubmitDrawer(toggle = false): void {
+        if (this.disposed) {
+            return;
+        }
+        if (contentState.sponsorTimesSubmitting.length === 0) {
+            this.closeSubmitDrawer();
+            return;
+        }
+        if (toggle && this.activeDrawer === "drafts" && !this.collapsed) {
+            this.closeSubmitDrawer();
+            return;
+        }
+        this.collapsed = false;
+        this.activeDrawer = "drafts";
+        this.syncEditingLifecycle();
+        void updateFrameRate()
+            .then(() => {
+                if (!this.disposed) {
+                    this.renderPanel();
+                }
+            })
+            .catch(() => undefined);
+        this.scheduleEnsureMounted();
+        this.renderPanel();
+    }
+
+    public closeSubmitDrawer(): void {
+        if (this.disposed) {
+            return;
+        }
+        if (this.activeDrawer === "drafts") {
+            this.activeDrawer = "none";
+        }
+        this.validationMessage = null;
+        this.invalidDraftIds = [];
+        this.usernamePromptOpen = false;
+        this.previewController.stop(false);
+        this.syncEditingLifecycle();
+        this.renderPanel();
+    }
+
+    public openUsernamePrompt(): void {
+        if (this.disposed || contentState.sponsorTimesSubmitting.length === 0) {
+            return;
+        }
+        this.collapsed = false;
+        this.activeDrawer = "drafts";
+        this.usernamePromptOpen = true;
+        this.syncEditingLifecycle();
+        this.scheduleEnsureMounted();
+        this.renderPanel();
+    }
+
+    public previewRecentDraft(): void {
+        if (this.disposed || contentState.sponsorTimesSubmitting.length === 0) {
+            return;
+        }
+        const drafts = contentState.sponsorTimesSubmitting;
+        let target: SponsorTime | null = null;
+        for (let i = drafts.length - 1; i >= 0; i--) {
+            if (drafts[i].actionType !== ActionType.Full) {
+                target = drafts[i];
+                break;
+            }
+        }
+        if (!target) {
+            return;
+        }
+        this.openSubmitDrawer(false);
+        this.previewController.startReplay(target);
+    }
+
+    public async submitDrafts(): Promise<void> {
+        if (this.disposed || this.submitStatus === "submitting") {
+            return;
+        }
+        const drafts = contentState.sponsorTimesSubmitting;
+        if (drafts.length === 0) {
+            return;
+        }
+
+        const validation = validateDraftSegmentsForSubmit(drafts);
+        if (!validation.valid) {
+            const invalidIds = [...new Set([...validation.missingCategoryIds, ...validation.incompleteIds])];
+            this.invalidDraftIds = invalidIds;
+            if (validation.incompleteIds.length > 0) {
+                this.validationMessage = t(
+                    "bcFragmentIncompleteDraft",
+                    "Complete every segment's start and end times before submitting."
+                );
+            } else {
+                this.validationMessage = t("youMustSelectACategory", "You must select a category for all segments.");
+            }
+            this.openSubmitDrawer(false);
+            showMessage(this.validationMessage, "warning");
+            return;
+        }
+
+        this.validationMessage = null;
+        this.invalidDraftIds = [];
+
+        if (contentState.videoInfo?.microformat?.playerMicroformatRenderer?.category === "Music") {
+            const hasSponsor = drafts.some((seg) => seg.category === "sponsor");
+            if (hasSponsor && !confirm(chrome.i18n.getMessage("nonMusicCategoryOnMusic"))) {
+                return;
+            }
+        }
+
+        if (!(await hasCustomUsername())) {
+            this.openUsernamePrompt();
+            return;
+        }
+
+        this.previewController.stop(false);
+        const success = await this.submitDraftSegments({ skipUsernameCheck: true });
+        if (success && !this.disposed) {
+            this.closeSubmitDrawer();
+        }
+    }
+
     public dispose(): void {
-        if (this.disposed) return;
+        if (this.disposed) {
+            return;
+        }
         this.disposed = true;
         this.pageWait.abort();
+        this.previewController.dispose();
+        this.setEditingActive(false);
         if (this.attachRafId !== null) {
             window.cancelAnimationFrame(this.attachRafId);
             this.attachRafId = null;
@@ -155,6 +345,48 @@ export class VideoFragmentPanel {
         this.hostElement = null;
     }
 
+    private setEditingActive(active: boolean): void {
+        if (this.editingActive === active) {
+            return;
+        }
+        this.editingActive = active;
+        if (active) {
+            document.addEventListener("keydown", seekFrameByKeyPressListener);
+            getRuleRuntime()?.setEditing(true);
+        } else {
+            document.removeEventListener("keydown", seekFrameByKeyPressListener);
+            getRuleRuntime()?.setEditing(false);
+        }
+    }
+
+    private syncEditingLifecycle(): void {
+        const shouldBeEditing =
+            !this.disposed &&
+            !this.collapsed &&
+            this.activeDrawer === "drafts" &&
+            contentState.sponsorTimesSubmitting.length > 0;
+        this.setEditingActive(shouldBeEditing);
+    }
+
+    private reconcileDrawerState(): void {
+        if (Config.config?.hideInfoButtonPlayerControls && (this.activeDrawer === "segments" || this.activeDrawer === "import")) {
+            this.activeDrawer = "none";
+        }
+        if (
+            (Config.config?.hideUploadButtonPlayerControls || this.builtinFragments.length === 0) &&
+            this.activeDrawer === "chapters"
+        ) {
+            this.activeDrawer = "none";
+        }
+        if (
+            (Config.config?.hideUploadButtonPlayerControls || contentState.sponsorTimesSubmitting.length === 0) &&
+            this.activeDrawer === "drafts"
+        ) {
+            this.activeDrawer = "none";
+        }
+        this.syncEditingLifecycle();
+    }
+
     private bindSubscriptions(): void {
         const app = getContentApp();
         this.unsubscribers.push(
@@ -165,6 +397,15 @@ export class VideoFragmentPanel {
                 this.loadedFragmentsVideoId = null;
                 this.lastRenderedSecond = -1;
                 this.loadingSegments = Boolean(videoID);
+                this.validationMessage = null;
+                this.invalidDraftIds = [];
+                this.usernamePromptOpen = false;
+                this.savedBoundsByUuid.clear();
+                this.previewController.stop(false);
+                if (this.activeDrawer === "chapters" || this.activeDrawer === "import" || this.activeDrawer === "drafts") {
+                    this.activeDrawer = "none";
+                }
+                this.syncEditingLifecycle();
                 if (videoID) {
                     void this.loadBuiltinFragments(videoID);
                 }
@@ -178,27 +419,51 @@ export class VideoFragmentPanel {
                 this.loadedFragmentsVideoId = null;
                 this.loadingSegments = false;
                 this.lastRenderedSecond = -1;
+                this.validationMessage = null;
+                this.invalidDraftIds = [];
+                this.usernamePromptOpen = false;
+                this.savedBoundsByUuid.clear();
+                this.previewController.stop(false);
+                if (this.activeDrawer === "drafts") {
+                    this.activeDrawer = "none";
+                }
+                this.syncEditingLifecycle();
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.SEGMENTS_LOADED, ({ videoID }) => {
-                if (videoID !== getVideoID()) return;
+                if (videoID !== getVideoID()) {
+                    return;
+                }
                 this.loadingSegments = false;
                 this.scheduleEnsureMounted();
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.SEGMENTS_SUBMITTING_CHANGED, ({ videoID }) => {
-                if (videoID !== getVideoID()) return;
+                if (videoID !== getVideoID()) {
+                    return;
+                }
                 if (this.submitStatus === "failed") {
                     this.submitStatus = "idle";
                 }
+                if (contentState.sponsorTimesSubmitting.length === 0 && this.activeDrawer === "drafts") {
+                    this.activeDrawer = "none";
+                    this.validationMessage = null;
+                    this.invalidDraftIds = [];
+                    this.usernamePromptOpen = false;
+                }
+                this.syncEditingLifecycle();
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.SEGMENT_UPDATED, ({ videoID }) => {
-                if (videoID !== getVideoID()) return;
+                if (videoID !== getVideoID()) {
+                    return;
+                }
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.CHANNEL_WHITELIST_CHANGED, ({ videoID }) => {
-                if (videoID !== getVideoID()) return;
+                if (videoID !== getVideoID()) {
+                    return;
+                }
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.SKIP_BUTTON_STATE_CHANGED, ({ enabled, segment }) => {
@@ -206,13 +471,18 @@ export class VideoFragmentPanel {
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.PLAYER_TIME_UPDATED, ({ time }) => {
-                if (!this.hostElement || contentState.sponsorTimes.length === 0) return;
+                if (!this.hostElement || contentState.sponsorTimes.length === 0) {
+                    return;
+                }
                 const wholeSecond = Math.floor(time);
-                if (wholeSecond === this.lastRenderedSecond) return;
+                if (wholeSecond === this.lastRenderedSecond) {
+                    return;
+                }
                 this.lastRenderedSecond = wholeSecond;
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.CONFIG_CHANGED, () => {
+                this.reconcileDrawerState();
                 this.scheduleEnsureMounted();
                 this.renderPanel();
             }),
@@ -225,6 +495,7 @@ export class VideoFragmentPanel {
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.VIDEO_ELEMENT_CHANGED, () => {
+                this.previewController.stop(false);
                 this.scheduleEnsureMounted();
                 this.renderPanel();
             }),
@@ -236,10 +507,14 @@ export class VideoFragmentPanel {
     }
 
     private async initializePageAttachment(): Promise<void> {
-        if (isEmbedContext()) return;
+        if (isEmbedContext()) {
+            return;
+        }
         try {
             await waitForPageReady(undefined, this.pageWait.signal);
-            if (this.disposed) return;
+            if (this.disposed) {
+                return;
+            }
             this.pageReady = true;
 
             this.mutationObserver = new MutationObserver(() => {
@@ -298,10 +573,14 @@ export class VideoFragmentPanel {
     }
 
     private scheduleEnsureMounted(): void {
-        if (this.disposed || !this.pageReady || this.attachRafId !== null) return;
+        if (this.disposed || !this.pageReady || this.attachRafId !== null) {
+            return;
+        }
         this.attachRafId = window.requestAnimationFrame(() => {
             this.attachRafId = null;
-            if (this.disposed) return;
+            if (this.disposed) {
+                return;
+            }
             this.ensureMounted();
         });
     }
@@ -316,7 +595,9 @@ export class VideoFragmentPanel {
     }
 
     private ensureMounted(): void {
-        if (this.disposed || !this.pageReady || isEmbedContext()) return;
+        if (this.disposed || !this.pageReady || isEmbedContext()) {
+            return;
+        }
 
         const visible = this.shouldRenderVisible();
         if (!visible) {
@@ -327,7 +608,9 @@ export class VideoFragmentPanel {
         }
 
         const target = resolveSidebarMountTarget(document);
-        if (!target) return;
+        if (!target) {
+            return;
+        }
 
         let createdHost = false;
         if (!this.hostElement) {
@@ -373,6 +656,10 @@ export class VideoFragmentPanel {
         }
     }
 
+    private getEffectiveFps(): number {
+        return resolveEffectiveFrameRate(getFrameRate(), Config.config?.cleanerFrameStepFps);
+    }
+
     private buildSnapshot(): VideoFragmentPanelSnapshot {
         const visible = this.shouldRenderVisible();
         const effectiveSegments = isRuleEngineEnabled()
@@ -383,8 +670,19 @@ export class VideoFragmentPanel {
               )
             : contentState.sponsorTimes;
 
+        const fullVideoSegment =
+            Config.config?.fullVideoSegments !== false
+                ? effectiveSegments.find(
+                      (seg) =>
+                          seg.actionType === ActionType.Full &&
+                          (seg.hidden === undefined || seg.hidden === SponsorHideType.Visible)
+                  ) ?? null
+                : null;
+
         return {
             visible,
+            collapsed: this.collapsed,
+            activeDrawer: this.activeDrawer,
             videoID: getVideoID(),
             effectiveTheme: resolveSidebarPanelTheme({
                 themeMode: Config.config?.themeMode,
@@ -393,8 +691,11 @@ export class VideoFragmentPanel {
                 hasDarkThemeSheet: hasBilibiliDarkThemeStylesheet(document),
                 systemPrefersDark: this.systemPrefersDark,
             }),
+            effectiveFps: this.getEffectiveFps(),
             sponsorTimes: effectiveSegments,
             sponsorTimesSubmitting: contentState.sponsorTimesSubmitting,
+            fullVideoSegment,
+            lockedCategories: contentState.lockedCategories ?? [],
             lastResponseStatus: contentState.lastResponseStatus ?? 0,
             loadingSegments: this.loadingSegments,
             currentTime: getVideo()?.currentTime ?? 0,
@@ -402,6 +703,13 @@ export class VideoFragmentPanel {
             highlightSegment: this.highlightSegment,
             builtinFragments: this.builtinFragments,
             submitStatus: this.submitStatus,
+            activePreview: this.activePreview,
+            ruleEngineEnabled: isRuleEngineEnabled(),
+            previewIncludeOtherSegments: Boolean(Config.config?.previewIncludeOtherSegments),
+            allowScrollEdit: Config.config?.allowScrollingToEdit !== false,
+            validationMessage: this.validationMessage,
+            invalidDraftIds: this.invalidDraftIds,
+            usernamePromptOpen: this.usernamePromptOpen,
             hideInfoSection: Boolean(Config.config?.hideInfoButtonPlayerControls),
             hideStartControls: Boolean(Config.config?.hideStartButtonPlayerControls),
             hideUploadControls: Boolean(Config.config?.hideUploadButtonPlayerControls),
@@ -409,12 +717,15 @@ export class VideoFragmentPanel {
             hideSkipHighlight: Boolean(Config.config?.hideSkipButtonPlayerControls),
             startKeybind: Config.config?.startSponsorKeybind ?? null,
             submitKeybind: Config.config?.submitKeybind ?? null,
+            actuallySubmitKeybind: Config.config?.actuallySubmitKeybind ?? null,
             skipHighlightKeybind: Config.config?.skipToHighlightKeybind ?? null,
         };
     }
 
     private renderPanel(): void {
-        if (this.disposed || !this.root) return;
+        if (this.disposed || !this.root) {
+            return;
+        }
         const snapshot = this.buildSnapshot();
         if (this.hostElement) {
             this.hostElement.style.display = snapshot.visible ? "block" : "none";
@@ -430,12 +741,16 @@ export class VideoFragmentPanel {
             const fragments = await Promise.resolve(
                 getContentApp().commands.execute("segment/getBuiltinFragments", undefined)
             );
-            if (this.disposed || getVideoID() !== videoID) return;
+            if (this.disposed || getVideoID() !== videoID) {
+                return;
+            }
             this.builtinFragments = Array.isArray(fragments) ? fragments : [];
+            this.reconcileDrawerState();
             this.renderPanel();
         } catch {
             if (!this.disposed && getVideoID() === videoID) {
                 this.builtinFragments = [];
+                this.reconcileDrawerState();
                 this.renderPanel();
             }
         }
@@ -482,7 +797,9 @@ export class VideoFragmentPanel {
     private toggleHideSegment(segment: SponsorTime): void {
         const app = getContentApp();
         const target = utils.getSponsorTimeFromUUID(contentState.sponsorTimes, segment.UUID);
-        if (!target) return;
+        if (!target) {
+            return;
+        }
 
         const isCurrentlyHidden = segment.hidden === SponsorHideType.Hidden;
         const nextType = isCurrentlyHidden ? SponsorHideType.Visible : SponsorHideType.Hidden;
@@ -511,9 +828,214 @@ export class VideoFragmentPanel {
         );
     }
 
+    private clearValidationForDraft(uuid: string): void {
+        if (this.invalidDraftIds.length === 0) {
+            return;
+        }
+        this.invalidDraftIds = this.invalidDraftIds.filter((id) => id !== uuid);
+        if (this.invalidDraftIds.length === 0) {
+            this.validationMessage = null;
+        }
+    }
+
+    private applyActionTypeTransition(
+        draft: SponsorTime,
+        nextAction: ActionType,
+        index: number,
+        allDrafts: SponsorTime[]
+    ): void {
+        const prevAction = draft.actionType;
+        if (prevAction !== ActionType.Full && prevAction !== ActionType.Poi && draft.segment.length === 2) {
+            this.savedBoundsByUuid.set(draft.UUID, [draft.segment[0], draft.segment[1]]);
+        }
+
+        draft.actionType = nextAction;
+        if (nextAction === ActionType.Full) {
+            draft.segment = [0, 0];
+            return;
+        }
+
+        if (nextAction === ActionType.Poi) {
+            const point = Number.isFinite(draft.segment[0]) ? draft.segment[0] : getVideo()?.currentTime ?? 0;
+            draft.segment = [point, point];
+            if (allDrafts.some((seg, i) => i !== index && seg.category === draft.category)) {
+                showMessage(t("poiOnlyOneSegment", "Only one highlight segment is allowed per video."), "warning");
+            }
+            return;
+        }
+
+        // Restoring range segment (Skip / Mute)
+        const restored = this.savedBoundsByUuid.get(draft.UUID);
+        if (restored && restored[1] > restored[0]) {
+            draft.segment = [restored[0], restored[1]];
+        } else if (draft.segment.length === 2 && draft.segment[1] <= draft.segment[0]) {
+            const videoDuration = getVideo()?.duration ?? 0;
+            const start = Number.isFinite(draft.segment[0]) ? draft.segment[0] : 0;
+            const fallbackEnd =
+                Number.isFinite(videoDuration) && videoDuration > 0
+                    ? Math.min(videoDuration, start + 5)
+                    : start + 5;
+            draft.segment = [start, Math.max(start + 1 / this.getEffectiveFps(), fallbackEnd)];
+        }
+    }
+
+    private updateDraftCategory(index: number, category: Category): void {
+        const drafts = cloneDrafts(contentState.sponsorTimesSubmitting);
+        const target = drafts[index];
+        if (!target) {
+            return;
+        }
+
+        if (
+            category !== DEFAULT_CATEGORY &&
+            !Config.config.categorySelections.some((item) => item.name === category && isCategoryEnabled(item))
+        ) {
+            const msg = chrome.i18n
+                .getMessage("enableThisCategoryFirst")
+                .replace("{0}", chrome.i18n.getMessage("category_" + category));
+            if (confirm(msg)) {
+                chrome.runtime.sendMessage({ message: "openConfig", hash: "behavior" });
+            }
+            this.renderPanel();
+            return;
+        }
+
+        target.category = category;
+        const nextAction = toActionType(
+            resolveNextActionType(category, target.actionType, CompileConfig.categorySupport)
+        );
+        this.applyActionTypeTransition(target, nextAction, index, drafts);
+        this.clearValidationForDraft(target.UUID);
+
+        void getContentApp().commands.execute("segments/replaceSubmitting", {
+            segments: drafts,
+            source: "videoFragmentPanel.updateDraftCategory",
+        });
+    }
+
+    private updateDraftActionType(index: number, actionType: ActionType): void {
+        const drafts = cloneDrafts(contentState.sponsorTimesSubmitting);
+        const target = drafts[index];
+        if (!target) {
+            return;
+        }
+        this.applyActionTypeTransition(target, actionType, index, drafts);
+        this.clearValidationForDraft(target.UUID);
+        void getContentApp().commands.execute("segments/replaceSubmitting", {
+            segments: drafts,
+            source: "videoFragmentPanel.updateDraftActionType",
+        });
+    }
+
+    private nudgeDraftBoundary(index: number, boundIndex: 0 | 1, deltaFrames: number): void {
+        const drafts = cloneDrafts(contentState.sponsorTimesSubmitting);
+        const target = drafts[index];
+        if (!target) {
+            return;
+        }
+
+        const fps = this.getEffectiveFps();
+        const duration = getVideo()?.duration ?? 0;
+        const nextSegment = nudgeSegmentBoundaryByFrames(
+            target.segment,
+            boundIndex,
+            deltaFrames,
+            fps,
+            duration,
+            target.actionType
+        );
+        target.segment = nextSegment;
+
+        const seekTarget =
+            target.actionType === ActionType.Poi || nextSegment.length === 1
+                ? nextSegment[0]
+                : nextSegment[boundIndex];
+
+        this.previewController.seekAndPauseAt(seekTarget);
+        this.clearValidationForDraft(target.UUID);
+
+        void getContentApp().commands.execute("segments/replaceSubmitting", {
+            segments: drafts,
+            source: "videoFragmentPanel.nudgeDraftBoundary",
+        });
+    }
+
+    private commitDraftBoundaryTime(index: number, boundIndex: 0 | 1, rawSeconds: number): void {
+        if (!Number.isFinite(rawSeconds) || rawSeconds < 0) {
+            return;
+        }
+        const drafts = cloneDrafts(contentState.sponsorTimesSubmitting);
+        const target = drafts[index];
+        if (!target) {
+            return;
+        }
+
+        const duration = getVideo()?.duration ?? 0;
+        const hasDuration = Number.isFinite(duration) && duration > 0;
+        const rounded = Math.round((rawSeconds + Number.EPSILON) * 1000) / 1000;
+        const clamped = hasDuration ? Math.max(0, Math.min(rounded, duration)) : Math.max(0, rounded);
+        const minGap = Math.max(0.001, Math.round((1 / this.getEffectiveFps()) * 1000) / 1000);
+
+        if (target.actionType === ActionType.Poi) {
+            target.segment = [clamped, clamped];
+        } else if (target.segment.length === 1) {
+            if (boundIndex === 0) {
+                target.segment = [clamped];
+            } else {
+                const start = Math.min(target.segment[0], clamped);
+                const end = Math.max(target.segment[0], clamped);
+                target.segment = [start, end > start ? end : Math.min(hasDuration ? duration : end + minGap, start + minGap)];
+            }
+        } else if (boundIndex === 0) {
+            const end = target.segment[1];
+            const nextStart = Math.min(clamped, Math.max(0, Math.round((end - minGap) * 1000) / 1000));
+            target.segment = [nextStart, end];
+        } else {
+            const start = target.segment[0];
+            const minEnd = Math.round((start + minGap) * 1000) / 1000;
+            const nextEnd = hasDuration ? Math.min(duration, Math.max(clamped, minEnd)) : Math.max(clamped, minEnd);
+            target.segment = [start, nextEnd];
+        }
+
+        const seekTarget =
+            target.actionType === ActionType.Poi || target.segment.length === 1
+                ? target.segment[0]
+                : target.segment[boundIndex];
+        this.previewController.seekAndPauseAt(seekTarget);
+        this.clearValidationForDraft(target.UUID);
+
+        void getContentApp().commands.execute("segments/replaceSubmitting", {
+            segments: drafts,
+            source: "videoFragmentPanel.commitDraftBoundaryTime",
+        });
+    }
+
     private createCallbacks(): VideoFragmentPanelCallbacks {
         const app = getContentApp();
         return {
+            onToggleCollapsed: () => {
+                this.collapsed = !this.collapsed;
+                if (this.collapsed) {
+                    this.previewController.stop(false);
+                }
+                this.syncEditingLifecycle();
+                this.renderPanel();
+            },
+            onSelectDrawer: (drawer: PanelDrawerTab) => {
+                this.activeDrawer = drawer;
+                if (drawer === "drafts") {
+                    this.collapsed = false;
+                    void updateFrameRate()
+                        .then(() => {
+                            if (!this.disposed) {
+                                this.renderPanel();
+                            }
+                        })
+                        .catch(() => undefined);
+                }
+                this.syncEditingLifecycle();
+                this.renderPanel();
+            },
             onStartOrEndSegment: () => {
                 void app.commands.execute("segment/toggleCapture", undefined);
             },
@@ -521,6 +1043,7 @@ export class VideoFragmentPanel {
                 void app.commands.execute("segment/cancelCapture", undefined);
             },
             onClearSegments: () => {
+                this.previewController.stop(false);
                 this.clearSponsorTimes();
             },
             onOpenSubmissionMenu: () => {
@@ -573,6 +1096,7 @@ export class VideoFragmentPanel {
                 this.toggleHideSegment(segment);
             },
             onSkipSegment: (segment: SponsorTime) => {
+                this.previewController.stop(false);
                 void app.commands.execute("skip/reskip", {
                     segment,
                     forceSeek: true,
@@ -593,7 +1117,9 @@ export class VideoFragmentPanel {
             },
             onImportSegments: (rawText: string) => {
                 const video = getVideo();
-                if (!video) return;
+                if (!video) {
+                    return;
+                }
                 const importedSegments = importTimes(rawText, video.duration);
                 void app.commands.execute("segments/import", { importedSegments });
             },
@@ -603,6 +1129,109 @@ export class VideoFragmentPanel {
                     end: fragment.end,
                     openMenu: true,
                 });
+            },
+            onDraftCategoryChange: (index: number, category: Category) => {
+                this.updateDraftCategory(index, category);
+            },
+            onDraftActionTypeChange: (index: number, actionType: ActionType) => {
+                this.updateDraftActionType(index, actionType);
+            },
+            onDraftNudgeBoundary: (index: number, boundIndex: 0 | 1, deltaFrames: number) => {
+                this.nudgeDraftBoundary(index, boundIndex, deltaFrames);
+            },
+            onDraftCommitBoundaryTime: (index: number, boundIndex: 0 | 1, seconds: number) => {
+                this.commitDraftBoundaryTime(index, boundIndex, seconds);
+            },
+            onDraftSetBoundaryNow: (index: number, boundIndex: 0 | 1) => {
+                const realTime = app.commands.execute("segment/getRealCurrentTime", undefined);
+                if (typeof realTime === "number" && Number.isFinite(realTime)) {
+                    this.commitDraftBoundaryTime(index, boundIndex, realTime);
+                }
+            },
+            onSeekToFrame: (seconds: number) => {
+                this.previewController.seekAndPauseAt(seconds);
+            },
+            onToggleStandalonePreview: (segment: SponsorTime) => {
+                if (this.previewController.isPreviewingSegment(segment.UUID, "replay")) {
+                    this.previewController.stop(true);
+                } else {
+                    this.previewController.startReplay(segment);
+                }
+            },
+            onToggleSkipTestPreview: (segment: SponsorTime) => {
+                if (this.previewController.isPreviewingSegment(segment.UUID, "skip-test")) {
+                    this.previewController.stop(true);
+                } else {
+                    this.previewController.startSkipTest(segment);
+                }
+            },
+            onDeleteDraft: (index: number) => {
+                const target = contentState.sponsorTimesSubmitting[index];
+                if (target && this.previewController.isPreviewingSegment(target.UUID)) {
+                    this.previewController.stop(false);
+                }
+                if (target) {
+                    this.savedBoundsByUuid.delete(target.UUID);
+                    this.clearValidationForDraft(target.UUID);
+                }
+                void app.commands.execute("segments/removeSubmitting", {
+                    index,
+                    source: "videoFragmentPanel.onDeleteDraft",
+                });
+            },
+            onSortDrafts: () => {
+                const sorted = sortCommunitySegments(cloneDrafts(contentState.sponsorTimesSubmitting));
+                void app.commands.execute("segments/replaceSubmitting", {
+                    segments: sorted,
+                    source: "videoFragmentPanel.onSortDrafts",
+                });
+            },
+            onExportDrafts: () => {
+                const sorted = sortCommunitySegments(contentState.sponsorTimesSubmitting);
+                void navigator.clipboard
+                    .writeText(exportTimes(sorted))
+                    .then(() => showMessage(t("CopiedExclamation", "Copied!"), "success"))
+                    .catch(() => undefined);
+            },
+            onToggleIncludeOtherSegments: (checked: boolean) => {
+                Config.config.previewIncludeOtherSegments = checked;
+                getRuleRuntime()?.observe();
+                this.renderPanel();
+            },
+            onSubmitDraftsFinal: () => {
+                void this.submitDrafts();
+            },
+            onSaveUsernameAndSubmit: (rawUsername: string) => {
+                const trimmed = rawUsername.trim();
+                if (!trimmed) {
+                    showMessage(chrome.i18n.getMessage("usernameRequiredToSubmit"), "warning");
+                    return;
+                }
+                this.setSubmitStatus("submitting");
+                void setUsername(trimmed)
+                    .then(async (saveResponse) => {
+                        if (this.disposed) {
+                            return;
+                        }
+                        if (!saveResponse.ok) {
+                            this.setSubmitStatus("idle");
+                            showMessage(getErrorMessage(saveResponse.status, saveResponse.responseText), "warning");
+                            return;
+                        }
+                        this.usernamePromptOpen = false;
+                        showMessage(chrome.i18n.getMessage("usernameSetSuccess"), "success");
+                        this.setSubmitStatus("idle");
+                        await this.submitDrafts();
+                    })
+                    .catch(() => {
+                        if (!this.disposed) {
+                            this.setSubmitStatus("idle");
+                        }
+                    });
+            },
+            onCancelUsernamePrompt: () => {
+                this.usernamePromptOpen = false;
+                this.renderPanel();
             },
         };
     }

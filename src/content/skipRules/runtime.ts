@@ -35,6 +35,7 @@ export class SkipRulesRuntime implements RuleRuntime {
     private disposeVideo?: () => void;
     private waiting = false;
     private editing = false;
+    private standalonePreviewActive = false;
     private previewId?: string;
     private ownedSeek?: number;
     private rate?: { original: number; target: number };
@@ -135,7 +136,7 @@ export class SkipRulesRuntime implements RuleRuntime {
         return {
             policySettings: policyPreferences(Config.config),
             time: this.video.currentTime, paused: this.video.paused, waiting: this.waiting,
-            disabled: Config.config.disableSkipping || contentState.channelWhitelisted ||
+            disabled: this.standalonePreviewActive || Config.config.disableSkipping || contentState.channelWhitelisted ||
                 (Config.config.forceChannelCheck && getChannelIDInfo().status === ChannelIDStatus.Fetching),
             ...rulePreferences(Config.config),
             editing: this.editing,
@@ -149,8 +150,22 @@ export class SkipRulesRuntime implements RuleRuntime {
         const endingIsolatedEdit = this.editing && !open && !Config.config.previewIncludeOtherSegments;
         this.editing = open;
         this.previewId = undefined;
-        if (endingIsolatedEdit) this.run({ kind: 'edit-end' });
-        else this.observe();
+        if (endingIsolatedEdit) {
+            this.run({ kind: 'edit-end' });
+        } else {
+            this.observe();
+        }
+    }
+    setStandalonePreviewActive(active: boolean): void {
+        if (this.standalonePreviewActive === active) {
+            return;
+        }
+        this.standalonePreviewActive = active;
+        if (active) {
+            this.previewId = undefined;
+            this.restore();
+        }
+        this.observe();
     }
     preview(time: number, unpause: boolean, id?: string): void {
         if (!this.video || this.mode !== 'rules') return;
@@ -296,6 +311,7 @@ export class SkipRulesRuntime implements RuleRuntime {
         this.detachVideo();
         this.identity = ''; this.state = emptyRuleState(); this.plan = undefined;
         this.published.clear(); this.poiId = undefined; this.previewId = undefined;
+        this.standalonePreviewActive = false;
         this.failed = false; this.savings = 0; this.previousTrace = '';
     }
 }
