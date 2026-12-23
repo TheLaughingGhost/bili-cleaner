@@ -39,8 +39,7 @@ export interface VideoFragmentPanelSnapshot {
     builtinFragments: BuiltinFragment[];
     submitStatus: SubmitStatus;
     activePreview: StandalonePreviewState | null;
-    ruleEngineEnabled: boolean;
-    previewIncludeOtherSegments: boolean;
+    previewOnlyThisSegment: boolean;
     allowScrollEdit: boolean;
     validationMessage: string | null;
     invalidDraftIds: string[];
@@ -83,8 +82,7 @@ export interface VideoFragmentPanelCallbacks {
     onToggleStandalonePreview: (segment: SponsorTime) => void;
     onDeleteDraft: (index: number) => void;
     onSortDrafts: () => void;
-    onExportDrafts: () => void;
-    onToggleIncludeOtherSegments: (checked: boolean) => void;
+    onTogglePreviewOnlyThisSegment: (checked: boolean) => void;
     onSubmitDraftsFinal: () => void;
     onSaveUsernameAndSubmit: (username: string) => void;
     onCancelUsernamePrompt: () => void;
@@ -291,22 +289,12 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                 }
 
                 const invalidSet = new Set(snapshot.invalidDraftIds);
-                const fpsDisplay = Number.isInteger(snapshot.effectiveFps)
-                    ? `${snapshot.effectiveFps} fps`
-                    : `${snapshot.effectiveFps.toFixed(2)} fps`;
 
                 return (
                     <div className="bc-vfp-drawer" data-drawer="drafts">
-                        <div className="bc-vfp-draft-toolbar">
-                            <span
-                                className="bc-vfp-fps-chip"
-                                title={t("bcFragmentFrameStepHint", "Click: 1 frame | Shift: 5 frames | Alt: 1s")}
-                            >
-                                {fpsDisplay}
-                            </span>
-
-                            <div className="bc-vfp-draft-tools">
-                                {drafts.length > 1 && (
+                        {drafts.length > 1 && (
+                            <div className="bc-vfp-draft-toolbar">
+                                <div className="bc-vfp-draft-tools">
                                     <button
                                         type="button"
                                         className="bc-vfp-icon-btn"
@@ -334,35 +322,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                             <polyline points="10.5 10.5 12.5 12.5 14.5 10.5" />
                                         </svg>
                                     </button>
-                                )}
-
-                                <button
-                                    type="button"
-                                    className="bc-vfp-icon-btn"
-                                    data-action="export-drafts"
-                                    data-bc-tip={t("exportSegments", "Export segments")}
-                                    data-bc-tip-align="right"
-                                    aria-label={t("exportSegments", "Export segments")}
-                                    onClick={callbacks.onExportDrafts}
-                                >
-                                    <svg
-                                        viewBox="0 0 16 16"
-                                        width="13"
-                                        height="13"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.5"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        aria-hidden="true"
-                                    >
-                                        <path d="M8 10.5V3" />
-                                        <polyline points="5 6 8 3 11 6" />
-                                        <path d="M2.5 11.5V12.5A1.5 1.5 0 0 0 4 14H12A1.5 1.5 0 0 0 13.5 12.5V11.5" />
-                                    </svg>
-                                </button>
+                                </div>
                             </div>
-                        </div>
+                        )}
 
                         <div className="bc-vfp-draft-list" role="list">
                             {drafts.map((seg, idx) => (
@@ -388,18 +350,17 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             ))}
                         </div>
 
-                        {snapshot.ruleEngineEnabled && (
-                            <label className="bc-vfp-checkbox-row">
-                                <input
-                                    type="checkbox"
-                                    checked={snapshot.previewIncludeOtherSegments}
-                                    onChange={(event) => callbacks.onToggleIncludeOtherSegments(event.target.checked)}
-                                />
-                                <span>
-                                    {t("previewIncludeOtherSegments", "Include other segments during preview")}
-                                </span>
-                            </label>
-                        )}
+                        <label className="bc-vfp-checkbox-row">
+                            <input
+                                type="checkbox"
+                                data-action="preview-only-this-segment"
+                                checked={snapshot.previewOnlyThisSegment}
+                                onChange={(event) => callbacks.onTogglePreviewOnlyThisSegment(event.target.checked)}
+                            />
+                            <span>
+                                {t("bcFragmentPreviewOnlyThisSegment", "Only skip this segment during preview")}
+                            </span>
+                        </label>
 
                         {snapshot.validationMessage && (
                             <div className="bc-vfp-validation-warn" role="alert">

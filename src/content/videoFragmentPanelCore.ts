@@ -320,6 +320,30 @@ export function shouldShowVideoFragmentPanel(input: PanelVisibilityInput): boole
     );
 }
 
+export function resolveEffectiveActiveDrawer(input: {
+    currentDrawer: PanelDrawerTab;
+    draftCount: number;
+    userCollapsedDrafts: boolean;
+    hideUploadControls: boolean;
+    hideInfoSection: boolean;
+    chapterCount: number;
+}): PanelDrawerTab {
+    let next: PanelDrawerTab = input.currentDrawer;
+    if (input.hideInfoSection && (next === "segments" || next === "import")) {
+        next = "none";
+    }
+    if ((input.hideUploadControls || input.chapterCount === 0) && next === "chapters") {
+        next = "none";
+    }
+    if ((input.hideUploadControls || input.draftCount === 0) && next === "drafts") {
+        next = "none";
+    }
+    if (next === "none" && !input.hideUploadControls && input.draftCount > 0 && !input.userCollapsedDrafts) {
+        return "drafts";
+    }
+    return next;
+}
+
 export function sortCommunitySegments<T extends Pick<SponsorTime, "segment">>(
     segments: ReadonlyArray<T>
 ): T[] {

@@ -13,12 +13,14 @@ import { CONTENT_EVENTS } from "../content/app/events";
 import { seekFrameByKeyPressListener } from "../content/hotkeyHandler";
 import { waitForPageReady } from "../content/pageReadiness";
 import { getRuleRuntime, isRuleEngineEnabled } from "../content/skipRules/bridge";
+import { setStandalonePreviewActive } from "../content/skipScheduler";
 import { StandaloneFragmentPreviewController } from "../content/standaloneFragmentPreview";
 import { contentState, syncContentStateStore } from "../content/state";
 import {
     hasBilibiliDarkThemeStylesheet,
     nudgeSegmentBoundaryByFrames,
     PanelDrawerTab,
+    resolveEffectiveActiveDrawer,
     resolveEffectiveFrameRate,
     resolveNextActionType,
     resolveSidebarMountTarget,
@@ -114,6 +116,7 @@ export class VideoFragmentPanel {
 
     private collapsed = false;
     private activeDrawer: PanelDrawerTab = "none";
+    private userCollapsedDrafts = false;
     private editingActive = false;
     private loadingSegments = false;
     private submitStatus: SubmitStatus = "idle";
@@ -178,11 +181,9 @@ export class VideoFragmentPanel {
             this.validationMessage = null;
             this.invalidDraftIds = [];
             this.usernamePromptOpen = false;
-            if (this.activeDrawer === "drafts") {
-                this.activeDrawer = "none";
-            }
+            this.userCollapsedDrafts = false;
         }
-        this.syncEditingLifecycle();
+        this.reconcileDrawerState();
         this.scheduleEnsureMounted();
         this.renderPanel();
     }
@@ -204,30 +205,30 @@ export class VideoFragmentPanel {
             return;
         }
         if (contentState.sponsorTimesSubmitting.length === 0) {
-            this.closeSubmitDrawer();
+            this.closeSubmitDrawer(false);
             return;
         }
         if (toggle && this.activeDrawer === "drafts" && !this.collapsed) {
-            this.closeSubmitDrawer();
+            this.closeSubmitDrawer(true);
             return;
         }
         this.collapsed = false;
+        this.userCollapsedDrafts = false;
         this.activeDrawer = "drafts";
         this.syncEditingLifecycle();
-        void updateFrameRate()
-            .then(() => {
-                if (!this.disposed) {
-                    this.renderPanel();
-                }
-            })
-            .catch(() => undefined);
+        this.refreshFrameRate();
         this.scheduleEnsureMounted();
         this.renderPanel();
     }
 
-    public closeSubmitDrawer(): void {
+    public closeSubmitDrawer(userInitiated = false): void {
         if (this.disposed) {
             return;
+        }
+        if (userInitiated && contentState.sponsorTimesSubmitting.length > 0) {
+            this.userCollapsedDrafts = true;
+        } else if (contentState.sponsorTimesSubmitting.length === 0) {
+            this.userCollapsedDrafts = false;
         }
         if (this.activeDrawer === "drafts") {
             this.activeDrawer = "none";
@@ -245,6 +246,7 @@ export class VideoFragmentPanel {
             return;
         }
         this.collapsed = false;
+        this.userCollapsedDrafts = false;
         this.activeDrawer = "drafts";
         this.usernamePromptOpen = true;
         this.syncEditingLifecycle();
@@ -268,7 +270,9 @@ export class VideoFragmentPanel {
             return;
         }
         this.openSubmitDrawer(false);
-        this.previewController.startPreview(target);
+        this.previewController.startPreview(target, {
+            isolateOtherSegments: !Config.config?.previewIncludeOtherSegments,
+        });
     }
 
     public async submitDrafts(): Promise<void> {
@@ -315,7 +319,7 @@ export class VideoFragmentPanel {
         this.previewController.stop(false);
         const success = await this.submitDraftSegments({ skipUsernameCheck: true });
         if (success && !this.disposed) {
-            this.closeSubmitDrawer();
+            this.closeSubmitDrawer(false);
         }
     }
 
@@ -345,6 +349,16 @@ export class VideoFragmentPanel {
         this.hostElement = null;
     }
 
+    private refreshFrameRate(): void {
+        void updateFrameRate()
+            .then(() => {
+                if (!this.disposed) {
+                    this.renderPanel();
+                }
+            })
+            .catch(() => undefined);
+    }
+
     private setEditingActive(active: boolean): void {
         if (this.editingActive === active) {
             return;
@@ -369,20 +383,21 @@ export class VideoFragmentPanel {
     }
 
     private reconcileDrawerState(): void {
-        if (Config.config?.hideInfoButtonPlayerControls && (this.activeDrawer === "segments" || this.activeDrawer === "import")) {
-            this.activeDrawer = "none";
+        const prevDrawer = this.activeDrawer;
+        const draftCount = contentState.sponsorTimesSubmitting.length;
+        if (draftCount === 0) {
+            this.userCollapsedDrafts = false;
         }
-        if (
-            (Config.config?.hideUploadButtonPlayerControls || this.builtinFragments.length === 0) &&
-            this.activeDrawer === "chapters"
-        ) {
-            this.activeDrawer = "none";
-        }
-        if (
-            (Config.config?.hideUploadButtonPlayerControls || contentState.sponsorTimesSubmitting.length === 0) &&
-            this.activeDrawer === "drafts"
-        ) {
-            this.activeDrawer = "none";
+        this.activeDrawer = resolveEffectiveActiveDrawer({
+            currentDrawer: this.activeDrawer,
+            draftCount,
+            userCollapsedDrafts: this.userCollapsedDrafts,
+            hideUploadControls: Boolean(Config.config?.hideUploadButtonPlayerControls),
+            hideInfoSection: Boolean(Config.config?.hideInfoButtonPlayerControls),
+            chapterCount: this.builtinFragments.length,
+        });
+        if (prevDrawer !== "drafts" && this.activeDrawer === "drafts") {
+            this.refreshFrameRate();
         }
         this.syncEditingLifecycle();
     }
@@ -400,12 +415,13 @@ export class VideoFragmentPanel {
                 this.validationMessage = null;
                 this.invalidDraftIds = [];
                 this.usernamePromptOpen = false;
+                this.userCollapsedDrafts = false;
                 this.savedBoundsByUuid.clear();
                 this.previewController.stop(false);
                 if (this.activeDrawer === "chapters" || this.activeDrawer === "import" || this.activeDrawer === "drafts") {
                     this.activeDrawer = "none";
                 }
-                this.syncEditingLifecycle();
+                this.reconcileDrawerState();
                 if (videoID) {
                     void this.loadBuiltinFragments(videoID);
                 }
@@ -422,12 +438,13 @@ export class VideoFragmentPanel {
                 this.validationMessage = null;
                 this.invalidDraftIds = [];
                 this.usernamePromptOpen = false;
+                this.userCollapsedDrafts = false;
                 this.savedBoundsByUuid.clear();
                 this.previewController.stop(false);
                 if (this.activeDrawer === "drafts") {
                     this.activeDrawer = "none";
                 }
-                this.syncEditingLifecycle();
+                this.reconcileDrawerState();
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.SEGMENTS_LOADED, ({ videoID }) => {
@@ -445,13 +462,13 @@ export class VideoFragmentPanel {
                 if (this.submitStatus === "failed") {
                     this.submitStatus = "idle";
                 }
-                if (contentState.sponsorTimesSubmitting.length === 0 && this.activeDrawer === "drafts") {
-                    this.activeDrawer = "none";
+                if (contentState.sponsorTimesSubmitting.length === 0) {
                     this.validationMessage = null;
                     this.invalidDraftIds = [];
                     this.usernamePromptOpen = false;
+                    this.userCollapsedDrafts = false;
                 }
-                this.syncEditingLifecycle();
+                this.reconcileDrawerState();
                 this.renderPanel();
             }),
             app.bus.on(CONTENT_EVENTS.SEGMENT_UPDATED, ({ videoID }) => {
@@ -709,8 +726,7 @@ export class VideoFragmentPanel {
             builtinFragments: this.builtinFragments,
             submitStatus: this.submitStatus,
             activePreview: this.activePreview,
-            ruleEngineEnabled: isRuleEngineEnabled(),
-            previewIncludeOtherSegments: Boolean(Config.config?.previewIncludeOtherSegments),
+            previewOnlyThisSegment: !Config.config?.previewIncludeOtherSegments,
             allowScrollEdit: Config.config?.allowScrollingToEdit !== false,
             validationMessage: this.validationMessage,
             invalidDraftIds: this.invalidDraftIds,
@@ -1027,17 +1043,14 @@ export class VideoFragmentPanel {
                 this.renderPanel();
             },
             onSelectDrawer: (drawer: PanelDrawerTab) => {
-                this.activeDrawer = drawer;
-                if (drawer === "drafts") {
+                if (this.activeDrawer === "drafts" && drawer === "none" && contentState.sponsorTimesSubmitting.length > 0) {
+                    this.userCollapsedDrafts = true;
+                } else if (drawer === "drafts") {
+                    this.userCollapsedDrafts = false;
                     this.collapsed = false;
-                    void updateFrameRate()
-                        .then(() => {
-                            if (!this.disposed) {
-                                this.renderPanel();
-                            }
-                        })
-                        .catch(() => undefined);
+                    this.refreshFrameRate();
                 }
+                this.activeDrawer = drawer;
                 this.syncEditingLifecycle();
                 this.renderPanel();
             },
@@ -1160,7 +1173,9 @@ export class VideoFragmentPanel {
                 if (this.previewController.isPreviewingSegment(segment.UUID)) {
                     this.previewController.stop(true);
                 } else {
-                    this.previewController.startPreview(segment);
+                    this.previewController.startPreview(segment, {
+                        isolateOtherSegments: !Config.config?.previewIncludeOtherSegments,
+                    });
                 }
             },
             onDeleteDraft: (index: number) => {
@@ -1184,15 +1199,11 @@ export class VideoFragmentPanel {
                     source: "videoFragmentPanel.onSortDrafts",
                 });
             },
-            onExportDrafts: () => {
-                const sorted = sortCommunitySegments(contentState.sponsorTimesSubmitting);
-                void navigator.clipboard
-                    .writeText(exportTimes(sorted))
-                    .then(() => showMessage(t("CopiedExclamation", "Copied!"), "success"))
-                    .catch(() => undefined);
-            },
-            onToggleIncludeOtherSegments: (checked: boolean) => {
-                Config.config.previewIncludeOtherSegments = checked;
+            onTogglePreviewOnlyThisSegment: (checked: boolean) => {
+                Config.config.previewIncludeOtherSegments = !checked;
+                if (this.previewController.getState()) {
+                    setStandalonePreviewActive(checked);
+                }
                 getRuleRuntime()?.observe();
                 this.renderPanel();
             },

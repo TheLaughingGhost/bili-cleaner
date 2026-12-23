@@ -46,7 +46,7 @@ export class StandaloneFragmentPreviewController {
         return Boolean(this.state && this.state.segmentId === segmentId);
     }
 
-    public startPreview(segment: SponsorTime): boolean {
+    public startPreview(segment: SponsorTime, options?: { isolateOtherSegments?: boolean }): boolean {
         this.stop(false);
         const video = getVideo();
         if (!video) {
@@ -98,7 +98,7 @@ export class StandaloneFragmentPreviewController {
             phase: initialPhase,
         };
 
-        setStandalonePreviewActive(true);
+        setStandalonePreviewActive(options?.isolateOtherSegments !== false);
         if (action === "mute" && initialPhase === "inside") {
             this.applyMuteOverride(video, true);
         }

@@ -149,8 +149,6 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
     const frameHint = t("bcFragmentFrameStepHint", "Click: 1 frame | Shift: 5 frames | Alt: 1s");
     const prevFrameTip = `${t("bcFragmentPrevFrame", "Previous frame")} (${frameHint})`;
     const nextFrameTip = `${t("bcFragmentNextFrame", "Next frame")} (${frameHint})`;
-    const prevFrameCompact = t("bcFragmentPrevFrameCompact", "Prev frame");
-    const nextFrameCompact = t("bcFragmentNextFrameCompact", "Next frame");
     const seekTip = t("bcFragmentSeekFrame", "Seek & pause at this frame");
     const setNowTip = t("bcFragmentSetNowTitle", "Set to current player time");
 
@@ -158,7 +156,9 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
         return (
             <div className="bc-vfp-bound-cell is-pending" data-bound-row={boundIndex}>
                 <div className="bc-vfp-bound-head">
-                    <span className="bc-vfp-bound-label">{label}</span>
+                    <span className="bc-vfp-bound-label" title={label}>
+                        {label}
+                    </span>
                 </div>
                 <button
                     type="button"
@@ -176,125 +176,136 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
     return (
         <div className="bc-vfp-bound-cell" data-bound-row={boundIndex}>
             <div className="bc-vfp-bound-head">
+                <button
+                    type="button"
+                    className="bc-vfp-bound-text-btn is-start"
+                    data-action="seek-bound"
+                    data-bound={boundIndex}
+                    data-bc-tip={seekTip}
+                    data-bc-tip-align={boundIndex === 0 ? "left" : "center"}
+                    aria-label={`${label}: ${seekTip}`}
+                    onClick={() => onSeek(seconds)}
+                >
+                    {t("bcFragmentGoTo", "Go to")}
+                </button>
+
                 <span className="bc-vfp-bound-label" title={label}>
                     {label}
                 </span>
 
-                <div className="bc-vfp-bound-tools">
-                    <button
-                        type="button"
-                        className="bc-vfp-now-btn"
-                        data-action="set-now"
-                        data-bound={boundIndex}
-                        data-bc-tip={setNowTip}
-                        data-bc-tip-align={boundIndex === 1 ? "right" : "center"}
-                        aria-label={`${label}: ${setNowTip}`}
-                        onClick={() => onSetNow(boundIndex)}
-                    >
-                        {t("bcFragmentNow", "Now")}
-                    </button>
-
-                    <button
-                        type="button"
-                        className="bc-vfp-mini-icon-btn"
-                        data-action="seek-bound"
-                        data-bound={boundIndex}
-                        data-bc-tip={seekTip}
-                        data-bc-tip-align={boundIndex === 1 ? "right" : "center"}
-                        aria-label={`${label}: ${seekTip}`}
-                        onClick={() => onSeek(seconds)}
-                    >
-                        <svg
-                            viewBox="0 0 16 16"
-                            width="11"
-                            height="11"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            aria-hidden="true"
-                        >
-                            <circle cx="8" cy="8" r="5" />
-                            <circle cx="8" cy="8" r="1.5" fill="currentColor" stroke="none" />
-                        </svg>
-                    </button>
-                </div>
-            </div>
-
-            <input
-                type="text"
-                className="bc-vfp-time-input"
-                data-bound-input={boundIndex}
-                aria-label={label}
-                value={editing && dirty ? draftValue : formatted}
-                onFocus={(event) => {
-                    setEditing(true);
-                    setDirty(false);
-                    setDraftValue(formatted);
-                    event.currentTarget.select();
-                }}
-                onChange={(event) => {
-                    setDirty(true);
-                    setDraftValue(event.target.value);
-                }}
-                onBlur={commitDraft}
-                onKeyDown={(event) => {
-                    event.stopPropagation();
-                    if (event.key === "Enter") {
-                        commitDraft();
-                        event.currentTarget.blur();
-                    } else if (event.key === "Escape") {
-                        setEditing(false);
-                        setDirty(false);
-                        setDraftValue(formatted);
-                        event.currentTarget.blur();
-                    } else if (event.key === "ArrowUp") {
-                        event.preventDefault();
-                        setDirty(false);
-                        onNudge(boundIndex, computeStepFrames(event.shiftKey, event.altKey));
-                    } else if (event.key === "ArrowDown") {
-                        event.preventDefault();
-                        setDirty(false);
-                        onNudge(boundIndex, -computeStepFrames(event.shiftKey, event.altKey));
-                    }
-                }}
-                onWheel={(event) => {
-                    if (!allowScrollEdit) {
-                        return;
-                    }
-                    event.preventDefault();
-                    setDirty(false);
-                    const direction = event.deltaY < 0 ? 1 : -1;
-                    onNudge(boundIndex, direction * computeStepFrames(event.shiftKey, event.altKey));
-                }}
-            />
-
-            <div className="bc-vfp-frame-pair">
                 <button
                     type="button"
-                    className="bc-vfp-frame-btn"
+                    className="bc-vfp-bound-text-btn is-end"
+                    data-action="set-now"
+                    data-bound={boundIndex}
+                    data-bc-tip={setNowTip}
+                    data-bc-tip-align={boundIndex === 1 ? "right" : "center"}
+                    aria-label={`${label}: ${setNowTip}`}
+                    onClick={() => onSetNow(boundIndex)}
+                >
+                    {t("bcFragmentNow", "Now")}
+                </button>
+            </div>
+
+            <div className="bc-vfp-time-editor">
+                <button
+                    type="button"
+                    className="bc-vfp-frame-icon-btn"
                     data-action="frame-dec"
                     data-bound={boundIndex}
                     data-bc-tip={prevFrameTip}
                     data-bc-tip-align={boundIndex === 0 ? "left" : "center"}
-                    aria-label={`${label} ${t("bcFragmentPrevFrame", "Previous frame")}`}
+                    aria-label={`${label}: ${t("bcFragmentPrevFrame", "Previous frame")}`}
                     onClick={(event) => onNudge(boundIndex, -computeStepFrames(event.shiftKey, event.altKey))}
                 >
-                    <span>{prevFrameCompact}</span>
+                    <svg
+                        viewBox="0 0 16 16"
+                        width="12"
+                        height="12"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <line x1="4" y1="3.5" x2="4" y2="12.5" />
+                        <polyline points="11.5 3.5 6.5 8 11.5 12.5" />
+                    </svg>
                 </button>
+
+                <input
+                    type="text"
+                    className="bc-vfp-time-input"
+                    data-bound-input={boundIndex}
+                    aria-label={label}
+                    value={editing && dirty ? draftValue : formatted}
+                    onFocus={(event) => {
+                        setEditing(true);
+                        setDirty(false);
+                        setDraftValue(formatted);
+                        event.currentTarget.select();
+                    }}
+                    onChange={(event) => {
+                        setDirty(true);
+                        setDraftValue(event.target.value);
+                    }}
+                    onBlur={commitDraft}
+                    onKeyDown={(event) => {
+                        event.stopPropagation();
+                        if (event.key === "Enter") {
+                            commitDraft();
+                            event.currentTarget.blur();
+                        } else if (event.key === "Escape") {
+                            setEditing(false);
+                            setDirty(false);
+                            setDraftValue(formatted);
+                            event.currentTarget.blur();
+                        } else if (event.key === "ArrowUp") {
+                            event.preventDefault();
+                            setDirty(false);
+                            onNudge(boundIndex, computeStepFrames(event.shiftKey, event.altKey));
+                        } else if (event.key === "ArrowDown") {
+                            event.preventDefault();
+                            setDirty(false);
+                            onNudge(boundIndex, -computeStepFrames(event.shiftKey, event.altKey));
+                        }
+                    }}
+                    onWheel={(event) => {
+                        if (!allowScrollEdit) {
+                            return;
+                        }
+                        event.preventDefault();
+                        setDirty(false);
+                        const direction = event.deltaY < 0 ? 1 : -1;
+                        onNudge(boundIndex, direction * computeStepFrames(event.shiftKey, event.altKey));
+                    }}
+                />
 
                 <button
                     type="button"
-                    className="bc-vfp-frame-btn"
+                    className="bc-vfp-frame-icon-btn"
                     data-action="frame-inc"
                     data-bound={boundIndex}
                     data-bc-tip={nextFrameTip}
                     data-bc-tip-align={boundIndex === 1 ? "right" : "center"}
-                    aria-label={`${label} ${t("bcFragmentNextFrame", "Next frame")}`}
+                    aria-label={`${label}: ${t("bcFragmentNextFrame", "Next frame")}`}
                     onClick={(event) => onNudge(boundIndex, computeStepFrames(event.shiftKey, event.altKey))}
                 >
-                    <span>{nextFrameCompact}</span>
+                    <svg
+                        viewBox="0 0 16 16"
+                        width="12"
+                        height="12"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.7"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <polyline points="4.5 3.5 9.5 8 4.5 12.5" />
+                        <line x1="12" y1="3.5" x2="12" y2="12.5" />
+                    </svg>
                 </button>
             </div>
         </div>
@@ -393,7 +404,7 @@ export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
           segment.segment[1] > segment.segment[0];
 
     const showActionPicker = segment.category !== DEFAULT_CATEGORY && supportedActions.length > 1;
-    const showPreviewBtn = !isFull && hasCompletedBounds;
+    const canPreview = !isFull && hasCompletedBounds;
     const deleteTip = t("delete", "Delete");
     const previewTip = isPreviewingThis
         ? t("bcFragmentPreviewStop", "Stop")
@@ -416,6 +427,41 @@ export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
             onMouseLeave={() => onHoverSegment(null)}
         >
             <div className="bc-vfp-draft-top">
+                {!isFull && (
+                    <button
+                        type="button"
+                        className={"bc-vfp-icon-btn is-preview" + (isPreviewingThis ? " is-active" : "")}
+                        data-action="preview-standalone"
+                        disabled={!canPreview}
+                        data-bc-tip={previewTip}
+                        data-bc-tip-pos="bottom"
+                        data-bc-tip-align="left"
+                        aria-label={previewTip}
+                        onClick={() => onToggleStandalonePreview(segment)}
+                    >
+                        {isPreviewingThis ? (
+                            <svg viewBox="0 0 16 16" width="11" height="11" fill="currentColor" aria-hidden="true">
+                                <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" />
+                            </svg>
+                        ) : (
+                            <svg
+                                viewBox="0 0 16 16"
+                                width="13"
+                                height="13"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                            >
+                                <polygon points="3,3.5 9.5,8 3,12.5" fill="currentColor" stroke="none" />
+                                <line x1="12.5" y1="3.5" x2="12.5" y2="12.5" />
+                            </svg>
+                        )}
+                    </button>
+                )}
+
                 <span
                     className="bc-vfp-cat-dot"
                     style={{ backgroundColor: accentColor }}
@@ -476,72 +522,26 @@ export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
                 </button>
             </div>
 
-            {(showActionPicker || showPreviewBtn) && (
-                <div className="bc-vfp-type-preview-row">
-                    {showActionPicker ? (
-                        <div className="bc-vfp-action-pills" role="radiogroup" aria-label={t("actionType", "Action type")}>
-                            {supportedActions.map((kind) => {
-                                const actionVal = toActionType(kind);
-                                const isActive = segment.actionType === actionVal;
-                                return (
-                                    <button
-                                        key={kind}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={isActive}
-                                        data-action="draft-action-type"
-                                        data-action-type={kind}
-                                        className={"bc-vfp-action-pill" + (isActive ? " is-active" : "")}
-                                        onClick={() => onSelectActionType(index, actionVal)}
-                                    >
-                                        {getActionLabel(kind)}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <span className="bc-vfp-type-badge">
-                            {getActionLabel(isPoi ? "poi" : isMute ? "mute" : isFull ? "full" : "skip")}
-                        </span>
-                    )}
-
-                    {showPreviewBtn && (
-                        <button
-                            type="button"
-                            className={"bc-vfp-preview-btn" + (isPreviewingThis ? " is-active" : "")}
-                            data-action="preview-standalone"
-                            data-bc-tip={previewTip}
-                            data-bc-tip-align="right"
-                            aria-label={previewTip}
-                            onClick={() => onToggleStandalonePreview(segment)}
-                        >
-                            {isPreviewingThis ? (
-                                <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
-                                    <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" />
-                                </svg>
-                            ) : (
-                                <svg
-                                    viewBox="0 0 16 16"
-                                    width="11"
-                                    height="11"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="1.6"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    <polygon points="3,3.5 9.5,8 3,12.5" fill="currentColor" stroke="none" />
-                                    <line x1="12.5" y1="3.5" x2="12.5" y2="12.5" />
-                                </svg>
-                            )}
-                            <span>
-                                {isPreviewingThis
-                                    ? t("bcFragmentPreviewStop", "Stop")
-                                    : t("bcFragmentPreviewCompact", "Preview")}
-                            </span>
-                        </button>
-                    )}
+            {showActionPicker && (
+                <div className="bc-vfp-action-pills" role="radiogroup" aria-label={t("actionType", "Action type")}>
+                    {supportedActions.map((kind) => {
+                        const actionVal = toActionType(kind);
+                        const isActive = segment.actionType === actionVal;
+                        return (
+                            <button
+                                key={kind}
+                                type="button"
+                                role="radio"
+                                aria-checked={isActive}
+                                data-action="draft-action-type"
+                                data-action-type={kind}
+                                className={"bc-vfp-action-pill" + (isActive ? " is-active" : "")}
+                                onClick={() => onSelectActionType(index, actionVal)}
+                            >
+                                {getActionLabel(kind)}
+                            </button>
+                        );
+                    })}
                 </div>
             )}
 

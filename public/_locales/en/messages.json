@@ -2680,6 +2680,9 @@
     "bcFragmentPoint": {
         "message": "Point"
     },
+    "bcFragmentGoTo": {
+        "message": "Go to"
+    },
     "bcFragmentNow": {
         "message": "Now"
     },
@@ -2692,20 +2695,14 @@
     "bcFragmentPrevFrame": {
         "message": "Previous frame"
     },
-    "bcFragmentPrevFrameCompact": {
-        "message": "Prev frame"
-    },
     "bcFragmentNextFrame": {
-        "message": "Next frame"
-    },
-    "bcFragmentNextFrameCompact": {
         "message": "Next frame"
     },
     "bcFragmentFrameStepHint": {
         "message": "Click: 1 frame | Shift: 5 frames | Alt: 1s"
     },
-    "bcFragmentPreviewCompact": {
-        "message": "Preview"
+    "bcFragmentPreviewOnlyThisSegment": {
+        "message": "Only skip this segment during preview"
     },
     "bcFragmentPreviewStandalone": {
         "message": "Preview Skip ±3s"

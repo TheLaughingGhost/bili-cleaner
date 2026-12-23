@@ -9,6 +9,7 @@ import {
     getSubmitActionState,
     normalizeFragmentActionKind,
     nudgeSegmentBoundaryByFrames,
+    resolveEffectiveActiveDrawer,
     resolveEffectiveFrameRate,
     resolveNextActionType,
     resolveSidebarMountTarget,
@@ -998,15 +999,14 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         "bcFragmentStart",
         "bcFragmentEnd",
         "bcFragmentPoint",
+        "bcFragmentGoTo",
         "bcFragmentNow",
         "bcFragmentSetNowTitle",
         "bcFragmentSeekFrame",
         "bcFragmentPrevFrame",
         "bcFragmentNextFrame",
-        "bcFragmentPrevFrameCompact",
-        "bcFragmentNextFrameCompact",
         "bcFragmentFrameStepHint",
-        "bcFragmentPreviewCompact",
+        "bcFragmentPreviewOnlyThisSegment",
         "bcFragmentPreviewStandalone",
         "bcFragmentPreviewStandaloneTooltip",
         "bcFragmentPreviewMute",
@@ -1365,7 +1365,82 @@ test("every icon-only button and link across src/**/*.tsx exposes tips text and 
     assert.deepEqual(violations, [], `Icon-only buttons missing tips/aria-label:\n${violations.join("\n")}`);
 });
 
-test("DraftFragmentCard and sidebar styles enforce one-line Start/End grid, inline preview row, and red delete icons", async () => {
+test("resolveEffectiveActiveDrawer keeps Drafts expanded by default whenever drafts exist unless manually collapsed", () => {
+    // 0 drafts -> stays none
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 0,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+    // >=1 draft and not manually collapsed -> auto-opens drafts
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 1,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "drafts"
+    );
+    // Manually collapsed -> respects user choice
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 2,
+            userCollapsedDrafts: true,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+    // Another tab active -> does not hijack user tab
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "segments",
+            draftCount: 1,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "segments"
+    );
+    // Drafts cleared while drafts drawer was open -> collapses back to none
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "drafts",
+            draftCount: 0,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+    // Upload controls hidden -> drafts never auto-open
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 1,
+            userCollapsedDrafts: false,
+            hideUploadControls: true,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+});
+
+test("DraftFragmentCard and sidebar styles enforce top-left preview icon, unified Go to/Now header, flanking frame icons, and clean toolbar", async () => {
     const fs = await import("node:fs");
     const path = await import("node:path");
     const repoRoot = process.cwd();
@@ -1384,8 +1459,18 @@ test("DraftFragmentCard and sidebar styles enforce one-line Start/End grid, inli
     );
 
     assert.ok(cardSrc.includes("bc-vfp-bound-grid"), "DraftFragmentCard must use 2-column .bc-vfp-bound-grid");
-    assert.ok(cardSrc.includes("bc-vfp-type-preview-row"), "DraftFragmentCard must place Preview next to type picker");
+    assert.ok(cardSrc.includes("bc-vfp-icon-btn is-preview"), "Preview button must be an icon button in top-left corner");
     assert.ok(cardSrc.includes("bc-vfp-icon-btn is-delete"), "Draft delete button must use semantic red .is-delete");
+    assert.ok(cardSrc.includes("bc-vfp-bound-text-btn is-start"), "Go to must be a unified text button at start");
+    assert.ok(cardSrc.includes("bc-vfp-bound-text-btn is-end"), "Now must be a unified text button at end");
+    assert.ok(cardSrc.includes("bc-vfp-time-editor"), "Frame steppers must flank the time editor");
+    assert.ok(cardSrc.includes("bc-vfp-frame-icon-btn"), "Prev/Next frame buttons must be icon-only");
+    assert.equal(panelSrc.includes("bc-vfp-fps-chip"), false, "FPS tag must be removed from drafts toolbar");
+    assert.equal(panelSrc.includes("export-drafts"), false, "Draft export icon must be removed from drafts toolbar");
+    assert.ok(
+        panelSrc.includes("bcFragmentPreviewOnlyThisSegment"),
+        "Preview checkbox must be labeled Only skip this segment during preview"
+    );
     assert.ok(
         panelSrc.includes("bc-vfp-btn bc-vfp-btn-square is-delete"),
         "Clear segments trash button must use semantic red .is-delete"
@@ -1395,10 +1480,15 @@ test("DraftFragmentCard and sidebar styles enforce one-line Start/End grid, inli
         "Sidebar styles must render Start & End side-by-side on one row"
     );
     assert.ok(
+        stylesSrc.includes("grid-template-columns: 1fr auto 1fr"),
+        "Boundary header must center timer title between Go to and Now"
+    );
+    assert.ok(
         stylesSrc.includes("[data-bc-tip]:hover::after"),
         "Sidebar Shadow-DOM styles must render instant [data-bc-tip] tooltips on hover/focus"
     );
 });
+
 
 
 
