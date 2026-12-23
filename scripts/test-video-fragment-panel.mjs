@@ -4,6 +4,7 @@ import {
     STANDALONE_PREVIEW_PADDING_SECONDS,
     computeStandalonePreviewWindow,
     detectPageThemeFromColor,
+    evaluateStandalonePreviewTick,
     getStandalonePreviewPhase,
     getSubmitActionState,
     normalizeFragmentActionKind,
@@ -21,6 +22,7 @@ import { isPageMountReady, readPageMountState } from "../src/document/pageMount.
 import { resolveSettledPageReadyReason } from "../src/content/pageReadinessCore.ts";
 import { stripBilibiliLocalePrefix } from "../src/content/cleanerCore.ts";
 import { GenericUtils, mergeTimestampRanges } from "../src/utils/genericUtils.ts";
+import { createMainWorldScriptEnsurer } from "../src/utils/mainWorldScript.ts";
 
 class FakeComment {
     constructor(data = "") {
@@ -728,11 +730,11 @@ test("computeStandalonePreviewWindow builds symmetric +/-3s windows with clampin
         }
     );
 
-    // POI uses symmetric +/-3s window around the single highlight point
+    // POI jumps directly to the highlight point and plays +3s
     assert.deepEqual(
         computeStandalonePreviewWindow({ segment: [45, 45], actionType: "poi" }, 120),
         {
-            previewStart: 42,
+            previewStart: 45,
             previewEnd: 48,
             fragmentStart: 45,
             fragmentEnd: 45,
@@ -763,6 +765,94 @@ test("getStandalonePreviewPhase transitions cleanly through lead-in, inside, lea
     assert.equal(getStandalonePreviewPhase(37.985, win), "ended");
     assert.equal(getStandalonePreviewPhase(38.1, win), "ended");
     assert.equal(getStandalonePreviewPhase(Number.NaN, win), "ended");
+});
+
+test("evaluateStandalonePreviewTick skips directly across skip fragments, mutes across mute fragments, and stops at previewEnd", () => {
+    const skipState = {
+        action: "skip",
+        hasSkipped: false,
+        previewStart: 17,
+        previewEnd: 38,
+        fragmentStart: 20,
+        fragmentEnd: 35,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(17.5, skipState), {
+        kind: "continue",
+        phase: "lead-in",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(19.98, skipState), {
+        kind: "jump",
+        targetTime: 35,
+    });
+    const afterSkip = { ...skipState, hasSkipped: true };
+    assert.deepEqual(evaluateStandalonePreviewTick(35.0, afterSkip), {
+        kind: "continue",
+        phase: "lead-out",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(37.99, afterSkip), {
+        kind: "stop",
+        stopTime: 38,
+    });
+
+    // Skip fragment ending at end of video stops immediately at fragmentStart without playing the fragment
+    const outroSkip = {
+        action: "skip",
+        hasSkipped: false,
+        previewStart: 107,
+        previewEnd: 120,
+        fragmentStart: 110,
+        fragmentEnd: 120,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(110, outroSkip), {
+        kind: "stop",
+        stopTime: 120,
+    });
+
+    // Mute fragment plays unmuted during lead-in/lead-out and muted while inside
+    const muteState = {
+        action: "mute",
+        hasSkipped: false,
+        previewStart: 17,
+        previewEnd: 38,
+        fragmentStart: 20,
+        fragmentEnd: 35,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(18.5, muteState), {
+        kind: "continue",
+        phase: "lead-in",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(25, muteState), {
+        kind: "continue",
+        phase: "inside",
+        muted: true,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(36, muteState), {
+        kind: "continue",
+        phase: "lead-out",
+        muted: false,
+    });
+
+    // POI plays from highlight point to +3s
+    const poiState = {
+        action: "poi",
+        hasSkipped: false,
+        previewStart: 45,
+        previewEnd: 48,
+        fragmentStart: 45,
+        fragmentEnd: 45,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(46, poiState), {
+        kind: "continue",
+        phase: "lead-out",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(48, poiState), {
+        kind: "stop",
+        stopTime: 48,
+    });
 });
 
 test("nudgeSegmentBoundaryByFrames steps accurately by 1f, 5f, and 1s while respecting bounds and minimum frame gap", () => {
@@ -916,11 +1006,15 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         "bcFragmentFrameStepHint",
         "bcFragmentPreviewStandalone",
         "bcFragmentPreviewStandaloneTooltip",
+        "bcFragmentPreviewMute",
+        "bcFragmentPreviewMuteTooltip",
+        "bcFragmentPreviewPoi",
+        "bcFragmentPreviewPoiTooltip",
         "bcFragmentPreviewStop",
-        "bcFragmentTestSkip",
-        "bcFragmentTestSkipTooltip",
         "bcFragmentPreviewLeadIn",
         "bcFragmentPreviewInside",
+        "bcFragmentPreviewMuted",
+        "bcFragmentPreviewSkipped",
         "bcFragmentPreviewLeadOut",
         "bcFragmentPreviewDone",
         "bcFragmentIncompleteDraft",
@@ -1028,6 +1122,115 @@ test("first-principles cleanup invariants: dead deps, dead files, and bloated we
         assert.equal(optPerms.includes("webNavigation"), false, `${manifestExtra} must not request unused webNavigation`);
     }
 });
+
+test("createMainWorldScriptEnsurer coalesces concurrent startup + onInstalled calls without duplicate registration", async () => {
+    const registered = new Set();
+    let getCalls = 0;
+    let registerCalls = 0;
+    let updateCalls = 0;
+
+    const api = {
+        async getRegisteredContentScripts({ ids }) {
+            getCalls++;
+            await new Promise((resolve) => setTimeout(resolve, 15));
+            return ids.filter((id) => registered.has(id)).map((id) => ({ id }));
+        },
+        async registerContentScripts(scripts) {
+            registerCalls++;
+            for (const script of scripts) {
+                if (registered.has(script.id)) {
+                    throw new Error(`Duplicate script ID '${script.id}'`);
+                }
+                registered.add(script.id);
+            }
+        },
+        async updateContentScripts(scripts) {
+            updateCalls++;
+            for (const script of scripts) {
+                if (!registered.has(script.id)) {
+                    throw new Error(`Nonexistent script ID '${script.id}'`);
+                }
+            }
+        },
+    };
+
+    const ensure = createMainWorldScriptEnsurer(() => api, { id: "bsb-document-main" });
+
+    // Simulate top-level SW startup and chrome.runtime.onInstalled firing concurrently
+    await Promise.all([ensure(), ensure(), ensure()]);
+    assert.equal(getCalls, 1, "Concurrent callers must coalesce into a single getRegisteredContentScripts call");
+    assert.equal(registerCalls, 1, "Concurrent callers must register only once");
+    assert.equal(updateCalls, 0);
+
+    // Subsequent call (e.g. extension update on warm SW) updates cleanly
+    await ensure();
+    assert.equal(getCalls, 2);
+    assert.equal(registerCalls, 1);
+    assert.equal(updateCalls, 1);
+});
+
+test("createMainWorldScriptEnsurer recovers from external Duplicate script ID and Nonexistent script ID races", async () => {
+    let updateCount = 0;
+    let registerCount = 0;
+
+    // Case 1: Cross-worker race where getRegisteredContentScripts returned [] but registerContentScripts throws Duplicate
+    const duplicateRaceApi = {
+        async getRegisteredContentScripts() {
+            return [];
+        },
+        async registerContentScripts() {
+            registerCount++;
+            throw new Error("Duplicate script ID 'bsb-document-main'");
+        },
+        async updateContentScripts() {
+            updateCount++;
+        },
+    };
+    const ensureDup = createMainWorldScriptEnsurer(() => duplicateRaceApi, { id: "bsb-document-main" });
+    await ensureDup();
+    assert.equal(registerCount, 1);
+    assert.equal(updateCount, 1, "Must fall back to updateContentScripts on Duplicate script ID error");
+
+    // Case 2: Opposite race where script vanished between getRegisteredContentScripts and updateContentScripts
+    let regFallbackCount = 0;
+    const missingRaceApi = {
+        async getRegisteredContentScripts() {
+            return [{ id: "bsb-document-main" }];
+        },
+        async updateContentScripts() {
+            throw new Error("Nonexistent script ID 'bsb-document-main'");
+        },
+        async registerContentScripts() {
+            regFallbackCount++;
+        },
+    };
+    const ensureMissing = createMainWorldScriptEnsurer(() => missingRaceApi, { id: "bsb-document-main" });
+    await ensureMissing();
+    assert.equal(regFallbackCount, 1, "Must fall back to registerContentScripts on Nonexistent script ID error");
+
+    // Case 3: Unrelated error propagates and clears in-flight lock so next call can retry
+    let attempts = 0;
+    const transientErrApi = {
+        async getRegisteredContentScripts() {
+            attempts++;
+            if (attempts === 1) {
+                throw new Error("Transient IPC failure");
+            }
+            return [];
+        },
+        async registerContentScripts() {
+            return undefined;
+        },
+        async updateContentScripts() {
+            return undefined;
+        },
+    };
+    const ensureRetry = createMainWorldScriptEnsurer(() => transientErrApi, { id: "bsb-document-main" });
+    await assert.rejects(() => ensureRetry(), /Transient IPC failure/);
+    await ensureRetry();
+    assert.equal(attempts, 2, "In-flight lock must reset after rejection so retries succeed");
+});
+
 
 
 

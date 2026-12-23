@@ -268,7 +268,7 @@ export class VideoFragmentPanel {
             return;
         }
         this.openSubmitDrawer(false);
-        this.previewController.startReplay(target);
+        this.previewController.startPreview(target);
     }
 
     public async submitDrafts(): Promise<void> {
@@ -1157,17 +1157,10 @@ export class VideoFragmentPanel {
                 this.previewController.seekAndPauseAt(seconds);
             },
             onToggleStandalonePreview: (segment: SponsorTime) => {
-                if (this.previewController.isPreviewingSegment(segment.UUID, "replay")) {
+                if (this.previewController.isPreviewingSegment(segment.UUID)) {
                     this.previewController.stop(true);
                 } else {
-                    this.previewController.startReplay(segment);
-                }
-            },
-            onToggleSkipTestPreview: (segment: SponsorTime) => {
-                if (this.previewController.isPreviewingSegment(segment.UUID, "skip-test")) {
-                    this.previewController.stop(true);
-                } else {
-                    this.previewController.startSkipTest(segment);
+                    this.previewController.startPreview(segment);
                 }
             },
             onDeleteDraft: (index: number) => {

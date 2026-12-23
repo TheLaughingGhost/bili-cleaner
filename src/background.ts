@@ -16,6 +16,7 @@ import { generateUserID } from "./utils/setup";
 import { setupTabUpdates } from "./utils/tab-updates";
 import { syncPaidChargingUpsBackground } from "./utils/paidChargingSync";
 import { shouldTriggerWhatsNew } from "./utils/whatsNewCore";
+import { createMainWorldScriptEnsurer } from "./utils/mainWorldScript";
 
 const popupPort: Record<string, chrome.runtime.Port> = {};
 
@@ -37,28 +38,33 @@ void Config.ready
     })
     .catch((error) => console.warn("[BSB] Config initialization failed", error));
 
-async function ensureMainWorldDocumentScript(): Promise<void> {
-    if (chrome.runtime.getManifest().manifest_version !== 3) {
-        return;
+// Dynamic MAIN-world injection supports Chromium 102+, unlike the static manifest entry (111+).
+const MAIN_WORLD_DOCUMENT_SCRIPT: chrome.scripting.RegisteredContentScript = {
+    id: "bsb-document-main",
+    js: ["js/document.js"],
+    matches: ["https://*.bilibili.com/*"],
+    excludeMatches: ["https://live.bilibili.com/*"],
+    allFrames: true,
+    runAt: "document_start",
+    world: "MAIN",
+    persistAcrossSessions: true,
+};
+
+const ensureMainWorldDocumentScript = createMainWorldScriptEnsurer(() => {
+    if (
+        chrome.runtime.getManifest().manifest_version !== 3 ||
+        !chrome.scripting?.getRegisteredContentScripts ||
+        !chrome.scripting?.registerContentScripts ||
+        !chrome.scripting?.updateContentScripts
+    ) {
+        return null;
     }
-    // Dynamic MAIN-world injection supports Chromium 102+, unlike the static manifest entry (111+).
-    const script: chrome.scripting.RegisteredContentScript = {
-        id: "bsb-document-main",
-        js: ["js/document.js"],
-        matches: ["https://*.bilibili.com/*"],
-        excludeMatches: ["https://live.bilibili.com/*"],
-        allFrames: true,
-        runAt: "document_start",
-        world: "MAIN",
-        persistAcrossSessions: true,
+    return {
+        getRegisteredContentScripts: (filter) => chrome.scripting.getRegisteredContentScripts(filter),
+        registerContentScripts: (scripts) => chrome.scripting.registerContentScripts(scripts),
+        updateContentScripts: (scripts) => chrome.scripting.updateContentScripts(scripts),
     };
-    const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [script.id] });
-    if (existing.length) {
-        await chrome.scripting.updateContentScripts([script]);
-    } else {
-        await chrome.scripting.registerContentScripts([script]);
-    }
-}
+}, MAIN_WORLD_DOCUMENT_SCRIPT);
 
 async function injectMainWorldIntoOpenTabs(): Promise<void> {
     if (chrome.runtime.getManifest().manifest_version !== 3 || !chrome.scripting?.executeScript) {

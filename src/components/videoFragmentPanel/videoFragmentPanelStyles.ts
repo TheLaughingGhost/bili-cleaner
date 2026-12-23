@@ -959,7 +959,14 @@ button {
 .bc-vfp-bound-rows {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 7px;
+}
+
+.bc-vfp-bound-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
 }
 
 .bc-vfp-bound-row {
@@ -970,7 +977,7 @@ button {
 }
 
 .bc-vfp-bound-label {
-    flex: 0 0 36px;
+    flex: 0 0 38px;
     font-size: 11px;
     font-weight: 500;
     color: var(--vfp-ink-secondary);
@@ -979,19 +986,29 @@ button {
     text-overflow: ellipsis;
 }
 
+.bc-vfp-frame-pair {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+}
+
 .bc-vfp-frame-btn {
-    flex: 0 0 auto;
-    min-width: 28px;
+    flex: 1 1 0;
+    min-width: 0;
     height: 24px;
-    padding: 0 5px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     border-radius: 4px;
     border: 1px solid var(--vfp-border);
     background: var(--vfp-surface);
-    color: var(--vfp-ink);
-    font-family: var(--vfp-mono);
-    font-size: 10.5px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    color: var(--vfp-ink-secondary);
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
     transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 

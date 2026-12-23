@@ -2690,34 +2690,46 @@
         "message": "Seek & pause at this frame"
     },
     "bcFragmentPrevFrame": {
-        "message": "-1 frame"
+        "message": "Previous frame"
     },
     "bcFragmentNextFrame": {
-        "message": "+1 frame"
+        "message": "Next frame"
     },
     "bcFragmentFrameStepHint": {
         "message": "Click: 1 frame | Shift: 5 frames | Alt: 1s"
     },
     "bcFragmentPreviewStandalone": {
-        "message": "Preview ±3s"
+        "message": "Preview Skip ±3s"
     },
     "bcFragmentPreviewStandaloneTooltip": {
-        "message": "Replay this fragment standalone with 3 seconds padding before and after (without skipping)"
+        "message": "Play 3s before, skip this fragment, and play 3s after"
+    },
+    "bcFragmentPreviewMute": {
+        "message": "Preview Mute ±3s"
+    },
+    "bcFragmentPreviewMuteTooltip": {
+        "message": "Play 3s before, mute this fragment, and play 3s after"
+    },
+    "bcFragmentPreviewPoi": {
+        "message": "Preview Jump +3s"
+    },
+    "bcFragmentPreviewPoiTooltip": {
+        "message": "Jump to this highlight point and play 3 seconds"
     },
     "bcFragmentPreviewStop": {
         "message": "Stop"
-    },
-    "bcFragmentTestSkip": {
-        "message": "Test Skip"
-    },
-    "bcFragmentTestSkipTooltip": {
-        "message": "Play from 3 seconds before and test the automatic skip jump"
     },
     "bcFragmentPreviewLeadIn": {
         "message": "-3s Lead-in"
     },
     "bcFragmentPreviewInside": {
         "message": "Fragment"
+    },
+    "bcFragmentPreviewMuted": {
+        "message": "Muted"
+    },
+    "bcFragmentPreviewSkipped": {
+        "message": "Skipped · +3s"
     },
     "bcFragmentPreviewLeadOut": {
         "message": "+3s Lead-out"

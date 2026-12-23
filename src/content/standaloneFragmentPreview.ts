@@ -1,11 +1,11 @@
-import { getContentApp } from "./app";
 import { setStandalonePreviewActive } from "./skipScheduler";
 import { contentState } from "./state";
 import {
     computeStandalonePreviewWindow,
+    evaluateStandalonePreviewTick,
     getStandalonePreviewPhase,
+    normalizeFragmentActionKind,
     STANDALONE_PREVIEW_PADDING_SECONDS,
-    StandalonePreviewMode,
     StandalonePreviewState,
 } from "./videoFragmentPanelCore";
 import { SponsorTime } from "../types";
@@ -17,17 +17,19 @@ export interface StandaloneFragmentPreviewOptions {
 }
 
 /**
- * Plays a single video fragment standalonely with symmetric ±3s padding around it:
- * - "replay" mode suppresses automatic skip/mute/speed-up so the user can watch the
- *   lead-in (-3s), the full fragment, and the lead-out (+3s) uninterrupted, then pauses.
- * - "skip-test" mode lets the skip engine execute the skip starting from start - 3s,
- *   then auto-pauses cleanly at end + 3s.
+ * Tests a single video fragment standalonely with ±3s padding around it:
+ * - "skip": plays 3s before fragmentStart, skips directly to fragmentEnd, plays 3s after, then pauses.
+ * - "mute": plays 3s unmuted before, mutes across [fragmentStart, fragmentEnd], plays 3s unmuted after, then pauses.
+ * - "poi": jumps directly to the highlight point, plays 3s, then pauses.
+ * Other segments and category skip settings are suppressed during standalone preview so each draft is tested in isolation.
  */
 export class StandaloneFragmentPreviewController {
     private state: StandalonePreviewState | null = null;
     private video: HTMLVideoElement | null = null;
     private tickTimer: ReturnType<typeof setInterval> | null = null;
     private internalSeekUntil = 0;
+    private muteOverrideActive = false;
+    private previousMuted = false;
     private readonly onStateChange: (state: StandalonePreviewState | null) => void;
     private readonly paddingSeconds: number;
 
@@ -40,22 +42,72 @@ export class StandaloneFragmentPreviewController {
         return this.state;
     }
 
-    public isPreviewingSegment(segmentId: string, mode?: StandalonePreviewMode): boolean {
-        if (!this.state || this.state.segmentId !== segmentId) {
+    public isPreviewingSegment(segmentId: string): boolean {
+        return Boolean(this.state && this.state.segmentId === segmentId);
+    }
+
+    public startPreview(segment: SponsorTime): boolean {
+        this.stop(false);
+        const video = getVideo();
+        if (!video) {
             return false;
         }
-        if (mode !== undefined && this.state.mode !== mode) {
+
+        const action = normalizeFragmentActionKind(segment.actionType);
+        const previewWindow = computeStandalonePreviewWindow(segment, video.duration, this.paddingSeconds);
+        if (!previewWindow) {
             return false;
         }
+
+        contentState.previewedSegment = true;
+        this.video = video;
+        this.internalSeekUntil = Date.now() + 450;
+
+        let initialTime = previewWindow.previewStart;
+        let hasSkipped = false;
+        if (action === "skip" && previewWindow.previewStart >= previewWindow.fragmentStart - 0.03) {
+            // Fragment starts at the beginning of the video; jump straight past it to preview the landing cut.
+            initialTime = previewWindow.fragmentEnd;
+            hasSkipped = true;
+        }
+
+        if (initialTime >= previewWindow.previewEnd - 0.02) {
+            const clampedEnd =
+                Number.isFinite(video.duration) && video.duration > 0
+                    ? Math.min(previewWindow.previewEnd, video.duration)
+                    : previewWindow.previewEnd;
+            if (!video.paused) {
+                video.pause();
+            }
+            video.currentTime = clampedEnd;
+            this.video = null;
+            return true;
+        }
+
+        const initialPhase =
+            action === "poi" || hasSkipped
+                ? "lead-out"
+                : getStandalonePreviewPhase(initialTime, previewWindow);
+
+        this.state = {
+            segmentId: segment.UUID,
+            action,
+            hasSkipped,
+            ...previewWindow,
+            currentTime: initialTime,
+            phase: initialPhase,
+        };
+
+        setStandalonePreviewActive(true);
+        if (action === "mute" && initialPhase === "inside") {
+            this.applyMuteOverride(video, true);
+        }
+        video.currentTime = initialTime;
+        void video.play().catch(() => undefined);
+
+        this.attachListeners(video);
+        this.onStateChange({ ...this.state });
         return true;
-    }
-
-    public startReplay(segment: SponsorTime): boolean {
-        return this.start(segment, "replay");
-    }
-
-    public startSkipTest(segment: SponsorTime): boolean {
-        return this.start(segment, "skip-test");
     }
 
     public seekAndPauseAt(seconds: number): void {
@@ -78,6 +130,10 @@ export class StandaloneFragmentPreviewController {
         const hadState = this.state !== null;
         const targetVideo = this.video;
         this.detachListeners();
+        if (targetVideo && this.muteOverrideActive) {
+            targetVideo.muted = this.previousMuted;
+        }
+        this.muteOverrideActive = false;
         this.state = null;
         this.video = null;
         setStandalonePreviewActive(false);
@@ -94,46 +150,19 @@ export class StandaloneFragmentPreviewController {
         this.stop(false);
     }
 
-    private start(segment: SponsorTime, mode: StandalonePreviewMode): boolean {
-        this.stop(false);
-        const video = getVideo();
-        if (!video) {
-            return false;
+    private applyMuteOverride(video: HTMLVideoElement, shouldMute: boolean): void {
+        if (shouldMute) {
+            if (!this.muteOverrideActive) {
+                this.previousMuted = video.muted;
+                this.muteOverrideActive = true;
+            }
+            if (!video.muted) {
+                video.muted = true;
+            }
+        } else if (this.muteOverrideActive) {
+            video.muted = this.previousMuted;
+            this.muteOverrideActive = false;
         }
-
-        const previewWindow = computeStandalonePreviewWindow(segment, video.duration, this.paddingSeconds);
-        if (!previewWindow) {
-            return false;
-        }
-
-        contentState.previewedSegment = true;
-        this.video = video;
-        this.internalSeekUntil = Date.now() + 450;
-
-        this.state = {
-            segmentId: segment.UUID,
-            mode,
-            ...previewWindow,
-            currentTime: previewWindow.previewStart,
-            phase: getStandalonePreviewPhase(previewWindow.previewStart, previewWindow),
-        };
-
-        if (mode === "replay") {
-            setStandalonePreviewActive(true);
-            video.currentTime = previewWindow.previewStart;
-            void video.play().catch(() => undefined);
-        } else {
-            setStandalonePreviewActive(false);
-            void getContentApp().commands.execute("skip/previewTime", {
-                time: previewWindow.previewStart,
-                unpause: true,
-                segmentId: segment.UUID,
-            });
-        }
-
-        this.attachListeners(video);
-        this.onStateChange({ ...this.state });
-        return true;
     }
 
     private attachListeners(video: HTMLVideoElement): void {
@@ -166,23 +195,41 @@ export class StandaloneFragmentPreviewController {
             return;
         }
 
-        if (currentTime >= this.state.previewEnd - 0.02) {
-            const endTarget = this.state.previewEnd;
+        const decision = evaluateStandalonePreviewTick(currentTime, this.state);
+        if (decision.kind === "stop") {
             const targetVideo = this.video;
+            const endTarget = decision.stopTime;
             this.stop(true);
             if (targetVideo && Number.isFinite(endTarget)) {
-                targetVideo.currentTime = Math.min(endTarget, targetVideo.duration || endTarget);
+                const hasDuration = Number.isFinite(targetVideo.duration) && targetVideo.duration > 0;
+                targetVideo.currentTime = hasDuration ? Math.min(endTarget, targetVideo.duration) : endTarget;
             }
             return;
         }
 
-        const nextPhase = getStandalonePreviewPhase(currentTime, this.state);
+        if (decision.kind === "jump") {
+            this.internalSeekUntil = Date.now() + 450;
+            this.video.currentTime = decision.targetTime;
+            this.state = {
+                ...this.state,
+                hasSkipped: true,
+                currentTime: decision.targetTime,
+                phase: "lead-out",
+            };
+            this.onStateChange({ ...this.state });
+            return;
+        }
+
+        if (this.state.action === "mute") {
+            this.applyMuteOverride(this.video, decision.muted);
+        }
+
         const timeDelta = Math.abs(currentTime - this.state.currentTime);
-        if (nextPhase !== this.state.phase || timeDelta >= 0.08) {
+        if (decision.phase !== this.state.phase || timeDelta >= 0.08) {
             this.state = {
                 ...this.state,
                 currentTime,
-                phase: nextPhase,
+                phase: decision.phase,
             };
             this.onStateChange({ ...this.state });
         }
@@ -196,12 +243,7 @@ export class StandaloneFragmentPreviewController {
             return;
         }
         const currentTime = this.video.currentTime;
-        if (this.state.mode === "skip-test") {
-            // Skip-test intentionally jumps from fragmentStart -> fragmentEnd inside the window
-            if (currentTime >= this.state.previewStart - 0.75 && currentTime <= this.state.previewEnd + 0.75) {
-                return;
-            }
-        } else if (currentTime >= this.state.previewStart - 0.5 && currentTime <= this.state.previewEnd + 0.5) {
+        if (currentTime >= this.state.previewStart - 0.75 && currentTime <= this.state.previewEnd + 0.75) {
             return;
         }
         this.stop(false);

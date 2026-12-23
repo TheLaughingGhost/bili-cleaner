@@ -81,7 +81,6 @@ export interface VideoFragmentPanelCallbacks {
     onDraftSetBoundaryNow: (index: number, boundIndex: 0 | 1) => void;
     onSeekToFrame: (seconds: number) => void;
     onToggleStandalonePreview: (segment: SponsorTime) => void;
-    onToggleSkipTestPreview: (segment: SponsorTime) => void;
     onDeleteDraft: (index: number) => void;
     onSortDrafts: () => void;
     onExportDrafts: () => void;
@@ -381,7 +380,6 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     onSetBoundaryNow={callbacks.onDraftSetBoundaryNow}
                                     onSeekToTime={callbacks.onSeekToFrame}
                                     onToggleStandalonePreview={callbacks.onToggleStandalonePreview}
-                                    onToggleSkipTestPreview={callbacks.onToggleSkipTestPreview}
                                     onDeleteDraft={callbacks.onDeleteDraft}
                                     onHoverSegment={callbacks.onSelectSegment}
                                 />
@@ -540,9 +538,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                         snapshot.currentTime >= seg.segment[1];
                                     const isHidden = seg.hidden === SponsorHideType.Hidden;
                                     const segAccent = getCategoryColor(seg.category);
-                                    const isPreviewingSeg =
-                                        snapshot.activePreview?.segmentId === seg.UUID &&
-                                        snapshot.activePreview?.mode === "replay";
+                                    const isPreviewingSeg = snapshot.activePreview?.segmentId === seg.UUID;
+                                    const isSegPoi = seg.actionType === ActionType.Poi;
+                                    const isSegMute = seg.actionType === ActionType.Mute;
 
                                     return (
                                         <div
@@ -591,10 +589,22 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                                 }
                                                                 style={{ marginRight: "auto", height: "24px", fontSize: "11px" }}
                                                                 data-action="preview-segment-standalone"
-                                                                title={t(
-                                                                    "bcFragmentPreviewStandaloneTooltip",
-                                                                    "Replay this fragment standalone with 3 seconds padding before and after (without skipping)"
-                                                                )}
+                                                                title={
+                                                                    isSegPoi
+                                                                        ? t(
+                                                                              "bcFragmentPreviewPoiTooltip",
+                                                                              "Jump to this highlight point and play 3 seconds"
+                                                                          )
+                                                                        : isSegMute
+                                                                          ? t(
+                                                                                "bcFragmentPreviewMuteTooltip",
+                                                                                "Play 3s before, mute this fragment, and play 3s after"
+                                                                            )
+                                                                          : t(
+                                                                                "bcFragmentPreviewStandaloneTooltip",
+                                                                                "Play 3s before, skip this fragment, and play 3s after"
+                                                                            )
+                                                                }
                                                                 onClick={() => callbacks.onToggleStandalonePreview(seg)}
                                                             >
                                                                 {isPreviewingSeg ? (
@@ -602,14 +612,29 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                                         <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" />
                                                                     </svg>
                                                                 ) : (
-                                                                    <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
-                                                                        <polygon points="4,2.8 13,8 4,13.2" />
+                                                                    <svg
+                                                                        viewBox="0 0 16 16"
+                                                                        width="11"
+                                                                        height="11"
+                                                                        fill="none"
+                                                                        stroke="currentColor"
+                                                                        strokeWidth="1.6"
+                                                                        strokeLinecap="round"
+                                                                        strokeLinejoin="round"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <polygon points="3,3.5 9.5,8 3,12.5" fill="currentColor" stroke="none" />
+                                                                        <line x1="12.5" y1="3.5" x2="12.5" y2="12.5" />
                                                                     </svg>
                                                                 )}
                                                                 <span>
                                                                     {isPreviewingSeg
                                                                         ? t("bcFragmentPreviewStop", "Stop")
-                                                                        : t("bcFragmentPreviewStandalone", "Preview ±3s")}
+                                                                        : isSegPoi
+                                                                          ? t("bcFragmentPreviewPoi", "Preview Jump +3s")
+                                                                          : isSegMute
+                                                                            ? t("bcFragmentPreviewMute", "Preview Mute ±3s")
+                                                                            : t("bcFragmentPreviewStandalone", "Preview Skip ±3s")}
                                                                 </span>
                                                             </button>
                                                         )}

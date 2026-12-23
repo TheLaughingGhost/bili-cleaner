@@ -2690,34 +2690,46 @@
         "message": "跳轉並暫停於此幀"
     },
     "bcFragmentPrevFrame": {
-        "message": "前 1 幀"
+        "message": "上一幀"
     },
     "bcFragmentNextFrame": {
-        "message": "後 1 幀"
+        "message": "下一幀"
     },
     "bcFragmentFrameStepHint": {
         "message": "點選：1 幀｜Shift：5 幀｜Alt：1 秒"
     },
     "bcFragmentPreviewStandalone": {
-        "message": "預覽 ±3 秒"
+        "message": "預覽跳過 ±3 秒"
     },
     "bcFragmentPreviewStandaloneTooltip": {
-        "message": "獨立重播此片段（前後各保留 3 秒緩衝，期間不跳過）"
+        "message": "播放片段前 3 秒、自動跳過此片段並播放後 3 秒"
+    },
+    "bcFragmentPreviewMute": {
+        "message": "預覽靜音 ±3 秒"
+    },
+    "bcFragmentPreviewMuteTooltip": {
+        "message": "播放片段前 3 秒、靜音此片段並播放後 3 秒"
+    },
+    "bcFragmentPreviewPoi": {
+        "message": "預覽跳轉 +3 秒"
+    },
+    "bcFragmentPreviewPoiTooltip": {
+        "message": "跳轉至此精彩時刻並播放 3 秒"
     },
     "bcFragmentPreviewStop": {
         "message": "停止"
-    },
-    "bcFragmentTestSkip": {
-        "message": "測試跳過"
-    },
-    "bcFragmentTestSkipTooltip": {
-        "message": "從片段前 3 秒開始播放並測試自動跳過"
     },
     "bcFragmentPreviewLeadIn": {
         "message": "前 3 秒"
     },
     "bcFragmentPreviewInside": {
         "message": "片段內"
+    },
+    "bcFragmentPreviewMuted": {
+        "message": "靜音中"
+    },
+    "bcFragmentPreviewSkipped": {
+        "message": "已跳過 · 後 3 秒"
     },
     "bcFragmentPreviewLeadOut": {
         "message": "後 3 秒"

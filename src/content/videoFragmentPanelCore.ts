@@ -19,7 +19,6 @@ export type SubmitStatus = "idle" | "submitting" | "failed";
 export type PanelDrawerTab = "none" | "drafts" | "segments" | "chapters" | "import";
 export type SidebarLayoutMode = "normal" | "wide";
 export type FragmentActionKind = "skip" | "mute" | "full" | "poi";
-export type StandalonePreviewMode = "replay" | "skip-test";
 export type StandalonePreviewPhase = "lead-in" | "inside" | "lead-out" | "ended";
 
 export interface StandalonePreviewWindow {
@@ -31,10 +30,16 @@ export interface StandalonePreviewWindow {
 
 export interface StandalonePreviewState extends StandalonePreviewWindow {
     segmentId: string;
-    mode: StandalonePreviewMode;
+    action: FragmentActionKind;
+    hasSkipped: boolean;
     currentTime: number;
     phase: StandalonePreviewPhase;
 }
+
+export type StandalonePreviewTickDecision =
+    | { kind: "stop"; stopTime: number }
+    | { kind: "jump"; targetTime: number }
+    | { kind: "continue"; phase: StandalonePreviewPhase; muted: boolean };
 
 export interface DraftValidationResult {
     valid: boolean;
@@ -387,12 +392,11 @@ export function computeStandalonePreviewWindow(
 
     if (action === "poi") {
         const point = clampSeconds(roundToMs(rawStart), 0, maxTime);
-        const previewStart = clampSeconds(roundToMs(point - safePadding), 0, maxTime);
         const previewEnd = hasDuration
-            ? clampSeconds(roundToMs(point + safePadding), previewStart, maxTime)
+            ? clampSeconds(roundToMs(point + safePadding), point, maxTime)
             : roundToMs(point + safePadding);
         return {
-            previewStart,
+            previewStart: point,
             previewEnd,
             fragmentStart: point,
             fragmentEnd: point,
@@ -437,6 +441,45 @@ export function getStandalonePreviewPhase(
         return "inside";
     }
     return "lead-out";
+}
+
+export function evaluateStandalonePreviewTick(
+    currentTime: number,
+    state: Pick<
+        StandalonePreviewState,
+        "action" | "hasSkipped" | "previewStart" | "previewEnd" | "fragmentStart" | "fragmentEnd"
+    >
+): StandalonePreviewTickDecision {
+    if (!Number.isFinite(currentTime) || currentTime >= state.previewEnd - 0.02) {
+        return { kind: "stop", stopTime: state.previewEnd };
+    }
+
+    switch (state.action) {
+        case "skip": {
+            if (!state.hasSkipped && currentTime >= state.fragmentStart - 0.03) {
+                if (state.fragmentEnd >= state.previewEnd - 0.02) {
+                    return { kind: "stop", stopTime: state.previewEnd };
+                }
+                return { kind: "jump", targetTime: state.fragmentEnd };
+            }
+            const phase: StandalonePreviewPhase = state.hasSkipped
+                ? "lead-out"
+                : getStandalonePreviewPhase(currentTime, state);
+            return { kind: "continue", phase, muted: false };
+        }
+        case "mute": {
+            const phase = getStandalonePreviewPhase(currentTime, state);
+            return { kind: "continue", phase, muted: phase === "inside" };
+        }
+        case "poi": {
+            return { kind: "continue", phase: "lead-out", muted: false };
+        }
+        case "full": {
+            return { kind: "stop", stopTime: state.previewEnd };
+        }
+        default:
+            return assertNever(state.action);
+    }
 }
 
 export function nudgeSegmentBoundaryByFrames(
