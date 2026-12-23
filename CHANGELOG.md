@@ -13,7 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Active auto-detected paid creators take precedence over **both** Allowlist and Blocklist rules until expiry, and can be toggled on/off anytime (`cleanerChargingPaidAutoAllow`, also synced via JSON/Chrome Cloud backup & 3-way merge), manually refreshed (`Sync Now`), or pruned from Options and Popup.
 
 ### Changed
-- **Renamed Video Cleaner to Video Fragments Cleaner**: Updated user-facing group titles, toggle labels, merge section headers, What's New labels, and documentation from **Video Cleaner** (`影片清理`) to **Video Fragments Cleaner** (`影片片段清理`) across Options, Popup, Cloud Sync & Merge, and Updates Tips.
+- **Renamed Video Cleaner to Video Fragments Cleaner**: Updated user-facing group titles, toggle labels, merge section headers, What's New labels, and documentation from **Video Cleaner** to **Video Fragments Cleaner** (across both English and Traditional Chinese `zh-TW` locales) in Options, Popup, Cloud Sync & Merge, and Updates Tips.
 
 ## [1.3.0] - 2026-12-22
 
