@@ -2231,7 +2231,7 @@
         "message": "Charge-Only Cleaner"
     },
     "optionsGroupVideoCleaner": {
-        "message": "Video Cleaner"
+        "message": "Video Fragments Cleaner"
     },
     "optionsGroupSettings": {
         "message": "Settings"
@@ -2246,7 +2246,7 @@
         "message": "Toggle Charge-Only Cleaner"
     },
     "bcToggleVideoCleaner": {
-        "message": "Toggle Video Cleaner"
+        "message": "Toggle Video Fragments Cleaner"
     },
     "optionsItemPageElements": {
         "message": "Page Elements"
@@ -2768,7 +2768,7 @@
         "message": "Open Charge-Only Rules"
     },
     "whatsNewActionOpenVideoCleaner": {
-        "message": "Open Video Cleaner"
+        "message": "Open Video Fragments Cleaner"
     },
     "whatsNewActionOpenTextRules": {
         "message": "Open Text Rules"
@@ -2837,7 +2837,7 @@
         "message": "Cardified Sidebar & Per-Module Switches"
     },
     "whatsNewV110SidebarCardsDesc": {
-        "message": "Toggle UI Cleaner, Content Cleaner, or Video Cleaner directly beside each sidebar card header, with dedicated sub-pages for Title Bar, Main Page, Video Page, Dynamic, and Space."
+        "message": "Toggle UI Cleaner, Content Cleaner, or Video Fragments Cleaner directly beside each sidebar card header, with dedicated sub-pages for Title Bar, Main Page, Video Page, Dynamic, and Space."
     },
     "whatsNewV110SearchCleanerTitle": {
         "message": "Search Popover Trending & Placeholder Cleaners"

@@ -254,12 +254,21 @@ test("content.css and uiCleaner.ts hide search popover trending (single & double
     );
 });
 
-test("options sidebar splits UI Cleaner pages, moves skipper popup controls to Video Cleaner, keeps Text Rules horizontal tabs, and removes search box & native extension guide", () => {
+test("options sidebar splits UI Cleaner pages, moves skipper popup controls to Video Fragments Cleaner, keeps Text Rules horizontal tabs, and removes search box & native extension guide", () => {
     const html = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.html"), "utf8");
     const optionsCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.css"), "utf8");
     const cleanerCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/cleaner.css"), "utf8");
     const prefsTsx = fs.readFileSync(path.join(REPO_ROOT, "src/options/cleaner/CleanerPreferences.tsx"), "utf8");
     const popupMenuTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ControlMenu.tsx"), "utf8");
+    const enMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
+    const zhTwMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8"));
+
+    assert.equal(enMessages.optionsGroupVideoCleaner.message, "Video Fragments Cleaner");
+    assert.equal(enMessages.bcToggleVideoCleaner.message, "Toggle Video Fragments Cleaner");
+    assert.equal(enMessages.whatsNewActionOpenVideoCleaner.message, "Open Video Fragments Cleaner");
+    assert.equal(zhTwMessages.optionsGroupVideoCleaner.message, "\u5f71\u7247\u7247\u6bb5\u6e05\u7406");
+    assert.equal(zhTwMessages.bcToggleVideoCleaner.message, "\u5207\u63db\u5f71\u7247\u7247\u6bb5\u6e05\u7406\u958b\u95dc");
+    assert.equal(zhTwMessages.whatsNewActionOpenVideoCleaner.message, "\u524d\u5f80\u5f71\u7247\u7247\u6bb5\u6e05\u7406");
 
     for (const group of ["ui-cleaner", "content-cleaner", "charging-cleaner", "video-cleaner"]) {
         assert.ok(
@@ -273,7 +282,7 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
         "Settings group must not have a cleaner disable switch"
     );
 
-    // Standalone Charge-Only Cleaner group sits between Content Cleaner and Video Cleaner
+    // Standalone Charge-Only Cleaner group sits between Content Cleaner and Video Fragments Cleaner
     const chargingGroupMatch = html.match(/data-nav-group="charging-cleaner"[\s\S]*?data-nav-group="video-cleaner"/);
     assert.ok(chargingGroupMatch, "charging-cleaner nav group must exist before video-cleaner");
     assert.ok(
@@ -293,7 +302,7 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
         );
     }
 
-    // Skipper Player & Popup controls live under Video Cleaner (not UI Cleaner)
+    // Skipper Player & Popup controls live under Video Fragments Cleaner (not UI Cleaner)
     const videoGroupMatch = html.match(/data-nav-group="video-cleaner"[\s\S]*?data-nav-group="settings"/);
     assert.ok(videoGroupMatch, "video-cleaner nav group must exist before settings");
     assert.ok(

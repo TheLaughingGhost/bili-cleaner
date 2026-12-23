@@ -2231,7 +2231,7 @@
         "message": "充電專屬清理"
     },
     "optionsGroupVideoCleaner": {
-        "message": "影片清理"
+        "message": "影片片段清理"
     },
     "optionsGroupSettings": {
         "message": "設定"
@@ -2246,7 +2246,7 @@
         "message": "切換充電專屬清理開關"
     },
     "bcToggleVideoCleaner": {
-        "message": "切換影片清理開關"
+        "message": "切換影片片段清理開關"
     },
     "optionsItemPageElements": {
         "message": "頁面元素"
@@ -2768,7 +2768,7 @@
         "message": "前往充電專屬規則"
     },
     "whatsNewActionOpenVideoCleaner": {
-        "message": "前往影片清理"
+        "message": "前往影片片段清理"
     },
     "whatsNewActionOpenTextRules": {
         "message": "前往文字規則"
@@ -2837,7 +2837,7 @@
         "message": "側邊欄卡片化與模組獨立開關"
     },
     "whatsNewV110SidebarCardsDesc": {
-        "message": "於側邊欄各卡片標題旁直接切換介面清理、內容清理與影片清理，並依標題列、首頁、影片頁、動態頁與空間頁清晰分類。"
+        "message": "於側邊欄各卡片標題旁直接切換介面清理、內容清理與影片片段清理，並依標題列、首頁、影片頁、動態頁與空間頁清晰分類。"
     },
     "whatsNewV110SearchCleanerTitle": {
         "message": "搜尋欄熱搜與推薦提示清理"

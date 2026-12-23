@@ -49,7 +49,7 @@ function getSectionLabel(section: SettingsSectionId): string {
         case "attribute-charging":
             return t("bcSyncSectionAttributeCharging", "Attribute & Charge-Only Rules");
         case "video-skipper":
-            return t("optionsGroupVideoCleaner", "Video Cleaner");
+            return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         case "shortcuts":
             return t("optionsTabKeyBinds", "Shortcuts");
         case "appearance-server":

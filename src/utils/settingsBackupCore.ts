@@ -97,7 +97,7 @@ export const PORTABLE_SETTING_DEFS: readonly PortableSettingDef[] = [
     { key: "cleanerChargingUpList", section: "attribute-charging", kind: "charging-list", labelKey: "bcSyncSettingChargingList", defaultLabel: "Charge-Only Creator List" },
     { key: "cleanerChargingPaidAutoAllow", section: "attribute-charging", kind: "boolean", labelKey: "bcSyncSettingChargingPaidAutoAllow", defaultLabel: "Auto-Allow Paid Creators Until Expiry" },
 
-    // Video Cleaner & Skipper
+    // Video Fragments Cleaner & Skipper
     { key: "disableSkipping", section: "video-skipper", kind: "boolean", labelKey: "bcSyncSettingDisableSkipping", defaultLabel: "Pause Video Skipping" },
     { key: "defaultCategory", section: "video-skipper", kind: "string", labelKey: "bcSyncSettingDefaultCategory", defaultLabel: "Default Category" },
     { key: "renderSegmentsAsChapters", section: "video-skipper", kind: "boolean", labelKey: "bcSyncSettingRenderChapters", defaultLabel: "Render Segments as Chapters" },

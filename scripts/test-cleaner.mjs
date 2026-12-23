@@ -928,7 +928,7 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.detail, "StatusOnly");
 });
 
-test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Cleaner buckets", () => {
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Fragments Cleaner buckets", () => {
     assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "video"]);
 
     assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");

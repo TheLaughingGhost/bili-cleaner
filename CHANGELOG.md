@@ -12,6 +12,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Added automatic detection of the signed-in Bilibili account's active monthly-charged ("Upower") creators and expiration timestamps (`expire_time`) via `api.live.bilibili.com/xlive/revenue/v1/guard/getChargeRecord`, keeping each paid creator's charge-only videos, dynamic posts, and Space filter pills allowed until expiration (`expiresAt > now`) with real-time expiry re-evaluation.
   - Active auto-detected paid creators take precedence over **both** Allowlist and Blocklist rules until expiry, and can be toggled on/off anytime (`cleanerChargingPaidAutoAllow`, also synced via JSON/Chrome Cloud backup & 3-way merge), manually refreshed (`Sync Now`), or pruned from Options and Popup.
 
+### Changed
+- **Renamed Video Cleaner to Video Fragments Cleaner**: Updated user-facing group titles, toggle labels, merge section headers, What's New labels, and documentation from **Video Cleaner** (`影片清理`) to **Video Fragments Cleaner** (`影片片段清理`) across Options, Popup, Cloud Sync & Merge, and Updates Tips.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

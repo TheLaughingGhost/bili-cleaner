@@ -10,7 +10,7 @@ Open-source browser extension for Bilibili that skips unwanted video segments au
 
 - **UI Cleaner** — Granular toggles (with interactive visual previews) for top navigation icons, search bar placeholders, homepage ad/promo cards, watch-page banners, dynamic feed layout, and player toolbar icons.
 - **Content Cleaner** — Automatically hides unwanted comments, dynamic feed posts, short videos below your duration threshold, and recommended videos by title or uploader using your custom blocking rules with a live rule tester.
-- **Video Cleaner** — Automatically skips, mutes, or fast-forwards sponsor reads, intros, outros, self-promotions, interaction reminders, filler, and highlights, with 1-click built-in Bilibili chapter marking, channel whitelisting, and frame-by-frame keyboard stepping (`,` / `.`).
+- **Video Fragments Cleaner** — Automatically skips, mutes, or fast-forwards sponsor reads, intros, outros, self-promotions, interaction reminders, filler, and highlights, with 1-click built-in Bilibili chapter marking, channel whitelisting, and frame-by-frame keyboard stepping (`,` / `.`).
 - **Privacy-First & Bilingual** — Runs UI cleanup and content filtering locally in the browser with zero telemetry; segment lookups use 4-character SHA-256 video ID prefixes against the Cloudflare edge node (`https://bili-cleaner.thelaughingghost.workers.dev`). Full English (`en`) and Traditional Chinese (`zh-TW`) localization with Auto / Light / Dark themes.
 
 ## Installation

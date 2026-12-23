@@ -91,7 +91,7 @@ function getCleanerGroupLabel(group: HiddenCleanerGroup): string {
         case "charging":
             return t("optionsGroupChargingCleaner", "Charge-Only Cleaner");
         case "video":
-            return t("optionsGroupVideoCleaner", "Video Cleaner");
+            return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         default:
             return assertNever(group);
     }
@@ -668,7 +668,9 @@ function getChargingModeReasonTag(mode: ChargingListMode | undefined): string {
 }
 
 function getVideoSegmentActionLabel(action: VideoSegmentAction | undefined): string {
-    if (!action) return t("optionsGroupVideoCleaner", "Video Cleaner");
+    if (!action) {
+        return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
+    }
     switch (action) {
         case "auto-skip":
             return t("autoSkip", "Auto Skip");
