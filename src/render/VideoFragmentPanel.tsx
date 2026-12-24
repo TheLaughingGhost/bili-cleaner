@@ -19,6 +19,7 @@ import { contentState, syncContentStateStore } from "../content/state";
 import {
     hasBilibiliDarkThemeStylesheet,
     nudgeSegmentBoundaryByFrames,
+    nudgeSegmentBoundaryBySeconds,
     PanelDrawerTab,
     resolveEffectiveActiveDrawer,
     resolveEffectiveFrameRate,
@@ -713,7 +714,6 @@ export class VideoFragmentPanel {
                 hasDarkThemeSheet: hasBilibiliDarkThemeStylesheet(document),
                 systemPrefersDark: this.systemPrefersDark,
             }),
-            effectiveFps: this.getEffectiveFps(),
             sponsorTimes: effectiveSegments,
             sponsorTimesSubmitting: contentState.sponsorTimesSubmitting,
             fullVideoSegment,
@@ -948,6 +948,29 @@ export class VideoFragmentPanel {
         });
     }
 
+    private applyNudgedDraftBoundary(
+        drafts: SponsorTime[],
+        target: SponsorTime,
+        boundIndex: 0 | 1,
+        nextSegment: [number, number] | [number],
+        source: string
+    ): void {
+        target.segment = nextSegment;
+
+        const seekTarget =
+            target.actionType === ActionType.Poi || nextSegment.length === 1
+                ? nextSegment[0]
+                : nextSegment[boundIndex];
+
+        this.previewController.seekAndPauseAt(seekTarget);
+        this.clearValidationForDraft(target.UUID);
+
+        void getContentApp().commands.execute("segments/replaceSubmitting", {
+            segments: drafts,
+            source,
+        });
+    }
+
     private nudgeDraftBoundary(index: number, boundIndex: 0 | 1, deltaFrames: number): void {
         const drafts = cloneDrafts(contentState.sponsorTimesSubmitting);
         const target = drafts[index];
@@ -965,20 +988,39 @@ export class VideoFragmentPanel {
             duration,
             target.actionType
         );
-        target.segment = nextSegment;
+        this.applyNudgedDraftBoundary(
+            drafts,
+            target,
+            boundIndex,
+            nextSegment,
+            "videoFragmentPanel.nudgeDraftBoundary"
+        );
+    }
 
-        const seekTarget =
-            target.actionType === ActionType.Poi || nextSegment.length === 1
-                ? nextSegment[0]
-                : nextSegment[boundIndex];
+    private nudgeDraftBoundarySeconds(index: number, boundIndex: 0 | 1, deltaSeconds: number): void {
+        const drafts = cloneDrafts(contentState.sponsorTimesSubmitting);
+        const target = drafts[index];
+        if (!target) {
+            return;
+        }
 
-        this.previewController.seekAndPauseAt(seekTarget);
-        this.clearValidationForDraft(target.UUID);
-
-        void getContentApp().commands.execute("segments/replaceSubmitting", {
-            segments: drafts,
-            source: "videoFragmentPanel.nudgeDraftBoundary",
-        });
+        const fps = this.getEffectiveFps();
+        const duration = getVideo()?.duration ?? 0;
+        const nextSegment = nudgeSegmentBoundaryBySeconds(
+            target.segment,
+            boundIndex,
+            deltaSeconds,
+            fps,
+            duration,
+            target.actionType
+        );
+        this.applyNudgedDraftBoundary(
+            drafts,
+            target,
+            boundIndex,
+            nextSegment,
+            "videoFragmentPanel.nudgeDraftBoundarySeconds"
+        );
     }
 
     private commitDraftBoundaryTime(index: number, boundIndex: 0 | 1, rawSeconds: number): void {
@@ -1156,6 +1198,9 @@ export class VideoFragmentPanel {
             },
             onDraftNudgeBoundary: (index: number, boundIndex: 0 | 1, deltaFrames: number) => {
                 this.nudgeDraftBoundary(index, boundIndex, deltaFrames);
+            },
+            onDraftNudgeBoundarySeconds: (index: number, boundIndex: 0 | 1, deltaSeconds: number) => {
+                this.nudgeDraftBoundarySeconds(index, boundIndex, deltaSeconds);
             },
             onDraftCommitBoundaryTime: (index: number, boundIndex: 0 | 1, seconds: number) => {
                 this.commitDraftBoundaryTime(index, boundIndex, seconds);

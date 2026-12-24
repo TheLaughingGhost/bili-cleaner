@@ -2701,6 +2701,15 @@
     "bcFragmentFrameStepHint": {
         "message": "Click: 1 frame | Shift: 5 frames | Alt: 1s"
     },
+    "bcFragmentPrevSecond": {
+        "message": "Previous second"
+    },
+    "bcFragmentNextSecond": {
+        "message": "Next second"
+    },
+    "bcFragmentSecondStepHint": {
+        "message": "Click: 1s | Shift: 5s"
+    },
     "bcFragmentPreviewOnlyThisSegment": {
         "message": "Only skip this segment during preview"
     },

@@ -907,7 +907,7 @@ button {
     display: flex;
     flex-direction: column;
     gap: 7px;
-    padding: 8px;
+    padding: 6px;
     border-radius: 6px;
     background: var(--vfp-surface-elevated);
     border: 1px solid var(--vfp-border);
@@ -992,7 +992,7 @@ button {
 .bc-vfp-bound-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
 }
 
@@ -1003,9 +1003,9 @@ button {
 .bc-vfp-bound-cell {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 4px;
     min-width: 0;
-    padding: 5px;
+    padding: 4px;
     border-radius: 5px;
     background: var(--vfp-surface);
     border: 1px solid var(--vfp-hairline);
@@ -1078,28 +1078,52 @@ button {
 
 .bc-vfp-time-editor {
     display: flex;
-    align-items: center;
-    gap: 3px;
+    align-items: stretch;
+    gap: 0;
     min-width: 0;
+    overflow: visible;
+    border-radius: 4px;
+    border: 1px solid var(--vfp-border);
+    background: var(--vfp-surface-elevated);
+    transition: border-color 0.12s ease;
+}
+
+.bc-vfp-time-editor:focus-within {
+    border-color: var(--vfp-accent);
 }
 
 .bc-vfp-frame-icon-btn {
-    flex: 0 0 22px;
-    width: 22px;
-    height: 24px;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 22px;
     padding: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 4px;
-    border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface-elevated);
+    border-radius: 0;
+    border: 0;
+    background: transparent;
     color: var(--vfp-ink-secondary);
-    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.bc-vfp-frame-icon-btn.is-left {
+    border-right: 1px solid var(--vfp-hairline);
+}
+
+.bc-vfp-frame-icon-btn.is-right {
+    border-left: 1px solid var(--vfp-hairline);
+}
+
+.bc-vfp-frame-icon-btn.is-left.is-outer {
+    border-radius: 3px 0 0 3px;
+}
+
+.bc-vfp-frame-icon-btn.is-right.is-outer {
+    border-radius: 0 3px 3px 0;
 }
 
 .bc-vfp-frame-icon-btn:hover {
-    border-color: var(--vfp-accent);
     background: var(--vfp-accent-soft);
     color: var(--vfp-accent-ink);
 }
@@ -1108,22 +1132,34 @@ button {
     flex: 1 1 0;
     width: 0;
     min-width: 0;
-    height: 24px;
-    padding: 0 3px;
-    border-radius: 4px;
-    border: 1px solid var(--vfp-border);
-    background: var(--vfp-surface-elevated);
+    height: 22px;
+    padding: 0 2px;
+    border-radius: 0;
+    border: 0;
+    background: transparent;
     color: var(--vfp-ink);
     font-family: var(--vfp-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 500;
+    letter-spacing: -0.02em;
     font-variant-numeric: tabular-nums;
     text-align: center;
 }
 
 .bc-vfp-time-input:focus {
     outline: none;
-    border-color: var(--vfp-accent);
+}
+
+.bc-vfp-bound-grid.is-single .bc-vfp-frame-icon-btn {
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+}
+
+.bc-vfp-bound-grid.is-single .bc-vfp-time-input {
+    height: 24px;
+    font-size: 11px;
+    letter-spacing: 0;
 }
 
 /* Standalone ±3s Preview controls & live indicator */

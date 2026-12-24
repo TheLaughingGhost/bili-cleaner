@@ -506,29 +506,29 @@ export function evaluateStandalonePreviewTick(
     }
 }
 
-export function nudgeSegmentBoundaryByFrames(
+export function nudgeSegmentBoundaryBySeconds(
     segment: readonly number[],
     boundIndex: 0 | 1,
-    deltaFrames: number,
+    deltaSeconds: number,
     fps: number,
     videoDuration: number,
     actionType: unknown
 ): [number, number] | [number] {
     const safeFps = resolveEffectiveFrameRate(fps);
     const frameStep = 1 / safeFps;
-    const safeDelta = Number.isFinite(deltaFrames) ? deltaFrames : 0;
+    const safeDelta = Number.isFinite(deltaSeconds) ? deltaSeconds : 0;
     const hasDuration = typeof videoDuration === "number" && Number.isFinite(videoDuration) && videoDuration > 0;
     const maxTime = hasDuration ? roundToMs(videoDuration) : Number.POSITIVE_INFINITY;
     const action = normalizeFragmentActionKind(actionType);
 
     const rawStart = typeof segment[0] === "number" && Number.isFinite(segment[0]) ? segment[0] : 0;
     if (action === "poi") {
-        const nextPoint = clampSeconds(roundToMs(rawStart + safeDelta * frameStep), 0, maxTime);
+        const nextPoint = clampSeconds(roundToMs(rawStart + safeDelta), 0, maxTime);
         return [nextPoint, nextPoint];
     }
 
     if (segment.length < 2 || typeof segment[1] !== "number" || !Number.isFinite(segment[1])) {
-        const nextStart = clampSeconds(roundToMs(rawStart + safeDelta * frameStep), 0, maxTime);
+        const nextStart = clampSeconds(roundToMs(rawStart + safeDelta), 0, maxTime);
         return [nextStart];
     }
 
@@ -538,13 +538,33 @@ export function nudgeSegmentBoundaryByFrames(
 
     if (boundIndex === 0) {
         const upperLimit = Math.max(0, roundToMs(end - minGap));
-        const nextStart = clampSeconds(roundToMs(start + safeDelta * frameStep), 0, upperLimit);
+        const nextStart = clampSeconds(roundToMs(start + safeDelta), 0, upperLimit);
         return [nextStart, end];
     }
 
     const lowerLimit = Math.min(maxTime, roundToMs(start + minGap));
-    const nextEnd = clampSeconds(roundToMs(end + safeDelta * frameStep), lowerLimit, maxTime);
+    const nextEnd = clampSeconds(roundToMs(end + safeDelta), lowerLimit, maxTime);
     return [start, nextEnd];
+}
+
+export function nudgeSegmentBoundaryByFrames(
+    segment: readonly number[],
+    boundIndex: 0 | 1,
+    deltaFrames: number,
+    fps: number,
+    videoDuration: number,
+    actionType: unknown
+): [number, number] | [number] {
+    const safeFps = resolveEffectiveFrameRate(fps);
+    const safeDeltaFrames = Number.isFinite(deltaFrames) ? deltaFrames : 0;
+    return nudgeSegmentBoundaryBySeconds(
+        segment,
+        boundIndex,
+        safeDeltaFrames / safeFps,
+        safeFps,
+        videoDuration,
+        actionType
+    );
 }
 
 export function resolveSupportedActionTypes(

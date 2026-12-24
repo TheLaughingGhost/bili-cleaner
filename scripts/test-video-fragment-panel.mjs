@@ -9,6 +9,7 @@ import {
     getSubmitActionState,
     normalizeFragmentActionKind,
     nudgeSegmentBoundaryByFrames,
+    nudgeSegmentBoundaryBySeconds,
     resolveEffectiveActiveDrawer,
     resolveEffectiveFrameRate,
     resolveNextActionType,
@@ -878,6 +879,26 @@ test("nudgeSegmentBoundaryByFrames steps accurately by 1f, 5f, and 1s while resp
     assert.deepEqual(nudgeSegmentBoundaryByFrames([12], 0, 1, 25, 100, "skip"), [12.04]);
 });
 
+test("nudgeSegmentBoundaryBySeconds steps exact +/-1s and +/-5s even on fractional FPS while respecting bounds and min frame gap", () => {
+    // 29.97 fps => +/-1s and +/-5s stay exact to the millisecond instead of drifting to 1.001s
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 0, -1, 29.97, 100, "skip"), [9, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 0, 1, 29.97, 100, "skip"), [11, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 1, 5, 59.94, 100, "skip"), [10, 25]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 1, -5, 59.94, 100, "skip"), [10, 15]);
+
+    // Clamps cleanly to [0, duration]
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([0.4, 10], 0, -1, 30, 100, "skip"), [0, 10]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([90, 99.6], 1, 1, 30, 100, "skip"), [90, 100]);
+
+    // Preserves at least 1-frame gap when stepping across the opposite boundary
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([19.5, 20], 0, 1, 25, 100, "skip"), [19.96, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([19.5, 20], 1, -1, 25, 100, "skip"), [19.5, 19.54]);
+
+    // POI and 1-bound incomplete draft
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([30, 30], 0, 1, 29.97, 100, "poi"), [31, 31]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([12], 0, -1, 29.97, 100, "skip"), [11]);
+});
+
 test("resolveEffectiveFrameRate, action type resolution, and draft validation enforce clean defaults and invariants", () => {
     assert.equal(resolveEffectiveFrameRate(59.94, 30), 59.94);
     assert.equal(resolveEffectiveFrameRate(0, 24), 24);
@@ -1006,6 +1027,9 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         "bcFragmentPrevFrame",
         "bcFragmentNextFrame",
         "bcFragmentFrameStepHint",
+        "bcFragmentPrevSecond",
+        "bcFragmentNextSecond",
+        "bcFragmentSecondStepHint",
         "bcFragmentPreviewOnlyThisSegment",
         "bcFragmentPreviewStandalone",
         "bcFragmentPreviewStandaloneTooltip",
@@ -1463,8 +1487,10 @@ test("DraftFragmentCard and sidebar styles enforce top-left preview icon, unifie
     assert.ok(cardSrc.includes("bc-vfp-icon-btn is-delete"), "Draft delete button must use semantic red .is-delete");
     assert.ok(cardSrc.includes("bc-vfp-bound-text-btn is-start"), "Go to must be a unified text button at start");
     assert.ok(cardSrc.includes("bc-vfp-bound-text-btn is-end"), "Now must be a unified text button at end");
-    assert.ok(cardSrc.includes("bc-vfp-time-editor"), "Frame steppers must flank the time editor");
-    assert.ok(cardSrc.includes("bc-vfp-frame-icon-btn"), "Prev/Next frame buttons must be icon-only");
+    assert.ok(cardSrc.includes("bc-vfp-time-editor"), "Frame and second steppers must flank the time editor");
+    assert.ok(cardSrc.includes("bc-vfp-frame-icon-btn"), "Prev/Next frame and second buttons must be icon-only");
+    assert.ok(cardSrc.includes('data-action="sec-dec"'), "Previous second button must exist around time editor");
+    assert.ok(cardSrc.includes('data-action="sec-inc"'), "Next second button must exist around time editor");
     assert.equal(panelSrc.includes("bc-vfp-fps-chip"), false, "FPS tag must be removed from drafts toolbar");
     assert.equal(panelSrc.includes("export-drafts"), false, "Draft export icon must be removed from drafts toolbar");
     assert.ok(

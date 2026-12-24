@@ -90,9 +90,10 @@ interface BoundaryRowProps {
     label: string;
     boundIndex: 0 | 1;
     seconds: number | undefined;
-    fps: number;
+    isSingle: boolean;
     allowScrollEdit: boolean;
     onNudge: (boundIndex: 0 | 1, deltaFrames: number) => void;
+    onNudgeSeconds: (boundIndex: 0 | 1, deltaSeconds: number) => void;
     onCommitTime: (boundIndex: 0 | 1, seconds: number) => void;
     onSetNow: (boundIndex: 0 | 1) => void;
     onSeek: (seconds: number) => void;
@@ -102,9 +103,10 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
     label,
     boundIndex,
     seconds,
-    fps,
+    isSingle,
     allowScrollEdit,
     onNudge,
+    onNudgeSeconds,
     onCommitTime,
     onSetNow,
     onSeek,
@@ -122,14 +124,16 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
         }
     }, [formatted, dirty]);
 
-    const computeStepFrames = (shiftKey: boolean, altKey: boolean): number => {
+    const nudgeFrameStep = (direction: 1 | -1, shiftKey: boolean, altKey: boolean) => {
         if (altKey) {
-            return Math.max(1, Math.round(fps));
+            onNudgeSeconds(boundIndex, direction);
+            return;
         }
-        if (shiftKey) {
-            return 5;
-        }
-        return 1;
+        onNudge(boundIndex, direction * (shiftKey ? 5 : 1));
+    };
+
+    const nudgeSecondStep = (direction: 1 | -1, shiftKey: boolean) => {
+        onNudgeSeconds(boundIndex, direction * (shiftKey ? 5 : 1));
     };
 
     const commitDraft = () => {
@@ -147,10 +151,16 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
     };
 
     const frameHint = t("bcFragmentFrameStepHint", "Click: 1 frame | Shift: 5 frames | Alt: 1s");
+    const secondHint = t("bcFragmentSecondStepHint", "Click: 1s | Shift: 5s");
+    const prevSecondTip = `${t("bcFragmentPrevSecond", "Previous second")} (${secondHint})`;
+    const nextSecondTip = `${t("bcFragmentNextSecond", "Next second")} (${secondHint})`;
     const prevFrameTip = `${t("bcFragmentPrevFrame", "Previous frame")} (${frameHint})`;
     const nextFrameTip = `${t("bcFragmentNextFrame", "Next frame")} (${frameHint})`;
     const seekTip = t("bcFragmentSeekFrame", "Seek & pause at this frame");
     const setNowTip = t("bcFragmentSetNowTitle", "Set to current player time");
+
+    const leftTipAlign = boundIndex === 0 ? "left" : "center";
+    const rightTipAlign = boundIndex === 1 || isSingle ? "right" : "center";
 
     if (seconds === undefined) {
         return (
@@ -182,7 +192,7 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
                     data-action="seek-bound"
                     data-bound={boundIndex}
                     data-bc-tip={seekTip}
-                    data-bc-tip-align={boundIndex === 0 ? "left" : "center"}
+                    data-bc-tip-align={leftTipAlign}
                     aria-label={`${label}: ${seekTip}`}
                     onClick={() => onSeek(seconds)}
                 >
@@ -199,7 +209,7 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
                     data-action="set-now"
                     data-bound={boundIndex}
                     data-bc-tip={setNowTip}
-                    data-bc-tip-align={boundIndex === 1 ? "right" : "center"}
+                    data-bc-tip-align={rightTipAlign}
                     aria-label={`${label}: ${setNowTip}`}
                     onClick={() => onSetNow(boundIndex)}
                 >
@@ -210,21 +220,47 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
             <div className="bc-vfp-time-editor">
                 <button
                     type="button"
-                    className="bc-vfp-frame-icon-btn"
-                    data-action="frame-dec"
+                    className="bc-vfp-frame-icon-btn is-left is-outer"
+                    data-action="sec-dec"
                     data-bound={boundIndex}
-                    data-bc-tip={prevFrameTip}
-                    data-bc-tip-align={boundIndex === 0 ? "left" : "center"}
-                    aria-label={`${label}: ${t("bcFragmentPrevFrame", "Previous frame")}`}
-                    onClick={(event) => onNudge(boundIndex, -computeStepFrames(event.shiftKey, event.altKey))}
+                    data-bc-tip={prevSecondTip}
+                    data-bc-tip-align={leftTipAlign}
+                    aria-label={`${label}: ${t("bcFragmentPrevSecond", "Previous second")}`}
+                    onClick={(event) => nudgeSecondStep(-1, event.shiftKey)}
                 >
                     <svg
                         viewBox="0 0 16 16"
-                        width="12"
-                        height="12"
+                        width="11"
+                        height="11"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.7"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <polyline points="8.5 3.5 4 8 8.5 12.5" />
+                        <polyline points="13 3.5 8.5 8 13 12.5" />
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    className="bc-vfp-frame-icon-btn is-left"
+                    data-action="frame-dec"
+                    data-bound={boundIndex}
+                    data-bc-tip={prevFrameTip}
+                    data-bc-tip-align={leftTipAlign}
+                    aria-label={`${label}: ${t("bcFragmentPrevFrame", "Previous frame")}`}
+                    onClick={(event) => nudgeFrameStep(-1, event.shiftKey, event.altKey)}
+                >
+                    <svg
+                        viewBox="0 0 16 16"
+                        width="11"
+                        height="11"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
@@ -264,11 +300,11 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
                         } else if (event.key === "ArrowUp") {
                             event.preventDefault();
                             setDirty(false);
-                            onNudge(boundIndex, computeStepFrames(event.shiftKey, event.altKey));
+                            nudgeFrameStep(1, event.shiftKey, event.altKey);
                         } else if (event.key === "ArrowDown") {
                             event.preventDefault();
                             setDirty(false);
-                            onNudge(boundIndex, -computeStepFrames(event.shiftKey, event.altKey));
+                            nudgeFrameStep(-1, event.shiftKey, event.altKey);
                         }
                     }}
                     onWheel={(event) => {
@@ -277,34 +313,60 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
                         }
                         event.preventDefault();
                         setDirty(false);
-                        const direction = event.deltaY < 0 ? 1 : -1;
-                        onNudge(boundIndex, direction * computeStepFrames(event.shiftKey, event.altKey));
+                        const direction: 1 | -1 = event.deltaY < 0 ? 1 : -1;
+                        nudgeFrameStep(direction, event.shiftKey, event.altKey);
                     }}
                 />
 
                 <button
                     type="button"
-                    className="bc-vfp-frame-icon-btn"
+                    className="bc-vfp-frame-icon-btn is-right"
                     data-action="frame-inc"
                     data-bound={boundIndex}
                     data-bc-tip={nextFrameTip}
-                    data-bc-tip-align={boundIndex === 1 ? "right" : "center"}
+                    data-bc-tip-align={rightTipAlign}
                     aria-label={`${label}: ${t("bcFragmentNextFrame", "Next frame")}`}
-                    onClick={(event) => onNudge(boundIndex, computeStepFrames(event.shiftKey, event.altKey))}
+                    onClick={(event) => nudgeFrameStep(1, event.shiftKey, event.altKey)}
                 >
                     <svg
                         viewBox="0 0 16 16"
-                        width="12"
-                        height="12"
+                        width="11"
+                        height="11"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.7"
+                        strokeWidth="1.75"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
                     >
                         <polyline points="4.5 3.5 9.5 8 4.5 12.5" />
                         <line x1="12" y1="3.5" x2="12" y2="12.5" />
+                    </svg>
+                </button>
+
+                <button
+                    type="button"
+                    className="bc-vfp-frame-icon-btn is-right is-outer"
+                    data-action="sec-inc"
+                    data-bound={boundIndex}
+                    data-bc-tip={nextSecondTip}
+                    data-bc-tip-align={rightTipAlign}
+                    aria-label={`${label}: ${t("bcFragmentNextSecond", "Next second")}`}
+                    onClick={(event) => nudgeSecondStep(1, event.shiftKey)}
+                >
+                    <svg
+                        viewBox="0 0 16 16"
+                        width="11"
+                        height="11"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.75"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                    >
+                        <polyline points="3 3.5 7.5 8 3 12.5" />
+                        <polyline points="7.5 3.5 12 8 7.5 12.5" />
                     </svg>
                 </button>
             </div>
@@ -315,7 +377,6 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
 export interface DraftFragmentCardProps {
     index: number;
     segment: SponsorTime;
-    fps: number;
     lockedCategories: Category[];
     allowScrollEdit: boolean;
     isInvalid: boolean;
@@ -323,6 +384,7 @@ export interface DraftFragmentCardProps {
     onSelectCategory: (index: number, category: Category) => void;
     onSelectActionType: (index: number, actionType: ActionType) => void;
     onNudgeBoundary: (index: number, boundIndex: 0 | 1, deltaFrames: number) => void;
+    onNudgeBoundarySeconds: (index: number, boundIndex: 0 | 1, deltaSeconds: number) => void;
     onCommitBoundaryTime: (index: number, boundIndex: 0 | 1, seconds: number) => void;
     onSetBoundaryNow: (index: number, boundIndex: 0 | 1) => void;
     onSeekToTime: (seconds: number) => void;
@@ -365,7 +427,6 @@ function getPermittedCategories(): Category[] {
 export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
     index,
     segment,
-    fps,
     lockedCategories,
     allowScrollEdit,
     isInvalid,
@@ -373,6 +434,7 @@ export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
     onSelectCategory,
     onSelectActionType,
     onNudgeBoundary,
+    onNudgeBoundarySeconds,
     onCommitBoundaryTime,
     onSetBoundaryNow,
     onSeekToTime,
@@ -551,9 +613,10 @@ export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
                         label={isPoi ? t("bcFragmentPoint", "Point") : t("bcFragmentStart", "Start")}
                         boundIndex={0}
                         seconds={segment.segment[0]}
-                        fps={fps}
+                        isSingle={isPoi}
                         allowScrollEdit={allowScrollEdit}
                         onNudge={(bound, delta) => onNudgeBoundary(index, bound, delta)}
+                        onNudgeSeconds={(bound, delta) => onNudgeBoundarySeconds(index, bound, delta)}
                         onCommitTime={(bound, sec) => onCommitBoundaryTime(index, bound, sec)}
                         onSetNow={(bound) => onSetBoundaryNow(index, bound)}
                         onSeek={onSeekToTime}
@@ -563,9 +626,10 @@ export const DraftFragmentCard: React.FC<DraftFragmentCardProps> = ({
                             label={t("bcFragmentEnd", "End")}
                             boundIndex={1}
                             seconds={segment.segment.length === 2 ? segment.segment[1] : undefined}
-                            fps={fps}
+                            isSingle={false}
                             allowScrollEdit={allowScrollEdit}
                             onNudge={(bound, delta) => onNudgeBoundary(index, bound, delta)}
+                            onNudgeSeconds={(bound, delta) => onNudgeBoundarySeconds(index, bound, delta)}
                             onCommitTime={(bound, sec) => onCommitBoundaryTime(index, bound, sec)}
                             onSetNow={(bound) => onSetBoundaryNow(index, bound)}
                             onSeek={onSeekToTime}

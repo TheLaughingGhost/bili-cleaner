@@ -26,7 +26,6 @@ export interface VideoFragmentPanelSnapshot {
     activeDrawer: PanelDrawerTab;
     videoID: NewVideoID | null;
     effectiveTheme: EffectiveTheme;
-    effectiveFps: number;
     sponsorTimes: SponsorTime[];
     sponsorTimesSubmitting: SponsorTime[];
     fullVideoSegment: SponsorTime | null;
@@ -76,6 +75,7 @@ export interface VideoFragmentPanelCallbacks {
     onDraftCategoryChange: (index: number, category: Category) => void;
     onDraftActionTypeChange: (index: number, actionType: ActionType) => void;
     onDraftNudgeBoundary: (index: number, boundIndex: 0 | 1, deltaFrames: number) => void;
+    onDraftNudgeBoundarySeconds: (index: number, boundIndex: 0 | 1, deltaSeconds: number) => void;
     onDraftCommitBoundaryTime: (index: number, boundIndex: 0 | 1, seconds: number) => void;
     onDraftSetBoundaryNow: (index: number, boundIndex: 0 | 1) => void;
     onSeekToFrame: (seconds: number) => void;
@@ -332,7 +332,6 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     key={seg.UUID}
                                     index={idx}
                                     segment={seg}
-                                    fps={snapshot.effectiveFps}
                                     lockedCategories={snapshot.lockedCategories}
                                     allowScrollEdit={snapshot.allowScrollEdit}
                                     isInvalid={invalidSet.has(seg.UUID)}
@@ -340,6 +339,7 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     onSelectCategory={callbacks.onDraftCategoryChange}
                                     onSelectActionType={callbacks.onDraftActionTypeChange}
                                     onNudgeBoundary={callbacks.onDraftNudgeBoundary}
+                                    onNudgeBoundarySeconds={callbacks.onDraftNudgeBoundarySeconds}
                                     onCommitBoundaryTime={callbacks.onDraftCommitBoundaryTime}
                                     onSetBoundaryNow={callbacks.onDraftSetBoundaryNow}
                                     onSeekToTime={callbacks.onSeekToFrame}
