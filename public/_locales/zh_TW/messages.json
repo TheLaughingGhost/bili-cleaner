@@ -2881,6 +2881,33 @@
     "whatsNewActionOpenCloudSync": {
         "message": "前往雲端同步與合併"
     },
+    "whatsNewV140Summary": {
+        "message": "右側欄內建片段提交編輯器（支援 ±3 秒跳過預覽與長按秒／幀微調）、自動偵測已充電創作者與模式切換確認，以及全面移除舊版浮動介面。"
+    },
+    "whatsNewV140SidebarEditorTitle": {
+        "message": "右側欄片段編輯器、±3 秒跳過預覽與長按微調"
+    },
+    "whatsNewV140SidebarEditorDesc": {
+        "message": "直接在播放頁右側欄管理並提交草稿片段（預設展開），以 ±3 秒獨立預覽測試跳過或靜音效果，並透過可長按連發的上一秒／下一秒與上一幀／下一幀按鈕精準調整起訖時間。"
+    },
+    "whatsNewV140PaidUpTitle": {
+        "message": "自動偵測已充電創作者與嚴謹模式切換確認"
+    },
+    "whatsNewV140PaidUpDesc": {
+        "message": "自動讀取目前帳號的有效包月充電名單並放行至到期為止（優先覆蓋黑白名單且可隨時停用），切換黑名單／白名單模式前亦加入明確確認流程以防誤觸。"
+    },
+    "whatsNewV140CleanUiTitle": {
+        "message": "移除舊版介面、即時圖示提示與影片片段清理更名"
+    },
+    "whatsNewV140CleanUiDesc": {
+        "message": "全面以輕量 Shadow-DOM 元件取代舊版浮動彈窗並移除 antd 相依套件，將「影片清理」更名為「影片片段清理」，同時為所有純圖示按鈕補齊即時懸停提示。"
+    },
+    "whatsNewV140StabilityTitle": {
+        "message": "右側欄互動性、間距與 MV3 啟動修復"
+    },
+    "whatsNewV140StabilityDesc": {
+        "message": "修復播放頁右側欄影片片段面板的點擊互動與原生 18px 底部間距，並消除擴充套件啟動與安裝時的重複指令碼註冊競態錯誤。"
+    },
     "whatsNewV130Summary": {
         "message": "獨立雲端同步與合併頁面、可攜式 JSON 備份、Chrome 雲端快照與三方合併、即時同步狀態顯示，以及跨分類移動文字規則。"
     },

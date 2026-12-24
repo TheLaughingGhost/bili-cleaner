@@ -6,7 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-24
+
 ### Added
+- **Sidebar Video Fragment Draft Editor, Standalone ±3s Skip-Test Preview & Long-Press Stepper Controls**:
+  - Consolidated all fragment submission editing directly into the watch-page right-sidebar **Video Fragments** panel—kept expanded by default whenever drafts exist (until manually collapsed), with inline category/action pickers, top-left corner Preview/Stop icon, semantic red Delete/Clear icons, and a default-checked **Only skip this segment during preview** isolation toggle.
+  - Added standalone ±3s skip/mute/highlight test preview (`StandaloneFragmentPreviewController`) that plays 3s before a fragment, executes the skip/mute/jump transition, plays 3s after, and auto-pauses cleanly with a live phase progress bar.
+  - Designed a compact single-row Start/End boundary picker with centered titles flanked by unified `Go to` and `Now` text buttons, and a unified 5-part timestamp editor flanked by icon-only Previous/Next second (`«` / `»`) and Previous/Next frame (`|<` / `>|`) buttons supporting exact-millisecond stepping and pointer long-press repeat (no modifier keys required).
+  - Added instant hover/focus `[data-bc-tip]` tooltips and `aria-label` coverage across every icon-only button in the Sidebar, Skip Toast, Popup, and Options UI.
 - **Serious Charge-Only Mode-Switch Confirmation & Auto-Detected Paid Creator Override**:
   - Added explicit high-friction mode-switch confirmation dialogs in **Options → Charge-Only Cleaner → Creator Rules** (`role="alertdialog"` modal) and the **Extension Popup** (inline amber confirmation panel) displaying the `Blocklist ↔ Allowlist` transition, global impact summary, existing manual creator list warning, active paid-creator reminder, and an explicit acknowledgement checkbox required before confirming.
   - Added automatic detection of the signed-in Bilibili account's active monthly-charged ("Upower") creators and expiration timestamps (`expire_time`) via `api.live.bilibili.com/xlive/revenue/v1/guard/getChargeRecord`, keeping each paid creator's charge-only videos, dynamic posts, and Space filter pills allowed until expiration (`expiresAt > now`) with real-time expiry re-evaluation.
@@ -14,9 +21,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 - **Renamed Video Cleaner to Video Fragments Cleaner**: Updated user-facing group titles, toggle labels, merge section headers, What's New labels, and documentation from **Video Cleaner** to **Video Fragments Cleaner** (across both English and Traditional Chinese `zh-TW` locales) in Options, Popup, Cloud Sync & Merge, and Updates Tips.
+- **Removed All Legacy Original-Repo UI & First-Principles Codebase Cleanup**: Replaced legacy floating submission/skip/category/message popups with modern Shadow-DOM components (`SkipToastComponent`, `MessageNotice`, `VideoFragmentPanel`), removed `antd`, `@ant-design/icons`, `content-scripts-register-polyfill`, unused icons/permissions, and trimmed `web_accessible_resources` to the minimal runtime set.
 
 ### Fixed
 - **Watch-Page Video Fragments Sidebar Interactivity & Spacing**: Restored `pointer-events: auto` on `#bcVideoFragmentPanel` (both light-DOM `content.css` + host inline style and Shadow-DOM `:host`) so real mouse clicks and hover states work inside Bilibili's `pointer-events: none` `.right-container` / `.right-container-inner` wrapper, and preserved the `18px` bottom gap between the built-in **Video Fragments** panel and Bilibili's **Danmaku List** block (`#danmukuBox`) against global light-DOM CSS resets (`div { margin: 0 }`), matching the native `18px` gap between the Danmaku List and Video List blocks.
+- **Prevent MV3 `Duplicate script ID 'bsb-document-main'` Startup/Install Race**: Coalesced concurrent service-worker startup and `onInstalled` MAIN-world script registrations (`createMainWorldScriptEnsurer`) with automatic fallback recovery for duplicate or nonexistent script ID races.
 
 ## [1.3.0] - 2026-12-22
 

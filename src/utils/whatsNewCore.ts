@@ -175,6 +175,39 @@ export function getHighlightKindLabelKey(kind: WhatsNewHighlightKind): string {
  */
 export const WHATS_NEW_RELEASES: readonly WhatsNewReleaseEntry[] = [
     {
+        version: "1.4.0",
+        date: "2026-12-24",
+        summaryKey: "whatsNewV140Summary",
+        highlights: [
+            {
+                kind: "added",
+                titleKey: "whatsNewV140SidebarEditorTitle",
+                descKey: "whatsNewV140SidebarEditorDesc",
+                optionsHash: "behavior",
+                actionLabelKey: "whatsNewActionOpenVideoCleaner",
+            },
+            {
+                kind: "added",
+                titleKey: "whatsNewV140PaidUpTitle",
+                descKey: "whatsNewV140PaidUpDesc",
+                optionsHash: "charging-rules",
+                actionLabelKey: "whatsNewActionOpenChargingRules",
+            },
+            {
+                kind: "improved",
+                titleKey: "whatsNewV140CleanUiTitle",
+                descKey: "whatsNewV140CleanUiDesc",
+                optionsHash: "behavior",
+                actionLabelKey: "whatsNewActionOpenVideoCleaner",
+            },
+            {
+                kind: "fixed",
+                titleKey: "whatsNewV140StabilityTitle",
+                descKey: "whatsNewV140StabilityDesc",
+            },
+        ],
+    },
+    {
         version: "1.3.0",
         date: "2026-12-22",
         summaryKey: "whatsNewV130Summary",

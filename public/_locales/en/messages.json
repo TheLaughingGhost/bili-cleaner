@@ -2881,6 +2881,33 @@
     "whatsNewActionOpenCloudSync": {
         "message": "Open Cloud Sync & Merge"
     },
+    "whatsNewV140Summary": {
+        "message": "Built-in sidebar fragment submission editor with ±3s skip-test preview and long-press frame/second steppers, auto-detected paid creators with mode-switch confirmation, and full legacy UI removal."
+    },
+    "whatsNewV140SidebarEditorTitle": {
+        "message": "Sidebar Fragment Editor, ±3s Skip Preview & Long-Press Steppers"
+    },
+    "whatsNewV140SidebarEditorDesc": {
+        "message": "Edit and submit segments directly inside the right-sidebar panel (expanded by default), preview each fragment with ±3s skip/mute testing in isolation, and fine-tune start/end bounds with long-pressable second and frame buttons."
+    },
+    "whatsNewV140PaidUpTitle": {
+        "message": "Auto-Detected Paid Creators & Serious Mode-Switch Guard"
+    },
+    "whatsNewV140PaidUpDesc": {
+        "message": "Automatically allow active monthly-charged creators until their expiration time (overriding Allowlist/Blocklist rules, toggleable anytime), and protect Blocklist/Allowlist switches with explicit confirmation dialogs."
+    },
+    "whatsNewV140CleanUiTitle": {
+        "message": "Legacy UI Removed, Instant Icon Tips & Video Fragments Rename"
+    },
+    "whatsNewV140CleanUiDesc": {
+        "message": "Replaced all legacy floating popups and antd dependencies with lightweight Shadow-DOM views, renamed Video Cleaner to Video Fragments Cleaner, and added instant hover tooltips to every icon-only button."
+    },
+    "whatsNewV140StabilityTitle": {
+        "message": "Sidebar Clickability, Spacing & MV3 Startup Fixes"
+    },
+    "whatsNewV140StabilityDesc": {
+        "message": "Restored pointer interactivity and native 18px spacing for the right-sidebar Video Fragments panel on Bilibili watch pages, and fixed MV3 Duplicate script ID registration races."
+    },
     "whatsNewV130Summary": {
         "message": "Standalone Cloud Sync & Merge with portable JSON backups, Chrome Cloud snapshots, 3-way merge, live sync status, and cross-type text rule moving."
     },
