@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Serious Charge-Only Mode-Switch Confirmation & Auto-Detected Paid Creator Override**:
+  - Added explicit high-friction mode-switch confirmation dialogs in **Options → Charge-Only Cleaner → Creator Rules** (`role="alertdialog"` modal) and the **Extension Popup** (inline amber confirmation panel) displaying the `Blocklist ↔ Allowlist` transition, global impact summary, existing manual creator list warning, active paid-creator reminder, and an explicit acknowledgement checkbox required before confirming.
+  - Added automatic detection of the signed-in Bilibili account's active monthly-charged ("Upower") creators and expiration timestamps (`expire_time`) via `api.live.bilibili.com/xlive/revenue/v1/guard/getChargeRecord`, keeping each paid creator's charge-only videos, dynamic posts, and Space filter pills allowed until expiration (`expiresAt > now`) with real-time expiry re-evaluation.
+  - Active auto-detected paid creators take precedence over **both** Allowlist and Blocklist rules until expiry, and can be toggled on/off anytime (`cleanerChargingPaidAutoAllow`, also synced via JSON/Chrome Cloud backup & 3-way merge), manually refreshed (`Sync Now`), or pruned from Options and Popup.
+
+### Changed
+- **Renamed Video Cleaner to Video Fragments Cleaner**: Updated user-facing group titles, toggle labels, merge section headers, What's New labels, and documentation from **Video Cleaner** to **Video Fragments Cleaner** (across both English and Traditional Chinese `zh-TW` locales) in Options, Popup, Cloud Sync & Merge, and Updates Tips.
+
+### Fixed
+- **Watch-Page Video Fragments Sidebar Interactivity & Spacing**: Restored `pointer-events: auto` on `#bcVideoFragmentPanel` (both light-DOM `content.css` + host inline style and Shadow-DOM `:host`) so real mouse clicks and hover states work inside Bilibili's `pointer-events: none` `.right-container` / `.right-container-inner` wrapper, and preserved the `18px` bottom gap between the built-in **Video Fragments** panel and Bilibili's **Danmaku List** block (`#danmukuBox`) against global light-DOM CSS resets (`div { margin: 0 }`), matching the native `18px` gap between the Danmaku List and Video List blocks.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added

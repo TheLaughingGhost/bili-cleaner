@@ -49,7 +49,7 @@ function getSectionLabel(section: SettingsSectionId): string {
         case "attribute-charging":
             return t("bcSyncSectionAttributeCharging", "Attribute & Charge-Only Rules");
         case "video-skipper":
-            return t("optionsGroupVideoCleaner", "Video Cleaner");
+            return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         case "shortcuts":
             return t("optionsTabKeyBinds", "Shortcuts");
         case "appearance-server":
@@ -478,6 +478,9 @@ export function SettingsMergeModal({
                     <button
                         type="button"
                         className="bc-merge-close"
+                        data-bc-tip={t("cancel", "Cancel")}
+                        data-bc-tip-pos="bottom"
+                        data-bc-tip-align="right"
                         aria-label={t("cancel", "Cancel")}
                         disabled={applying}
                         onClick={onCancel}

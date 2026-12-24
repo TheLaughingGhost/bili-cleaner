@@ -1,5 +1,4 @@
 import Config from '../../config';
-import Utils from '../../utils';
 import { getChannelIDInfo, getCid, getVideo, getVideoID } from '../../utils/video';
 import { logDebug } from '../../utils/logger';
 import { CategorySkipOption, ChannelIDStatus, SponsorHideType, SponsorSourceType, SponsorTime } from '../../types';
@@ -15,6 +14,13 @@ import { primaryAction } from './intents';
 import { NoticeClock } from '../../notices/NoticeClock';
 import { policyPreferences, rulePreferences } from './preferences';
 import { emptyRuleState, Policy, RuleCard, RuleEvent, RuleInput, RulePlan, RuleSegment, RuleState } from './types';
+
+const POLICY_BY_OPTION: Readonly<Record<number, Policy>> = {
+    [CategorySkipOption.Disabled]: 'ignore',
+    [CategorySkipOption.ShowOverlay]: 'mark',
+    [CategorySkipOption.ManualSkip]: 'manual',
+    [CategorySkipOption.AutoSkip]: 'auto',
+};
 
 interface RuntimePorts {
     stopLegacy: () => void;
@@ -35,6 +41,7 @@ export class SkipRulesRuntime implements RuleRuntime {
     private disposeVideo?: () => void;
     private waiting = false;
     private editing = false;
+    private standalonePreviewActive = false;
     private previewId?: string;
     private ownedSeek?: number;
     private rate?: { original: number; target: number };
@@ -43,33 +50,45 @@ export class SkipRulesRuntime implements RuleRuntime {
     private poiId?: string;
     private previousTrace = '';
     private savings = 0;
-    private utils = new Utils();
 
     constructor(private ports: RuntimePorts) {}
 
     attach(): void {
-        if (!Config.isReady()) return;
+        if (!Config.isReady()) {
+            return;
+        }
         const configured = Config.config.skipEngineMode;
         const nextMode = configured === 'rules' || configured === 'shadow' ? configured : 'legacy';
         if (!this.selected || this.mode !== nextMode) {
             const wasRules = this.mode === 'rules';
-            if (this.selected) this.reset();
+            if (this.selected) {
+                this.reset();
+            }
             this.selected = true;
             this.mode = nextMode;
             if (wasRules || nextMode === 'rules') {
                 // Release timers, playback ownership and old cards before the next engine runs.
                 this.ports.stopLegacy();
-                for (const notice of [...contentState.skipNotices]) notice.close();
+                for (const notice of [...contentState.skipNotices]) {
+                    notice.close();
+                }
                 getContentApp().bus.emit(CONTENT_EVENTS.SKIP_BUTTON_STATE_CHANGED, { enabled: false, segment: null }, { source: 'skipRules.switch' });
-                if (nextMode !== 'rules') this.ports.startLegacy();
+                if (nextMode !== 'rules') {
+                    this.ports.startLegacy();
+                }
             }
         }
-        if (this.mode === 'legacy') return;
+        if (this.mode === 'legacy') {
+            return;
+        }
         const video = getVideo();
         const identity = `${getVideoID()}:${getCid()}`;
-        if (video === this.video && identity === this.identity) return;
-        if (identity !== this.identity) this.reset();
-        else {
+        if (video === this.video && identity === this.identity) {
+            return;
+        }
+        if (identity !== this.identity) {
+            this.reset();
+        } else {
             // Bilibili copies playback properties at handoff. Keep ownership of
             // copied effects so they restore to the user's baseline, not ours.
             const rate = video?.playbackRate === this.rate?.target ? this.rate : undefined;
@@ -80,31 +99,56 @@ export class SkipRulesRuntime implements RuleRuntime {
         }
         this.identity = identity;
         this.video = video;
-        if (!video) return;
+        if (!video) {
+            return;
+        }
         const listeners: Array<[string, EventListener]> = [];
-        const on = (name: string, fn: () => void) => { video.addEventListener(name, fn); listeners.push([name, fn]); };
+        const on = (name: string, fn: () => void) => {
+            video.addEventListener(name, fn);
+            listeners.push([name, fn]);
+        };
         on('seeking', () => {
-            if (this.ownedSeek !== undefined && Math.abs(video.currentTime - this.ownedSeek) < 0.25) return;
+            if (this.ownedSeek !== undefined && Math.abs(video.currentTime - this.ownedSeek) < 0.25) {
+                return;
+            }
             this.ownedSeek = undefined;
-            for (const entry of this.published.values()) entry.clock?.reset(0);
+            for (const entry of this.published.values()) {
+                entry.clock?.reset(0);
+            }
             this.run({ kind: 'seek' });
         });
-        on('seeked', () => { this.ownedSeek = undefined; this.waiting = false; this.run({ kind: 'time' }); });
+        on('seeked', () => {
+            this.ownedSeek = undefined;
+            this.waiting = false;
+            this.run({ kind: 'time' });
+        });
         on('timeupdate', () => this.run({ kind: 'time' }));
         on('pause', () => this.run({ kind: 'pause' }));
-        on('waiting', () => { this.waiting = true; this.run({ kind: 'pause' }); });
-        on('playing', () => { this.waiting = false; this.run({ kind: 'resume' }); });
+        on('waiting', () => {
+            this.waiting = true;
+            this.run({ kind: 'pause' });
+        });
+        on('playing', () => {
+            this.waiting = false;
+            this.run({ kind: 'resume' });
+        });
         on('ratechange', () => {
-            if (this.mode !== 'rules' || !this.rate || video.playbackRate === this.rate.target) return;
+            if (this.mode !== 'rules' || !this.rate || video.playbackRate === this.rate.target) {
+                return;
+            }
             this.rate = undefined; // The user's new rate becomes the next baseline.
             const ids = Object.entries(this.state.visits).filter(([, visit]) => visit.phase === 'speeding').map(([id]) => id);
             this.action({ kind: 'user-rate', ids });
         });
         on('volumechange', () => {
-            if (this.mode !== 'rules' || !this.muted || video.muted) return;
+            if (this.mode !== 'rules' || !this.muted || video.muted) {
+                return;
+            }
             this.muted = undefined;
             for (const [id, visit] of Object.entries(this.state.visits)) {
-                if (visit.phase === 'muted') this.action({ kind: 'deny', id });
+                if (visit.phase === 'muted') {
+                    this.action({ kind: 'deny', id });
+                }
             }
         });
         this.disposeVideo = () => listeners.forEach(([name, fn]) => video.removeEventListener(name, fn));
@@ -112,32 +156,70 @@ export class SkipRulesRuntime implements RuleRuntime {
     }
 
     private segments(): SponsorTime[] {
-        const segments = new Map((contentState.rawSegments ?? []).map(segment => [segment.UUID, segment]));
+        const segments = new Map<string, SponsorTime>();
+        const raw = contentState.rawSegments;
+        if (raw) {
+            for (let i = 0; i < raw.length; i++) {
+                segments.set(raw[i].UUID, raw[i]);
+            }
+        }
         // Local edits and user visibility choices override matching server candidates.
-        for (const segment of [...contentState.sponsorTimes, ...contentState.sponsorTimesSubmitting]) segments.set(segment.UUID, segment);
-        return [...segments.values()];
+        for (let i = 0; i < contentState.sponsorTimes.length; i++) {
+            const seg = contentState.sponsorTimes[i];
+            segments.set(seg.UUID, seg);
+        }
+        for (let i = 0; i < contentState.sponsorTimesSubmitting.length; i++) {
+            const seg = contentState.sponsorTimesSubmitting[i];
+            segments.set(seg.UUID, seg);
+        }
+        return Array.from(segments.values());
     }
 
     private snapshot(): RuleInput {
         const all = this.segments();
-        const segments: RuleSegment[] = all.map(s => {
-            let option = this.utils.getCategorySelection(s.category)?.option ?? CategorySkipOption.Disabled;
+        const cfg = Config.config;
+        const categoryOptions = new Map<string, CategorySkipOption>();
+        for (let i = 0; i < cfg.categorySelections.length; i++) {
+            const sel = cfg.categorySelections[i];
+            categoryOptions.set(sel.name, sel.option);
+        }
+        const draftIds = new Set<string>();
+        for (let i = 0; i < contentState.sponsorTimesSubmitting.length; i++) {
+            draftIds.add(contentState.sponsorTimesSubmitting[i].UUID);
+        }
+        const maxDuration = this.video.duration || Infinity;
+        const danmakuOption = !cfg.enableDanmakuSkip
+            ? CategorySkipOption.Disabled
+            : cfg.enableAutoSkipDanmakuSkip
+              ? CategorySkipOption.AutoSkip
+              : CategorySkipOption.ManualSkip;
+
+        const segments: RuleSegment[] = new Array(all.length);
+        for (let i = 0; i < all.length; i++) {
+            const s = all[i];
             // Retain existing danmaku compatibility outside the interval rule model.
-            if (s.source === SponsorSourceType.Danmaku) option = !Config.config.enableDanmakuSkip ? CategorySkipOption.Disabled :
-                Config.config.enableAutoSkipDanmakuSkip ? CategorySkipOption.AutoSkip : CategorySkipOption.ManualSkip;
-            const policies: Record<number, Policy> = { [-1]: 'ignore', 0: 'mark', 1: 'manual', 2: 'auto' };
-            return { id: s.UUID, start: s.segment[0], end: Math.min(s.segment[1], this.video.duration || Infinity),
-                action: s.actionType, category: s.category, policy: policies[option] ?? 'ignore',
+            const option =
+                s.source === SponsorSourceType.Danmaku
+                    ? danmakuOption
+                    : (categoryOptions.get(s.category) ?? CategorySkipOption.Disabled);
+            segments[i] = {
+                id: s.UUID,
+                start: s.segment[0],
+                end: Math.min(s.segment[1], maxDuration),
+                action: s.actionType,
+                category: s.category,
+                policy: POLICY_BY_OPTION[option] ?? 'ignore',
                 hidden: s.hidden !== undefined && s.hidden !== SponsorHideType.MinimumDuration,
                 externalSource: s.source === SponsorSourceType.YouTube,
-                draft: contentState.sponsorTimesSubmitting.some(d => d.UUID === s.UUID) };
-        });
+                draft: draftIds.has(s.UUID),
+            };
+        }
         return {
-            policySettings: policyPreferences(Config.config),
+            policySettings: policyPreferences(cfg),
             time: this.video.currentTime, paused: this.video.paused, waiting: this.waiting,
-            disabled: Config.config.disableSkipping || contentState.channelWhitelisted ||
-                (Config.config.forceChannelCheck && getChannelIDInfo().status === ChannelIDStatus.Fetching),
-            ...rulePreferences(Config.config),
+            disabled: this.standalonePreviewActive || cfg.disableSkipping || contentState.channelWhitelisted ||
+                (cfg.forceChannelCheck && getChannelIDInfo().status === ChannelIDStatus.Fetching),
+            ...rulePreferences(cfg),
             editing: this.editing,
             previewId: this.previewId, segments,
         };
@@ -149,8 +231,22 @@ export class SkipRulesRuntime implements RuleRuntime {
         const endingIsolatedEdit = this.editing && !open && !Config.config.previewIncludeOtherSegments;
         this.editing = open;
         this.previewId = undefined;
-        if (endingIsolatedEdit) this.run({ kind: 'edit-end' });
-        else this.observe();
+        if (endingIsolatedEdit) {
+            this.run({ kind: 'edit-end' });
+        } else {
+            this.observe();
+        }
+    }
+    setStandalonePreviewActive(active: boolean): void {
+        if (this.standalonePreviewActive === active) {
+            return;
+        }
+        this.standalonePreviewActive = active;
+        if (active) {
+            this.previewId = undefined;
+            this.restore();
+        }
+        this.observe();
     }
     preview(time: number, unpause: boolean, id?: string): void {
         if (!this.video || this.mode !== 'rules') return;
@@ -296,6 +392,7 @@ export class SkipRulesRuntime implements RuleRuntime {
         this.detachVideo();
         this.identity = ''; this.state = emptyRuleState(); this.plan = undefined;
         this.published.clear(); this.poiId = undefined; this.previewId = undefined;
+        this.standalonePreviewActive = false;
         this.failed = false; this.savings = 0; this.previousTrace = '';
     }
 }

@@ -2231,7 +2231,7 @@
         "message": "Charge-Only Cleaner"
     },
     "optionsGroupVideoCleaner": {
-        "message": "Video Cleaner"
+        "message": "Video Fragments Cleaner"
     },
     "optionsGroupSettings": {
         "message": "Settings"
@@ -2246,7 +2246,7 @@
         "message": "Toggle Charge-Only Cleaner"
     },
     "bcToggleVideoCleaner": {
-        "message": "Toggle Video Cleaner"
+        "message": "Toggle Video Fragments Cleaner"
     },
     "optionsItemPageElements": {
         "message": "Page Elements"
@@ -2659,6 +2659,111 @@
     "bcFragmentCollapse": {
         "message": "Collapse panel"
     },
+    "actionType": {
+        "message": "Action type"
+    },
+    "poi": {
+        "message": "Highlight"
+    },
+    "bcFragmentTabDrafts": {
+        "message": "Drafts"
+    },
+    "bcFragmentNoDrafts": {
+        "message": "No draft segments yet. Use Start Segment to mark one."
+    },
+    "bcFragmentStart": {
+        "message": "Start"
+    },
+    "bcFragmentEnd": {
+        "message": "End"
+    },
+    "bcFragmentPoint": {
+        "message": "Point"
+    },
+    "bcFragmentGoTo": {
+        "message": "Go to"
+    },
+    "bcFragmentNow": {
+        "message": "Now"
+    },
+    "bcFragmentSetNowTitle": {
+        "message": "Set to current player time"
+    },
+    "bcFragmentSeekFrame": {
+        "message": "Seek & pause at this frame"
+    },
+    "bcFragmentPrevFrame": {
+        "message": "Previous frame"
+    },
+    "bcFragmentNextFrame": {
+        "message": "Next frame"
+    },
+    "bcFragmentPrevSecond": {
+        "message": "Previous second"
+    },
+    "bcFragmentNextSecond": {
+        "message": "Next second"
+    },
+    "bcFragmentHoldToRepeatHint": {
+        "message": "Hold to repeat"
+    },
+    "bcFragmentPreviewOnlyThisSegment": {
+        "message": "Only skip this segment during preview"
+    },
+    "bcFragmentPreviewStandalone": {
+        "message": "Preview Skip ±3s"
+    },
+    "bcFragmentPreviewStandaloneTooltip": {
+        "message": "Play 3s before, skip this fragment, and play 3s after"
+    },
+    "bcFragmentPreviewMute": {
+        "message": "Preview Mute ±3s"
+    },
+    "bcFragmentPreviewMuteTooltip": {
+        "message": "Play 3s before, mute this fragment, and play 3s after"
+    },
+    "bcFragmentPreviewPoi": {
+        "message": "Preview Jump +3s"
+    },
+    "bcFragmentPreviewPoiTooltip": {
+        "message": "Jump to this highlight point and play 3 seconds"
+    },
+    "bcFragmentPreviewStop": {
+        "message": "Stop"
+    },
+    "bcFragmentPreviewLeadIn": {
+        "message": "-3s Lead-in"
+    },
+    "bcFragmentPreviewInside": {
+        "message": "Fragment"
+    },
+    "bcFragmentPreviewMuted": {
+        "message": "Muted"
+    },
+    "bcFragmentPreviewSkipped": {
+        "message": "Skipped · +3s"
+    },
+    "bcFragmentPreviewLeadOut": {
+        "message": "+3s Lead-out"
+    },
+    "bcFragmentPreviewDone": {
+        "message": "Done"
+    },
+    "bcSkipToastPauseTimer": {
+        "message": "Pause auto-close"
+    },
+    "bcSkipToastResumeTimer": {
+        "message": "Resume auto-close"
+    },
+    "bcFragmentIncompleteDraft": {
+        "message": "Complete every segment's start and end times before submitting."
+    },
+    "bcFragmentUsernamePlaceholder": {
+        "message": "Enter username"
+    },
+    "bcFragmentSaveAndSubmit": {
+        "message": "Save & Submit"
+    },
     "bcHiddenKindSegment": {
         "message": "Segment"
     },
@@ -2768,7 +2873,7 @@
         "message": "Open Charge-Only Rules"
     },
     "whatsNewActionOpenVideoCleaner": {
-        "message": "Open Video Cleaner"
+        "message": "Open Video Fragments Cleaner"
     },
     "whatsNewActionOpenTextRules": {
         "message": "Open Text Rules"
@@ -2837,7 +2942,7 @@
         "message": "Cardified Sidebar & Per-Module Switches"
     },
     "whatsNewV110SidebarCardsDesc": {
-        "message": "Toggle UI Cleaner, Content Cleaner, or Video Cleaner directly beside each sidebar card header, with dedicated sub-pages for Title Bar, Main Page, Video Page, Dynamic, and Space."
+        "message": "Toggle UI Cleaner, Content Cleaner, or Video Fragments Cleaner directly beside each sidebar card header, with dedicated sub-pages for Title Bar, Main Page, Video Page, Dynamic, and Space."
     },
     "whatsNewV110SearchCleanerTitle": {
         "message": "Search Popover Trending & Placeholder Cleaners"
@@ -3329,5 +3434,205 @@
     },
     "bcSyncSidebarOpenHint": {
         "message": "Open Cloud Sync & Merge"
+    },
+    "bcSyncSettingChargingPaidAutoAllow": {
+        "message": "Auto-Allow Paid Creators Until Expiry"
+    },
+    "bcChargingModeConfirmTitle": {
+        "message": "Switch Charge-Only Clean Mode?"
+    },
+    "bcChargingSwitchToAllowImpact": {
+        "message": "Charge-only videos, dynamic posts, and Space filters will be hidden for ALL creators across Bilibili unless they are in your Allowlist."
+    },
+    "bcChargingSwitchToAllowListWarn": {
+        "message": "Your current list has $COUNT$ creator(s). Switching will immediately treat those creators as ALLOWED instead of blocked.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingSwitchToBlockImpact": {
+        "message": "Global hiding will stop. Charge-only content will become visible across Bilibili except for creators explicitly listed in your Blocklist."
+    },
+    "bcChargingSwitchToBlockListWarn": {
+        "message": "Your current list has $COUNT$ creator(s). Switching will immediately treat those creators as BLOCKED instead of allowed.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingConfirmSwitchToAllow": {
+        "message": "Switch to Allowlist"
+    },
+    "bcChargingConfirmSwitchToBlock": {
+        "message": "Switch to Blocklist"
+    },
+    "bcChargingModeConfirmPaidNote": {
+        "message": "$COUNT$ active auto-detected paid creator(s) will still remain allowed until expiry.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingModeConfirmAck": {
+        "message": "I understand this immediately changes how charge-only content is hidden across Bilibili."
+    },
+    "bcPopupChargingConfirmAllowTitle": {
+        "message": "Switch to Allowlist mode?"
+    },
+    "bcPopupChargingConfirmAllowWithList": {
+        "message": "Hides charge-only content for ALL creators except your $COUNT$ listed creator(s) (currently treated as Blocklist).",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingConfirmAllowEmpty": {
+        "message": "Hides charge-only content for ALL creators across Bilibili unless added to your Allowlist."
+    },
+    "bcPopupChargingConfirmBlockTitle": {
+        "message": "Switch to Blocklist mode?"
+    },
+    "bcPopupChargingConfirmBlockWithList": {
+        "message": "Stops global hiding and treats your $COUNT$ listed creator(s) as BLOCKED instead of allowed.",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingConfirmBlockEmpty": {
+        "message": "Stops global hiding. Charge-only content will only be hidden for creators explicitly added to your Blocklist."
+    },
+    "bcPopupChargingConfirmAck": {
+        "message": "I understand this changes filtering immediately"
+    },
+    "bcChargingPaidTitle": {
+        "message": "Auto-Detected Paid Creators"
+    },
+    "bcChargingPaidOverrideBadge": {
+        "message": "Overrides Allowlist & Blocklist"
+    },
+    "bcChargingPaidDesc": {
+        "message": "Automatically detects creators you pay for on Bilibili (monthly charge) and keeps their charge-only content allowed until each subscription expires. Active paid creators override both Allowlist and Blocklist."
+    },
+    "bcChargingPaidDisabledBanner": {
+        "message": "Paid creator auto-allow is disabled. Your Blocklist or Allowlist above applies strictly to all creators."
+    },
+    "bcChargingPaidStatusNever": {
+        "message": "Not synced yet"
+    },
+    "bcChargingPaidStatusSyncing": {
+        "message": "Checking Bilibili monthly charges..."
+    },
+    "bcChargingPaidStatusLoggedOut": {
+        "message": "Not signed in to Bilibili — sign in to auto-detect paid creators."
+    },
+    "bcChargingPaidStatusError": {
+        "message": "Sync failed — try again later."
+    },
+    "bcChargingPaidStatusErrorDetail": {
+        "message": "Sync failed: $ERROR$",
+        "placeholders": {
+            "error": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidStatusSynced": {
+        "message": "Synced $TIME$ · $COUNT$ active",
+        "placeholders": {
+            "time": { "content": "$1" },
+            "count": { "content": "$2" }
+        }
+    },
+    "bcChargingPaidSyncNow": {
+        "message": "Sync Now"
+    },
+    "bcChargingPaidSyncingBtn": {
+        "message": "Syncing..."
+    },
+    "bcChargingPaidSyncShort": {
+        "message": "Sync"
+    },
+    "bcChargingPaidClearExpired": {
+        "message": "Clear Expired"
+    },
+    "bcChargingPaidEmpty": {
+        "message": "No active paid (monthly charge) creators detected yet. Click Sync Now to check your signed-in Bilibili account."
+    },
+    "bcChargingPaidEmptyLoggedOut": {
+        "message": "Sign in to Bilibili in this browser, then click Sync Now to detect active monthly-charge creators."
+    },
+    "bcChargingPaidAutoRenew": {
+        "message": "Auto-renew"
+    },
+    "bcChargingPaidExpired": {
+        "message": "Expired"
+    },
+    "bcChargingPaidExpiredOn": {
+        "message": "Expired $DATE$",
+        "placeholders": {
+            "date": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidDaysLeft": {
+        "message": "$DAYS$d left",
+        "placeholders": {
+            "days": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidHoursLeft": {
+        "message": "$HOURS$h left",
+        "placeholders": {
+            "hours": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidUnderHourLeft": {
+        "message": "< 1h left"
+    },
+    "bcChargingPaidUntilWithLeft": {
+        "message": "Until $DATE$ · $LEFT$",
+        "placeholders": {
+            "date": { "content": "$1" },
+            "left": { "content": "$2" }
+        }
+    },
+    "bcChargingPaidToastSynced": {
+        "message": "Detected $COUNT$ active paid creator(s)",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcChargingPaidToastLoggedOut": {
+        "message": "Sign in to Bilibili to detect paid creators"
+    },
+    "bcChargingPaidToastError": {
+        "message": "Failed to sync paid creators from Bilibili"
+    },
+    "bcChargingPaidToastClearedExpired": {
+        "message": "Cleared expired paid creators"
+    },
+    "bcChargingPaidToastClearedAll": {
+        "message": "Cleared detected paid creators list"
+    },
+    "bcToggleChargingPaid": {
+        "message": "Toggle Paid Creators Auto-Allow"
+    },
+    "bcPopupChargingPaidUntil": {
+        "message": "Paid · Allowed until $DATE$",
+        "placeholders": {
+            "date": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingPaidCount": {
+        "message": "Paid Creators ($COUNT$)",
+        "placeholders": {
+            "count": { "content": "$1" }
+        }
+    },
+    "bcPopupChargingPaidDisabled": {
+        "message": "Override off — list rules apply strictly."
+    },
+    "bcPopupChargingPaidLoggedOut": {
+        "message": "Sign in to Bilibili to detect."
+    },
+    "bcPopupChargingPaidOverrideHint": {
+        "message": "Overrides Blocklist & Allowlist until expiry."
+    },
+    "bcPopupChargingPaidEmpty": {
+        "message": "No active paid creators detected."
     }
 }

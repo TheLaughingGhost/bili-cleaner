@@ -9,11 +9,13 @@ import {
     evaluateVideoCard,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
+    findActivePaidChargingEntry,
     findMatchingPattern,
     formatBilibiliOriginHostPath,
     formatDurationLabel,
     formatVideoSegmentTimeRange,
     getHiddenItemCleanerGroup,
+    getNextPaidChargingExpiryMs,
     groupHiddenPageItems,
     HIDDEN_CLEANER_GROUPS,
     isCompactUiIconReason,
@@ -31,6 +33,7 @@ import {
     normalizeChargingUpList,
     normalizeHiddenPageItems,
     normalizeOriginSvgIcon,
+    normalizePaidChargingUpList,
     parseDurationSeconds,
     parseManualChargingEntry,
     shouldHideChargingForUploader,
@@ -40,6 +43,17 @@ import {
     validateRegexPattern,
 } from "../src/content/cleanerCore.ts";
 import { extractDynamicItemMeta } from "../src/document/dynamicAuthors.ts";
+import {
+    buildChargeRecordUrl,
+    formatExpiryDateIso,
+    getRemainingExpiryParts,
+    mergePaidChargingPages,
+    normalizeEpochMs,
+    normalizePaidChargingList,
+    parseBilibiliChargeRecordPage,
+    partitionPaidChargingEntries,
+    shouldAutoSyncPaidCharging,
+} from "../src/utils/paidChargingCore.ts";
 
 test("parseDurationSeconds handles MM:SS, HH:MM:SS, and rejects non-durations", () => {
     assert.equal(parseDurationSeconds("0:25"), 25);
@@ -914,7 +928,7 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.detail, "StatusOnly");
 });
 
-test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Cleaner buckets", () => {
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Fragments Cleaner buckets", () => {
     assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "video"]);
 
     assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
@@ -1316,4 +1330,268 @@ test("movePatternBetweenGroups moves rules across types, deduplicates targets, a
     assert.equal(findMatchingPattern("ChannelBad review", compiled.video), null);
     assert.notEqual(findMatchingPattern("ChannelBad", compiled.up), null);
 });
+
+test("paid UP override supersedes both blocklist and allowlist until expiresAt and respects disable toggle", () => {
+    const compiled = compileAllCleanerPatterns({});
+    const nowMs = Date.UTC(2026, 11, 22, 12, 0, 0);
+    const activeExpiry = nowMs + 7 * 24 * 60 * 60 * 1000;
+    const expiredExpiry = nowMs - 1000;
+
+    const paidList = normalizePaidChargingUpList([
+        { id: "10001", name: "PaidBlockedUP", expiresAt: activeExpiry, tierName: "Tier 1", autoRenew: true },
+        { id: "20002", name: "PaidUnlistedUP", expiresAt: activeExpiry },
+        { id: "30003", name: "ExpiredPaidUP", expiresAt: expiredExpiry },
+        // Duplicate with earlier timestamp should not overwrite newer expiry
+        { id: "10001", name: "PaidBlockedUP", expiresAt: nowMs + 1000 },
+    ]);
+
+    assert.equal(paidList.length, 3);
+    assert.equal(findActivePaidChargingEntry({ id: "10001", name: "PaidBlockedUP" }, paidList, nowMs)?.expiresAt, activeExpiry);
+    assert.equal(findActivePaidChargingEntry({ id: "30003", name: "ExpiredPaidUP" }, paidList, nowMs), null);
+    // Exact boundary (expiresAt === nowMs) must be treated as expired
+    assert.equal(findActivePaidChargingEntry({ id: "10001", name: "PaidBlockedUP" }, paidList, activeExpiry), null);
+    assert.equal(getNextPaidChargingExpiryMs(paidList, nowMs), activeExpiry);
+    assert.equal(getNextPaidChargingExpiryMs(paidList, activeExpiry), null);
+
+    // Blocklist mode: UP 10001 and 30003 are manually blocked
+    const blockCfg = {
+        cleanerHideChargingVideos: true,
+        cleanerChargingListMode: "blocklist",
+        cleanerChargingUpList: [
+            { id: "10001", name: "PaidBlockedUP" },
+            { id: "30003", name: "ExpiredPaidUP" },
+        ],
+        cleanerChargingPaidAutoAllow: true,
+        cleanerChargingPaidUpList: paidList,
+    };
+
+    // Active paid UP OVERWRITES Blocklist (not hidden)
+    assert.equal(shouldHideChargingForUploader({ id: "10001", name: "PaidBlockedUP" }, blockCfg, nowMs), false);
+    assert.equal(
+        evaluateVideoCard(
+            { durationStr: "12:00", title: "Paid Exclusive", upId: "10001", upName: "PaidBlockedUP", isCharging: true },
+            compiled,
+            blockCfg,
+            nowMs
+        ).shouldRemove,
+        false
+    );
+    assert.equal(
+        evaluateStatusCard(
+            { text: "Exclusive post", upId: "10001", upName: "PaidBlockedUP", isCharging: true },
+            compiled,
+            blockCfg,
+            nowMs
+        ).shouldRemove,
+        false
+    );
+
+    // Once expiresAt is reached, UP 10001 falls back to Blocklist and IS hidden
+    assert.equal(shouldHideChargingForUploader({ id: "10001", name: "PaidBlockedUP" }, blockCfg, activeExpiry), true);
+    assert.equal(shouldHideChargingForUploader({ id: "30003", name: "ExpiredPaidUP" }, blockCfg, nowMs), true);
+
+    // Disabling paid list restores strict Blocklist even before expiresAt
+    const blockPaidDisabled = { ...blockCfg, cleanerChargingPaidAutoAllow: false };
+    assert.equal(shouldHideChargingForUploader({ id: "10001", name: "PaidBlockedUP" }, blockPaidDisabled, nowMs), true);
+
+    // Allowlist mode: empty manual allowlist (all UPs hidden by default)
+    const allowCfg = {
+        cleanerHideChargingVideos: true,
+        cleanerChargingListMode: "allowlist",
+        cleanerChargingUpList: [],
+        cleanerChargingPaidAutoAllow: true,
+        cleanerChargingPaidUpList: paidList,
+    };
+
+    // Active paid UP OVERWRITES Allowlist (allowed even when not in manual allowlist)
+    assert.equal(shouldHideChargingForUploader({ id: "20002", name: "PaidUnlistedUP" }, allowCfg, nowMs), false);
+    assert.equal(
+        evaluateVideoCard(
+            { durationStr: "08:00", title: "Member Video", upId: "20002", upName: "PaidUnlistedUP", isCharging: true },
+            compiled,
+            allowCfg,
+            nowMs
+        ).shouldRemove,
+        false
+    );
+    // Expired or unpaid UPs are hidden in Allowlist mode
+    assert.equal(shouldHideChargingForUploader({ id: "30003", name: "ExpiredPaidUP" }, allowCfg, nowMs), true);
+    assert.equal(shouldHideChargingForUploader({ id: "20002", name: "PaidUnlistedUP" }, allowCfg, activeExpiry), true);
+    assert.equal(shouldHideChargingForUploader({ id: "99999", name: "OtherUP" }, allowCfg, nowMs), true);
+
+    // Disabling paid list in Allowlist mode hides active paid UP immediately
+    const allowPaidDisabled = { ...allowCfg, cleanerChargingPaidAutoAllow: false };
+    assert.equal(shouldHideChargingForUploader({ id: "20002", name: "PaidUnlistedUP" }, allowPaidDisabled, nowMs), true);
+
+    // Repost of an active paid creator's charge-only status is kept even if reposter is blocked in Blocklist mode
+    const repostPaidOrig = evaluateStatusCard(
+        {
+            text: "Check out this post",
+            upId: "30003",
+            upName: "ExpiredPaidUP",
+            origUpId: "10001",
+            origUpName: "PaidBlockedUP",
+            isRepost: true,
+            isCharging: true,
+        },
+        compiled,
+        blockCfg,
+        nowMs
+    );
+    assert.equal(repostPaidOrig.shouldRemove, false);
+});
+
+test("paidChargingCore parses Bilibili getChargeRecord API responses, merges pages, and schedules auto-sync", () => {
+    const nowMs = Date.UTC(2026, 11, 22, 12, 0, 0);
+    const futureSec1 = Math.floor((nowMs + 10 * 24 * 60 * 60 * 1000) / 1000);
+    const futureSec2 = Math.floor((nowMs + 30 * 24 * 60 * 60 * 1000) / 1000);
+    const soonSec = Math.floor((nowMs + 3 * 60 * 60 * 1000) / 1000);
+
+    assert.equal(normalizeEpochMs(futureSec1), futureSec1 * 1000);
+    assert.equal(normalizeEpochMs(futureSec1 * 1000), futureSec1 * 1000);
+    assert.equal(normalizeEpochMs(0), null);
+    assert.equal(normalizeEpochMs(-5), null);
+    assert.equal(
+        buildChargeRecordUrl(2),
+        "https://api.live.bilibili.com/xlive/revenue/v1/guard/getChargeRecord?page=2&type=1"
+    );
+
+    const page1 = parseBilibiliChargeRecordPage(
+        {
+            code: 0,
+            message: "0",
+            ttl: 1,
+            data: {
+                list: [
+                    {
+                        up_uid: 2233,
+                        user_name: "Creator2233",
+                        item: [
+                            {
+                                privilege_type: 10,
+                                name: "TierBasic",
+                                expire_time: futureSec1,
+                                renew: null,
+                            },
+                            {
+                                privilege_type: 20,
+                                name: "TierPlus",
+                                expire_time: futureSec2,
+                                renew: { status: 1, next_execute_time: futureSec2 - 3600 },
+                            },
+                        ],
+                    },
+                    {
+                        up_uid: 8899,
+                        user_name: "CreatorSoon",
+                        item: [
+                            {
+                                privilege_type: 10,
+                                name: "Monthly",
+                                expire_time: soonSec,
+                                renew: null,
+                            },
+                        ],
+                    },
+                ],
+                page: 1,
+                page_size: 10,
+                total_page: 2,
+                total_num: 12,
+                is_more: 1,
+            },
+        },
+        1,
+        nowMs
+    );
+
+    assert.equal(page1.ok, true);
+    if (page1.ok) {
+        assert.equal(page1.hasMore, true);
+        assert.equal(page1.nextPage, 2);
+        assert.equal(page1.entries.length, 2);
+        // Sorted soonest expiring active creator first
+        assert.equal(page1.entries[0].id, "8899");
+        assert.equal(page1.entries[0].expiresAt, soonSec * 1000);
+        assert.equal(page1.entries[0].autoRenew, undefined);
+        // Multi-tier UP picks latest expire_time & autoRenew
+        assert.equal(page1.entries[1].id, "2233");
+        assert.equal(page1.entries[1].expiresAt, futureSec2 * 1000);
+        assert.equal(page1.entries[1].tierName, "TierPlus");
+        assert.equal(page1.entries[1].autoRenew, true);
+    }
+
+    const page2 = parseBilibiliChargeRecordPage(
+        {
+            code: 0,
+            message: "0",
+            data: {
+                list: null,
+                page: 2,
+                total_page: 2,
+                total_num: 2,
+                is_more: 0,
+            },
+        },
+        2,
+        nowMs
+    );
+    assert.equal(page2.ok, true);
+    if (page2.ok) {
+        assert.equal(page2.entries.length, 0);
+        assert.equal(page2.hasMore, false);
+    }
+
+    const loggedOut = parseBilibiliChargeRecordPage({ code: -101, message: "not logged in" }, 1, nowMs);
+    assert.equal(loggedOut.ok, false);
+    if (loggedOut.ok === false) {
+        assert.equal(loggedOut.reason, "not-logged-in");
+    }
+
+    const apiErr = parseBilibiliChargeRecordPage({ code: -400, message: "bad request" }, 1, nowMs);
+    assert.equal(apiErr.ok, false);
+    if (apiErr.ok === false) {
+        assert.equal(apiErr.reason, "api-error");
+    }
+
+    assert.equal(parseBilibiliChargeRecordPage(null, 1, nowMs).ok, false);
+
+    // Pagination merge deduplicates keeping latest expiry
+    const merged = mergePaidChargingPages(
+        [
+            [{ id: "2233", name: "Creator2233", expiresAt: futureSec1 * 1000 }],
+            [{ id: "2233", name: "Creator2233", expiresAt: futureSec2 * 1000, autoRenew: true }],
+        ],
+        nowMs
+    );
+    assert.equal(merged.length, 1);
+    assert.equal(merged[0].expiresAt, futureSec2 * 1000);
+    assert.equal(merged[0].autoRenew, true);
+
+    // Partition & expiry formatting helpers
+    const normalized = normalizePaidChargingList(
+        [
+            { id: "1", name: "ActiveUP", expiresAt: futureSec1 * 1000 },
+            { id: "2", name: "ExpiredUP", expiresAt: nowMs - 60_000 },
+        ],
+        nowMs
+    );
+    const split = partitionPaidChargingEntries(normalized, nowMs);
+    assert.equal(split.active.length, 1);
+    assert.equal(split.expired.length, 1);
+    assert.match(formatExpiryDateIso(futureSec1 * 1000), /^\d{4}-\d{2}-\d{2}$/);
+    const remDays = getRemainingExpiryParts(nowMs + 5 * 24 * 60 * 60 * 1000, nowMs);
+    assert.equal(remDays.expired, false);
+    assert.equal(remDays.days, 5);
+    assert.equal(getRemainingExpiryParts(nowMs, nowMs).expired, true);
+
+    // Auto-sync policy triggers when never synced, after cooldown, or right after an entry expires
+    assert.equal(shouldAutoSyncPaidCharging(null, [], nowMs), true);
+    const recentState = { status: "ok", lastSyncedAt: nowMs - 60_000, error: null, totalCount: 1 };
+    assert.equal(shouldAutoSyncPaidCharging(recentState, split.active, nowMs), false);
+    assert.equal(shouldAutoSyncPaidCharging(recentState, split.active, nowMs + 20 * 60 * 1000), true);
+    const justExpiredEntry = [{ id: "1", name: "JustExpired", expiresAt: nowMs - 5_000 }];
+    assert.equal(shouldAutoSyncPaidCharging(recentState, justExpiredEntry, nowMs), true);
+});
+
 

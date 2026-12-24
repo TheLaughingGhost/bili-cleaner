@@ -25,7 +25,6 @@ import {
 import {
     registerSegmentSubmission,
     resetSubmissionState,
-    getCategoryPill,
     getSkipButtonControlBar,
 } from "./content/segmentSubmission";
 import { registerSkipUIManager } from "./content/skipUIManager";
@@ -331,7 +330,6 @@ function resetValues() {
     });
 
     getSkipButtonControlBar()?.disable();
-    getCategoryPill()?.resetSegment();
 
     void app.commands.execute("skip/closeNotices", { includeAdvance: true });
 

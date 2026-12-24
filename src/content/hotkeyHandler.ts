@@ -121,15 +121,15 @@ function hotkeyListener(e: KeyboardEvent): void {
 }
 
 /**
- * Hot keys to jump to the next or previous frame, for easier segment time editting
- * only effective when the SubmissionNotice is open
- *
- * @param key keydown event
+ * Hot keys to jump to the next or previous frame, for easier segment time editing.
+ * Active while the built-in sidebar Drafts drawer is open.
  */
 export function seekFrameByKeyPressListener(key) {
     const vid = getVideo();
     const frameRate = getFrameRate();
-    if (!vid.paused) return;
+    if (!vid || !vid.paused) {
+        return;
+    }
 
     if (keybindEquals(key, Config.config.nextFrameKeybind)) {
         vid.currentTime += 1 / frameRate;

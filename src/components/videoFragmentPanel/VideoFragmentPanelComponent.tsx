@@ -1,28 +1,35 @@
 import * as React from "react";
 import Config from "../../config";
+import { resolveCategoryBarColor } from "../../config/categoryColors";
 import { Keybind, keybindToString } from "../../config/config";
 import { assertNever } from "../../content/cleanerCore";
 import {
     getSubmitActionState,
     PanelDrawerTab,
     sortCommunitySegments,
+    StandalonePreviewState,
     SubmitStatus,
 } from "../../content/videoFragmentPanelCore";
 import { VoteResponse } from "../../messageTypes";
-import { ActionType, NewVideoID, SegmentUUID, SponsorHideType, SponsorTime } from "../../types";
+import { ActionType, Category, NewVideoID, SegmentUUID, SponsorHideType, SponsorTime } from "../../types";
 import { BuiltinFragment, isBuiltinFragmentMarked } from "../../utils/builtinFragments";
 import { getSkippingText, shortCategoryName } from "../../utils/categoryUtils";
 import { getFormattedTime } from "../../utils/formating";
 import { translate as t } from "../../utils/i18n";
 import type { EffectiveTheme } from "../../utils/theme";
+import { DraftFragmentCard, StandalonePreviewLiveBar } from "./DraftFragmentCard";
 import { VIDEO_FRAGMENT_PANEL_STYLES } from "./videoFragmentPanelStyles";
 
 export interface VideoFragmentPanelSnapshot {
     visible: boolean;
+    collapsed: boolean;
+    activeDrawer: PanelDrawerTab;
     videoID: NewVideoID | null;
     effectiveTheme: EffectiveTheme;
     sponsorTimes: SponsorTime[];
     sponsorTimesSubmitting: SponsorTime[];
+    fullVideoSegment: SponsorTime | null;
+    lockedCategories: Category[];
     lastResponseStatus: number;
     loadingSegments: boolean;
     currentTime: number;
@@ -30,6 +37,12 @@ export interface VideoFragmentPanelSnapshot {
     highlightSegment: SponsorTime | null;
     builtinFragments: BuiltinFragment[];
     submitStatus: SubmitStatus;
+    activePreview: StandalonePreviewState | null;
+    previewOnlyThisSegment: boolean;
+    allowScrollEdit: boolean;
+    validationMessage: string | null;
+    invalidDraftIds: string[];
+    usernamePromptOpen: boolean;
     hideInfoSection: boolean;
     hideStartControls: boolean;
     hideUploadControls: boolean;
@@ -37,10 +50,13 @@ export interface VideoFragmentPanelSnapshot {
     hideSkipHighlight: boolean;
     startKeybind: Keybind | null;
     submitKeybind: Keybind | null;
+    actuallySubmitKeybind: Keybind | null;
     skipHighlightKeybind: Keybind | null;
 }
 
 export interface VideoFragmentPanelCallbacks {
+    onToggleCollapsed: () => void;
+    onSelectDrawer: (drawer: PanelDrawerTab) => void;
     onStartOrEndSegment: () => void;
     onCancelSegment: () => void;
     onClearSegments: () => void;
@@ -56,6 +72,20 @@ export interface VideoFragmentPanelCallbacks {
     onExportSegments: () => void;
     onImportSegments: (rawText: string) => void;
     onMarkBuiltinFragment: (fragment: BuiltinFragment) => void;
+    onDraftCategoryChange: (index: number, category: Category) => void;
+    onDraftActionTypeChange: (index: number, actionType: ActionType) => void;
+    onDraftNudgeBoundary: (index: number, boundIndex: 0 | 1, deltaFrames: number) => void;
+    onDraftNudgeBoundarySeconds: (index: number, boundIndex: 0 | 1, deltaSeconds: number) => void;
+    onDraftCommitBoundaryTime: (index: number, boundIndex: 0 | 1, seconds: number) => void;
+    onDraftSetBoundaryNow: (index: number, boundIndex: 0 | 1) => void;
+    onSeekToFrame: (seconds: number) => void;
+    onToggleStandalonePreview: (segment: SponsorTime) => void;
+    onDeleteDraft: (index: number) => void;
+    onSortDrafts: () => void;
+    onTogglePreviewOnlyThisSegment: (checked: boolean) => void;
+    onSubmitDraftsFinal: () => void;
+    onSaveUsernameAndSubmit: (username: string) => void;
+    onCancelUsernamePrompt: () => void;
 }
 
 interface VideoFragmentPanelProps {
@@ -64,7 +94,9 @@ interface VideoFragmentPanelProps {
 }
 
 function formatKeybindBadge(keybind: Keybind | null): string {
-    if (!keybind) return "";
+    if (!keybind) {
+        return "";
+    }
     const text = keybindToString(keybind);
     return text ? text.trim() : "";
 }
@@ -86,7 +118,7 @@ function getHiddenSuffix(hidden: SponsorHideType): string {
 
 function formatCompactTimestamp(seconds: number): string {
     const isWholeSecond = Math.abs(seconds - Math.round(seconds)) < 0.005;
-    return getFormattedTime(seconds, !isWholeSecond);
+    return getFormattedTime(seconds, !isWholeSecond) ?? "0:00";
 }
 
 function formatSegmentRange(segment: SponsorTime): string {
@@ -114,12 +146,16 @@ function canSkipSegment(segment: SponsorTime): boolean {
 }
 
 function getCategoryColor(category: string): string {
-    return Config.config?.barTypes?.[category]?.color || "#00aeec";
+    return resolveCategoryBarColor(Config.config?.barTypes, Config.syncDefaults?.barTypes, category);
 }
 
 function getStatusDotClass(snapshot: VideoFragmentPanelSnapshot): string {
-    if (snapshot.loadingSegments) return "is-loading";
-    if (snapshot.sponsorTimes.length > 0) return "is-ok";
+    if (snapshot.loadingSegments) {
+        return "is-loading";
+    }
+    if (snapshot.sponsorTimes.length > 0) {
+        return "is-ok";
+    }
     if (
         snapshot.lastResponseStatus !== 0 &&
         snapshot.lastResponseStatus !== 200 &&
@@ -144,12 +180,11 @@ function getSubmitButtonText(submitStatus: SubmitStatus): string {
 }
 
 export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({ snapshot, callbacks }) => {
-    const [collapsed, setCollapsed] = React.useState(false);
-    const [activeDrawer, setActiveDrawer] = React.useState<PanelDrawerTab>("none");
     const [confirmClear, setConfirmClear] = React.useState(false);
     const [expandedSegmentId, setExpandedSegmentId] = React.useState<SegmentUUID | null>(null);
     const [votingSegmentId, setVotingSegmentId] = React.useState<SegmentUUID | null>(null);
     const [importDraft, setImportDraft] = React.useState("");
+    const [usernameDraft, setUsernameDraft] = React.useState("");
 
     const prevVideoIdRef = React.useRef<NewVideoID | null>(snapshot.videoID);
     React.useEffect(() => {
@@ -159,21 +194,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
             setExpandedSegmentId(null);
             setVotingSegmentId(null);
             setImportDraft("");
-            setActiveDrawer((prev) => (prev === "chapters" || prev === "import" ? "none" : prev));
+            setUsernameDraft("");
         }
     }, [snapshot.videoID]);
-
-    React.useEffect(() => {
-        if (snapshot.hideInfoSection && (activeDrawer === "segments" || activeDrawer === "import")) {
-            setActiveDrawer("none");
-        }
-        if (
-            (snapshot.hideUploadControls || snapshot.builtinFragments.length === 0) &&
-            activeDrawer === "chapters"
-        ) {
-            setActiveDrawer("none");
-        }
-    }, [snapshot.hideInfoSection, snapshot.hideUploadControls, snapshot.builtinFragments.length, activeDrawer]);
 
     const submitState = React.useMemo(
         () => getSubmitActionState(snapshot.sponsorTimesSubmitting),
@@ -186,6 +209,12 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
         }
     }, [submitState.canClear, confirmClear]);
 
+    React.useEffect(() => {
+        if (!snapshot.usernamePromptOpen) {
+            setUsernameDraft("");
+        }
+    }, [snapshot.usernamePromptOpen]);
+
     const sortedSegments = React.useMemo(
         () => sortCommunitySegments(snapshot.sponsorTimes),
         [snapshot.sponsorTimes]
@@ -195,21 +224,26 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
         return null;
     }
 
+    const activeDrawer = snapshot.activeDrawer;
+    const collapsed = snapshot.collapsed;
+
     const showStartBtn = !snapshot.hideStartControls;
     const showSubmitBtn = submitState.canSubmit && !snapshot.hideUploadControls;
     const showClearBtn = submitState.canClear && !snapshot.hideDeleteControls;
     const showActionsRow = showStartBtn || showSubmitBtn || showClearBtn;
     const showHighlight = Boolean(snapshot.highlightSegment) && !snapshot.hideSkipHighlight;
+    const showDraftsTab = submitState.totalCount > 0 && !snapshot.hideUploadControls;
     const showSegmentsTab = !snapshot.hideInfoSection;
     const showChaptersTab = !snapshot.hideUploadControls && snapshot.builtinFragments.length > 0;
-    const showDrawerBar = showSegmentsTab || showChaptersTab;
+    const showDrawerBar = showDraftsTab || showSegmentsTab || showChaptersTab;
 
     const startKeyLabel = formatKeybindBadge(snapshot.startKeybind);
     const submitKeyLabel = formatKeybindBadge(snapshot.submitKeybind);
+    const actuallySubmitKeyLabel = formatKeybindBadge(snapshot.actuallySubmitKeybind);
     const highlightKeyLabel = formatKeybindBadge(snapshot.skipHighlightKeybind);
 
     const toggleDrawer = (tab: Exclude<PanelDrawerTab, "none">) => {
-        setActiveDrawer((prev) => (prev === tab ? "none" : tab));
+        callbacks.onSelectDrawer(activeDrawer === tab ? "none" : tab);
     };
 
     const handleVote = async (type: number, UUID: SegmentUUID) => {
@@ -223,16 +257,217 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
 
     const handleImportSubmit = () => {
         const trimmed = importDraft.trim();
-        if (!trimmed) return;
+        if (!trimmed) {
+            return;
+        }
         callbacks.onImportSegments(trimmed);
         setImportDraft("");
-        setActiveDrawer("none");
+    };
+
+    const handleUsernameSubmit = () => {
+        const trimmed = usernameDraft.trim();
+        if (!trimmed) {
+            return;
+        }
+        callbacks.onSaveUsernameAndSubmit(trimmed);
     };
 
     const renderDrawerContent = () => {
         switch (activeDrawer) {
             case "none":
                 return null;
+            case "drafts": {
+                const drafts = snapshot.sponsorTimesSubmitting;
+                if (drafts.length === 0) {
+                    return (
+                        <div className="bc-vfp-drawer" data-drawer="drafts">
+                            <div className="bc-vfp-empty">
+                                {t("bcFragmentNoDrafts", "No draft segments yet. Use Start Segment to mark one.")}
+                            </div>
+                        </div>
+                    );
+                }
+
+                const invalidSet = new Set(snapshot.invalidDraftIds);
+
+                return (
+                    <div className="bc-vfp-drawer" data-drawer="drafts">
+                        {drafts.length > 1 && (
+                            <div className="bc-vfp-draft-toolbar">
+                                <div className="bc-vfp-draft-tools">
+                                    <button
+                                        type="button"
+                                        className="bc-vfp-icon-btn"
+                                        data-action="sort-drafts"
+                                        data-bc-tip={t("sortSegments", "Sort segments")}
+                                        data-bc-tip-align="right"
+                                        aria-label={t("sortSegments", "Sort segments")}
+                                        onClick={callbacks.onSortDrafts}
+                                    >
+                                        <svg
+                                            viewBox="0 0 16 16"
+                                            width="13"
+                                            height="13"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="1.5"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            aria-hidden="true"
+                                        >
+                                            <path d="M3 4.5H11" />
+                                            <path d="M3 8H9" />
+                                            <path d="M3 11.5H7" />
+                                            <path d="M12.5 5V12.5" />
+                                            <polyline points="10.5 10.5 12.5 12.5 14.5 10.5" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="bc-vfp-draft-list" role="list">
+                            {drafts.map((seg, idx) => (
+                                <DraftFragmentCard
+                                    key={seg.UUID}
+                                    index={idx}
+                                    segment={seg}
+                                    lockedCategories={snapshot.lockedCategories}
+                                    allowScrollEdit={snapshot.allowScrollEdit}
+                                    isInvalid={invalidSet.has(seg.UUID)}
+                                    activePreview={snapshot.activePreview}
+                                    onSelectCategory={callbacks.onDraftCategoryChange}
+                                    onSelectActionType={callbacks.onDraftActionTypeChange}
+                                    onNudgeBoundary={callbacks.onDraftNudgeBoundary}
+                                    onNudgeBoundarySeconds={callbacks.onDraftNudgeBoundarySeconds}
+                                    onCommitBoundaryTime={callbacks.onDraftCommitBoundaryTime}
+                                    onSetBoundaryNow={callbacks.onDraftSetBoundaryNow}
+                                    onSeekToTime={callbacks.onSeekToFrame}
+                                    onToggleStandalonePreview={callbacks.onToggleStandalonePreview}
+                                    onDeleteDraft={callbacks.onDeleteDraft}
+                                    onHoverSegment={callbacks.onSelectSegment}
+                                />
+                            ))}
+                        </div>
+
+                        <label className="bc-vfp-checkbox-row">
+                            <input
+                                type="checkbox"
+                                data-action="preview-only-this-segment"
+                                checked={snapshot.previewOnlyThisSegment}
+                                onChange={(event) => callbacks.onTogglePreviewOnlyThisSegment(event.target.checked)}
+                            />
+                            <span>
+                                {t("bcFragmentPreviewOnlyThisSegment", "Only skip this segment during preview")}
+                            </span>
+                        </label>
+
+                        {snapshot.validationMessage && (
+                            <div className="bc-vfp-validation-warn" role="alert">
+                                {snapshot.validationMessage}
+                            </div>
+                        )}
+
+                        {snapshot.usernamePromptOpen && (
+                            <div className="bc-vfp-username-box" data-username-prompt="true">
+                                <label className="bc-vfp-username-label" htmlFor="bcVfpUsernameInput">
+                                    {t(
+                                        "usernameRequiredPrompt",
+                                        "Set a public username before submitting segments:"
+                                    )}
+                                </label>
+                                <input
+                                    id="bcVfpUsernameInput"
+                                    type="text"
+                                    className="bc-vfp-username-input"
+                                    value={usernameDraft}
+                                    placeholder={t("bcFragmentUsernamePlaceholder", "Enter username")}
+                                    onChange={(event) => setUsernameDraft(event.target.value)}
+                                    onKeyDown={(event) => {
+                                        event.stopPropagation();
+                                        if (event.key === "Enter") {
+                                            handleUsernameSubmit();
+                                        } else if (event.key === "Escape") {
+                                            callbacks.onCancelUsernamePrompt();
+                                        }
+                                    }}
+                                />
+                                <div className="bc-vfp-username-actions">
+                                    <button
+                                        type="button"
+                                        className="bc-vfp-btn bc-vfp-btn-sm"
+                                        onClick={callbacks.onCancelUsernamePrompt}
+                                    >
+                                        {t("cancel", "Cancel")}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="bc-vfp-btn bc-vfp-btn-sm bc-vfp-btn-primary"
+                                        disabled={!usernameDraft.trim() || snapshot.submitStatus === "submitting"}
+                                        onClick={handleUsernameSubmit}
+                                    >
+                                        {t("bcFragmentSaveAndSubmit", "Save & Submit")}
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="bc-vfp-draft-footer">
+                            <button
+                                type="button"
+                                className="bc-vfp-btn bc-vfp-btn-primary bc-vfp-btn-grow"
+                                data-action="submit-drafts-final"
+                                disabled={snapshot.submitStatus === "submitting"}
+                                title={
+                                    t("submit", "Submit") +
+                                    (actuallySubmitKeyLabel ? ` (${actuallySubmitKeyLabel})` : "")
+                                }
+                                onClick={callbacks.onSubmitDraftsFinal}
+                            >
+                                {snapshot.submitStatus === "submitting" ? (
+                                    <svg
+                                        viewBox="0 0 24 24"
+                                        width="13"
+                                        height="13"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.2"
+                                        className="bc-vfp-spin"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                                    </svg>
+                                ) : (
+                                    <svg
+                                        viewBox="0 0 16 16"
+                                        width="13"
+                                        height="13"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.6"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        aria-hidden="true"
+                                    >
+                                        <path d="M8 11V3" />
+                                        <polyline points="4.5 6.5 8 3 11.5 6.5" />
+                                        <path d="M2.5 11.5V12.5A1.5 1.5 0 0 0 4 14H12A1.5 1.5 0 0 0 13.5 12.5V11.5" />
+                                    </svg>
+                                )}
+                                <span className="bc-vfp-btn-label">
+                                    {snapshot.submitStatus === "submitting"
+                                        ? t("bcFragmentSubmitting", "Submitting...")
+                                        : t("submit", "Submit")}
+                                </span>
+                                <span className="bc-vfp-btn-count">{drafts.length}</span>
+                                {actuallySubmitKeyLabel && (
+                                    <kbd className="bc-vfp-kbd">{actuallySubmitKeyLabel}</kbd>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
             case "segments": {
                 let statusMessage: string | null = null;
                 if (snapshot.loadingSegments && sortedSegments.length === 0) {
@@ -255,59 +490,127 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             <div className="bc-vfp-empty">{statusMessage}</div>
                         ) : (
                             <div className="bc-vfp-seg-list" role="list">
-                                    {sortedSegments.map((seg) => {
-                                        const isExpanded = expandedSegmentId === seg.UUID;
-                                        const isVoting = votingSegmentId === seg.UUID;
-                                        const isActive =
-                                            snapshot.currentTime >= seg.segment[0] &&
-                                            snapshot.currentTime < seg.segment[1];
-                                        const isPassed =
-                                            snapshot.currentTime >= seg.segment[0] &&
-                                            snapshot.currentTime >= seg.segment[1];
-                                        const isHidden = seg.hidden === SponsorHideType.Hidden;
+                                {sortedSegments.map((seg) => {
+                                    const isExpanded = expandedSegmentId === seg.UUID;
+                                    const isVoting = votingSegmentId === seg.UUID;
+                                    const isActive =
+                                        snapshot.currentTime >= seg.segment[0] &&
+                                        snapshot.currentTime < seg.segment[1];
+                                    const isPassed =
+                                        snapshot.currentTime >= seg.segment[0] &&
+                                        snapshot.currentTime >= seg.segment[1];
+                                    const isHidden = seg.hidden === SponsorHideType.Hidden;
+                                    const segAccent = getCategoryColor(seg.category);
+                                    const isPreviewingSeg = snapshot.activePreview?.segmentId === seg.UUID;
+                                    const isSegPoi = seg.actionType === ActionType.Poi;
+                                    const isSegMute = seg.actionType === ActionType.Mute;
+                                    const segPreviewTip = isPreviewingSeg
+                                        ? t("bcFragmentPreviewStop", "Stop")
+                                        : isSegPoi
+                                          ? t(
+                                                "bcFragmentPreviewPoiTooltip",
+                                                "Jump to this highlight point and play 3 seconds"
+                                            )
+                                          : isSegMute
+                                            ? t(
+                                                  "bcFragmentPreviewMuteTooltip",
+                                                  "Play 3s before, mute this fragment, and play 3s after"
+                                              )
+                                            : t(
+                                                  "bcFragmentPreviewStandaloneTooltip",
+                                                  "Play 3s before, skip this fragment, and play 3s after"
+                                              );
 
-                                        return (
-                                            <div
-                                                key={seg.UUID}
-                                                className="bc-vfp-seg-card"
-                                                role="listitem"
-                                                data-uuid={seg.UUID}
-                                                onMouseEnter={() => callbacks.onSelectSegment(seg.UUID)}
-                                                onMouseLeave={() => callbacks.onSelectSegment(null)}
+                                    return (
+                                        <div
+                                            key={seg.UUID}
+                                            className="bc-vfp-seg-card"
+                                            role="listitem"
+                                            data-uuid={seg.UUID}
+                                            onMouseEnter={() => callbacks.onSelectSegment(seg.UUID)}
+                                            onMouseLeave={() => callbacks.onSelectSegment(null)}
+                                        >
+                                            <button
+                                                type="button"
+                                                className={
+                                                    "bc-vfp-seg-head" +
+                                                    (isActive ? " is-active" : isPassed ? " is-passed" : "")
+                                                }
+                                                aria-expanded={isExpanded}
+                                                onClick={() =>
+                                                    setExpandedSegmentId((prev) =>
+                                                        prev === seg.UUID ? null : seg.UUID
+                                                    )
+                                                }
                                             >
-                                                <button
-                                                    type="button"
-                                                    className={
-                                                        "bc-vfp-seg-head" +
-                                                        (isActive ? " is-active" : isPassed ? " is-passed" : "")
-                                                    }
-                                                    aria-expanded={isExpanded}
-                                                    onClick={() =>
-                                                        setExpandedSegmentId((prev) =>
-                                                            prev === seg.UUID ? null : seg.UUID
-                                                        )
-                                                    }
-                                                >
-                                                    <span className="bc-vfp-seg-label-group">
-                                                        <span
-                                                            className="bc-vfp-cat-dot"
-                                                            style={{ backgroundColor: getCategoryColor(seg.category) }}
-                                                            aria-hidden="true"
-                                                        />
-                                                        <span className="bc-vfp-seg-name">
-                                                            {shortCategoryName(seg.category) + getHiddenSuffix(seg.hidden)}
-                                                        </span>
+                                                <span className="bc-vfp-seg-label-group">
+                                                    <span
+                                                        className="bc-vfp-cat-dot"
+                                                        style={{ backgroundColor: segAccent }}
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span className="bc-vfp-seg-name">
+                                                        {shortCategoryName(seg.category) + getHiddenSuffix(seg.hidden)}
                                                     </span>
-                                                    <span className="bc-vfp-seg-range">{formatSegmentRange(seg)}</span>
-                                                </button>
+                                                </span>
+                                                <span className="bc-vfp-seg-range">{formatSegmentRange(seg)}</span>
+                                            </button>
 
-                                                {isExpanded && (
+                                            {isExpanded && (
+                                                <>
                                                     <div className="bc-vfp-seg-tools">
+                                                        {seg.actionType !== ActionType.Full && (
+                                                            <button
+                                                                type="button"
+                                                                className={
+                                                                    "bc-vfp-preview-btn" +
+                                                                    (isPreviewingSeg ? " is-active" : "")
+                                                                }
+                                                                style={{ marginRight: "auto", height: "24px", fontSize: "11px" }}
+                                                                data-action="preview-segment-standalone"
+                                                                data-bc-tip={segPreviewTip}
+                                                                data-bc-tip-align="left"
+                                                                aria-label={segPreviewTip}
+                                                                onClick={() => callbacks.onToggleStandalonePreview(seg)}
+                                                            >
+                                                                {isPreviewingSeg ? (
+                                                                    <svg viewBox="0 0 16 16" width="10" height="10" fill="currentColor" aria-hidden="true">
+                                                                        <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" />
+                                                                    </svg>
+                                                                ) : (
+                                                                    <svg
+                                                                        viewBox="0 0 16 16"
+                                                                        width="11"
+                                                                        height="11"
+                                                                        fill="none"
+                                                                        stroke="currentColor"
+                                                                        strokeWidth="1.6"
+                                                                        strokeLinecap="round"
+                                                                        strokeLinejoin="round"
+                                                                        aria-hidden="true"
+                                                                    >
+                                                                        <polygon points="3,3.5 9.5,8 3,12.5" fill="currentColor" stroke="none" />
+                                                                        <line x1="12.5" y1="3.5" x2="12.5" y2="12.5" />
+                                                                    </svg>
+                                                                )}
+                                                                <span>
+                                                                    {isPreviewingSeg
+                                                                        ? t("bcFragmentPreviewStop", "Stop")
+                                                                        : isSegPoi
+                                                                          ? t("bcFragmentPreviewPoi", "Preview Jump +3s")
+                                                                          : isSegMute
+                                                                            ? t("bcFragmentPreviewMute", "Preview Mute ±3s")
+                                                                            : t("bcFragmentPreviewStandalone", "Preview Skip ±3s")}
+                                                                </span>
+                                                            </button>
+                                                        )}
+
                                                         <button
                                                             type="button"
                                                             className="bc-vfp-icon-btn"
                                                             disabled={isVoting}
-                                                            title={t("upvote", "Upvote")}
+                                                            data-bc-tip={t("upvote", "Upvote")}
+                                                            data-bc-tip-align="right"
                                                             aria-label={t("upvote", "Upvote")}
                                                             onClick={() => void handleVote(1, seg.UUID)}
                                                         >
@@ -320,7 +623,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             type="button"
                                                             className="bc-vfp-icon-btn is-danger"
                                                             disabled={isVoting}
-                                                            title={t("downvote", "Downvote")}
+                                                            data-bc-tip={t("downvote", "Downvote")}
+                                                            data-bc-tip-align="right"
                                                             aria-label={t("downvote", "Downvote")}
                                                             onClick={() => void handleVote(0, seg.UUID)}
                                                         >
@@ -332,7 +636,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                         <button
                                                             type="button"
                                                             className="bc-vfp-icon-btn"
-                                                            title={t("copySegmentID", "Copy Segment ID")}
+                                                            data-bc-tip={t("copySegmentID", "Copy Segment ID")}
+                                                            data-bc-tip-align="right"
                                                             aria-label={t("copySegmentID", "Copy Segment ID")}
                                                             onClick={() => callbacks.onCopyText(seg.UUID)}
                                                         >
@@ -346,7 +651,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             <button
                                                                 type="button"
                                                                 className={"bc-vfp-icon-btn" + (isHidden ? " is-active" : "")}
-                                                                title={t("hideSegment", "Hide segment")}
+                                                                data-bc-tip={t("hideSegment", "Hide segment")}
+                                                                data-bc-tip-align="right"
                                                                 aria-label={t("hideSegment", "Hide segment")}
                                                                 onClick={() => callbacks.onToggleHideSegment(seg)}
                                                             >
@@ -370,7 +676,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             <button
                                                                 type="button"
                                                                 className="bc-vfp-icon-btn"
-                                                                title={t("skipSegment", "Skip segment")}
+                                                                data-bc-tip={t("skipSegment", "Skip segment")}
+                                                                data-bc-tip-align="right"
                                                                 aria-label={t("skipSegment", "Skip segment")}
                                                                 onClick={() => callbacks.onSkipSegment(seg)}
                                                             >
@@ -381,11 +688,21 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                             </button>
                                                         )}
                                                     </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+
+                                                    {isPreviewingSeg && snapshot.activePreview && (
+                                                        <div className="bc-vfp-seg-preview-wrap">
+                                                            <StandalonePreviewLiveBar
+                                                                previewState={snapshot.activePreview}
+                                                                accentColor={segAccent}
+                                                            />
+                                                        </div>
+                                                    )}
+                                                </>
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         )}
                     </div>
                 );
@@ -434,7 +751,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                 value={importDraft}
                                 placeholder={t("importSegments", "Import segments")}
                                 aria-label={t("importSegments", "Import segments")}
-                                onChange={(e) => setImportDraft(e.target.value)}
+                                onChange={(event) => setImportDraft(event.target.value)}
+                                onKeyDown={(event) => event.stopPropagation()}
                             />
                             <div className="bc-vfp-import-actions">
                                 <button
@@ -442,7 +760,7 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     className="bc-vfp-btn bc-vfp-btn-sm"
                                     onClick={() => {
                                         setImportDraft("");
-                                        setActiveDrawer("none");
+                                        callbacks.onSelectDrawer("none");
                                     }}
                                 >
                                     {t("cancel", "Cancel")}
@@ -484,13 +802,15 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                         </h2>
                         <span
                             className="bc-vfp-status-pill"
-                            title={
+                            data-bc-tip={
                                 snapshot.loadingSegments
                                     ? t("Loading", "Loading...")
                                     : sortedSegments.length > 0
                                       ? t("sponsorFound", "This video has segments")
                                       : t("sponsor404", "No segments found")
                             }
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="left"
                         >
                             <span
                                 className={`bc-vfp-status-dot ${getStatusDotClass(snapshot)}`}
@@ -505,7 +825,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             type="button"
                             className="bc-vfp-icon-btn"
                             data-action="refresh"
-                            title={t("refreshSegments", "Refresh segments")}
+                            data-bc-tip={t("refreshSegments", "Refresh segments")}
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="right"
                             aria-label={t("refreshSegments", "Refresh segments")}
                             onClick={callbacks.onRefreshSegments}
                         >
@@ -530,7 +852,9 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             type="button"
                             className={"bc-vfp-icon-btn" + (snapshot.channelWhitelisted ? " is-active" : "")}
                             data-action="whitelist"
-                            title={whitelistLabel}
+                            data-bc-tip={whitelistLabel}
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="right"
                             aria-label={whitelistLabel}
                             aria-pressed={snapshot.channelWhitelisted}
                             onClick={callbacks.onToggleWhitelist}
@@ -561,10 +885,12 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             type="button"
                             className="bc-vfp-icon-btn"
                             data-action="collapse"
-                            title={collapseLabel}
+                            data-bc-tip={collapseLabel}
+                            data-bc-tip-pos="bottom"
+                            data-bc-tip-align="right"
                             aria-label={collapseLabel}
                             aria-expanded={!collapsed}
-                            onClick={() => setCollapsed((prev) => !prev)}
+                            onClick={callbacks.onToggleCollapsed}
                         >
                             <svg
                                 viewBox="0 0 16 16"
@@ -590,6 +916,55 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                 {!collapsed && (
                     <>
                         <div className="bc-vfp-body">
+                            {snapshot.fullVideoSegment && (
+                                <div className="bc-vfp-full-banner" data-full-video={snapshot.fullVideoSegment.UUID}>
+                                    <span className="bc-vfp-full-banner-info">
+                                        <span
+                                            className="bc-vfp-cat-dot"
+                                            style={{ backgroundColor: getCategoryColor(snapshot.fullVideoSegment.category) }}
+                                            aria-hidden="true"
+                                        />
+                                        <span className="bc-vfp-full-banner-tag">
+                                            {t("full", "Full Video")}
+                                        </span>
+                                        <span className="bc-vfp-full-banner-name">
+                                            {t(
+                                                `category_${snapshot.fullVideoSegment.category}`,
+                                                shortCategoryName(snapshot.fullVideoSegment.category)
+                                            )}
+                                        </span>
+                                    </span>
+                                    <span className="bc-vfp-full-banner-votes">
+                                        <button
+                                            type="button"
+                                            className="bc-vfp-icon-btn"
+                                            disabled={votingSegmentId === snapshot.fullVideoSegment.UUID}
+                                            data-bc-tip={t("upvote", "Upvote")}
+                                            data-bc-tip-align="right"
+                                            aria-label={t("upvote", "Upvote")}
+                                            onClick={() => void handleVote(1, snapshot.fullVideoSegment!.UUID)}
+                                        >
+                                            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                <path d="M5.5 7.5V13.5H3.2A1.2 1.2 0 0 1 2 12.3V8.7A1.2 1.2 0 0 1 3.2 7.5H5.5ZM5.5 7.5L8.2 2.4A1.1 1.1 0 0 1 10.2 3.1V6H12.7A1.3 1.3 0 0 1 14 7.5L13.1 12.2A1.4 1.4 0 0 1 11.7 13.5H5.5" />
+                                            </svg>
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="bc-vfp-icon-btn is-danger"
+                                            disabled={votingSegmentId === snapshot.fullVideoSegment.UUID}
+                                            data-bc-tip={t("downvote", "Downvote")}
+                                            data-bc-tip-align="right"
+                                            aria-label={t("downvote", "Downvote")}
+                                            onClick={() => void handleVote(0, snapshot.fullVideoSegment!.UUID)}
+                                        >
+                                            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                <path d="M10.5 8.5V2.5H12.8A1.2 1.2 0 0 1 14 3.7V7.3A1.2 1.2 0 0 1 12.8 8.5H10.5ZM10.5 8.5L7.8 13.6A1.1 1.1 0 0 1 5.8 12.9V10H3.3A1.3 1.3 0 0 1 2 8.5L2.9 3.8A1.4 1.4 0 0 1 4.3 2.5H10.5" />
+                                            </svg>
+                                        </button>
+                                    </span>
+                                </div>
+                            )}
+
                             {submitState.isCapturing && showStartBtn && (
                                 <div className="bc-vfp-recording-bar" data-recording="true">
                                     <span className="bc-vfp-recording-meta">
@@ -660,13 +1035,18 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                             type="button"
                                             className={
                                                 "bc-vfp-btn" +
-                                                (snapshot.submitStatus === "failed" ? " bc-vfp-btn-danger" : "") +
+                                                (snapshot.submitStatus === "failed"
+                                                    ? " bc-vfp-btn-danger"
+                                                    : activeDrawer === "drafts"
+                                                      ? " bc-vfp-btn-primary"
+                                                      : "") +
                                                 (!showStartBtn
                                                     ? " bc-vfp-btn-grow bc-vfp-btn-primary"
                                                     : " bc-vfp-btn-fixed")
                                             }
                                             data-action="submit-segments"
                                             disabled={snapshot.submitStatus === "submitting"}
+                                            aria-expanded={activeDrawer === "drafts"}
                                             title={
                                                 t("OpenSubmissionMenu", "Open Submission Menu") +
                                                 (submitKeyLabel ? ` (${submitKeyLabel})` : "")
@@ -694,9 +1074,10 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                     {showClearBtn && (
                                         <button
                                             type="button"
-                                            className="bc-vfp-btn bc-vfp-btn-square"
+                                            className="bc-vfp-btn bc-vfp-btn-square is-delete"
                                             data-action="clear-segments"
-                                            title={t("clearTimes", "Clear Segments")}
+                                            data-bc-tip={t("clearTimes", "Clear Segments")}
+                                            data-bc-tip-align="right"
                                             aria-label={t("clearTimes", "Clear Segments")}
                                             aria-expanded={confirmClear}
                                             onClick={() => setConfirmClear((prev) => !prev)}
@@ -768,6 +1149,35 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                             {showDrawerBar && (
                                 <div className="bc-vfp-drawer-bar">
                                     <div className="bc-vfp-tabs">
+                                        {showDraftsTab && (
+                                            <button
+                                                type="button"
+                                                className={
+                                                    "bc-vfp-tab" + (activeDrawer === "drafts" ? " is-active" : "")
+                                                }
+                                                data-tab="drafts"
+                                                aria-expanded={activeDrawer === "drafts"}
+                                                onClick={() => toggleDrawer("drafts")}
+                                            >
+                                                <span>{t("bcFragmentTabDrafts", "Drafts")}</span>
+                                                <span className="bc-vfp-tab-count">{submitState.totalCount}</span>
+                                                <svg
+                                                    viewBox="0 0 12 12"
+                                                    width="10"
+                                                    height="10"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="1.6"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    className="bc-vfp-tab-caret"
+                                                    aria-hidden="true"
+                                                >
+                                                    <polyline points="2.5 4.5 6 8 9.5 4.5" />
+                                                </svg>
+                                            </button>
+                                        )}
+
                                         {showSegmentsTab && (
                                             <button
                                                 type="button"
@@ -837,7 +1247,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                     "bc-vfp-icon-btn" + (activeDrawer === "import" ? " is-active" : "")
                                                 }
                                                 data-action="import-toggle"
-                                                title={t("importSegments", "Import segments")}
+                                                data-bc-tip={t("importSegments", "Import segments")}
+                                                data-bc-tip-align="right"
                                                 aria-label={t("importSegments", "Import segments")}
                                                 aria-expanded={activeDrawer === "import"}
                                                 onClick={() => toggleDrawer("import")}
@@ -853,7 +1264,8 @@ export const VideoFragmentPanelComponent: React.FC<VideoFragmentPanelProps> = ({
                                                     type="button"
                                                     className="bc-vfp-icon-btn"
                                                     data-action="export"
-                                                    title={t("exportSegments", "Export segments")}
+                                                    data-bc-tip={t("exportSegments", "Export segments")}
+                                                    data-bc-tip-align="right"
                                                     aria-label={t("exportSegments", "Export segments")}
                                                     onClick={callbacks.onExportSegments}
                                                 >

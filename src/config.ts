@@ -30,6 +30,7 @@ import {
 } from "./utils/sponsorRegex";
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
 import type { LanguagePreference } from "./utils/i18n";
+import type { PaidChargingSyncState, PaidChargingUpEntry } from "./utils/paidChargingCore";
 import shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
 export interface Permission {
@@ -78,6 +79,7 @@ interface SBConfig {
     cleanerHideChargingVideos: boolean;
     cleanerChargingListMode: "blocklist" | "allowlist";
     cleanerChargingUpList: Array<{ id: string; name: string }>;
+    cleanerChargingPaidAutoAllow: boolean;
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -122,9 +124,6 @@ interface SBConfig {
     hideDeleteButtonPlayerControls: boolean;
     hideUploadButtonPlayerControls: boolean;
     hideSkipButtonPlayerControls: boolean;
-    hideDiscordLaunches: number;
-    hideDiscordLink: boolean;
-    invidiousInstances: string[];
     serverAddress: string;
     mirrorServerAddresses: string[];
     serverPreferences: ServerPreferences;
@@ -136,23 +135,13 @@ interface SBConfig {
     skipSoundVolume: number;
     skipSoundFadeStart: number;
     checkForUnlistedVideos: boolean;
-    testingServer: boolean;
-    ytInfoPermissionGranted: boolean;
-    allowExperiments: boolean;
-    showDonationLink: boolean;
-    showPopupDonationCount: number;
     showNewFeaturePopups: boolean;
-    donateClicked: number;
-    autoHideInfoButton: boolean;
     autoSkipOnMusicVideos: boolean;
     colorPalette: {
         red: string;
         white: string;
         locked: string;
     };
-    scrollToEditTimeUpdate: boolean;
-    categoryPillUpdate: boolean;
-    showChapterInfoMessage: boolean;
     darkMode: boolean;
     themeMode: "system" | "light" | "dark";
     showCategoryGuidelines: boolean;
@@ -163,9 +152,7 @@ interface SBConfig {
     skipOnSeekToSegment: boolean;
     showSegmentFailedToFetchWarning: boolean;
     allowScrollingToEdit: boolean;
-    showPreviewYoutubeButton: boolean;
     showPortVideoButton: boolean;
-    cleanPopup: boolean;
     enableCache: boolean;
     lifecycleDebug: boolean;
 
@@ -277,6 +264,12 @@ interface SBStorage {
 
     // Highest version whose What's New notice was acknowledged or viewed.
     lastSeenWhatsNewVersion: string | null;
+
+    // Auto-detected Bilibili monthly-charge (Upower) creators and expiry metadata.
+    cleanerChargingPaidUpList: PaidChargingUpEntry[];
+
+    // Last sync state for Bilibili monthly-charge auto-detection.
+    cleanerChargingPaidSyncState: PaidChargingSyncState;
 }
 
 class ConfigClass extends ProtoConfig<SBConfig, SBStorage> {
@@ -514,6 +507,7 @@ const syncDefaults: SBConfig = {
     cleanerHideChargingVideos: true,
     cleanerChargingListMode: "blocklist",
     cleanerChargingUpList: [],
+    cleanerChargingPaidAutoAllow: true,
     cleanerFilterComments: true,
     cleanerFilterStatuses: true,
     cleanerFilterShortVideos: true,
@@ -561,9 +555,6 @@ const syncDefaults: SBConfig = {
     hideDeleteButtonPlayerControls: false,
     hideUploadButtonPlayerControls: false,
     hideSkipButtonPlayerControls: false,
-    hideDiscordLaunches: 0,
-    hideDiscordLink: false,
-    invidiousInstances: ["invidious.snopyta.org"], // leave as default
     serverAddress: CompileConfig.serverAddress,
     mirrorServerAddresses: CompileConfig.mirrorServerAddresses,
     serverPreferences: { migratedFrom: "0.16.0", primary: null, followOfficial: true, excludedIds: [], added: [] },
@@ -575,18 +566,8 @@ const syncDefaults: SBConfig = {
     skipSoundVolume: 0.1,
     skipSoundFadeStart: 1,
     checkForUnlistedVideos: false,
-    testingServer: false,
-    ytInfoPermissionGranted: false,
-    allowExperiments: true,
-    showDonationLink: false,
-    showPopupDonationCount: 0,
     showNewFeaturePopups: false,
-    donateClicked: 0,
-    autoHideInfoButton: true,
     autoSkipOnMusicVideos: false,
-    scrollToEditTimeUpdate: false, // false means the tooltip will be shown
-    categoryPillUpdate: false,
-    showChapterInfoMessage: true,
     darkMode: true,
     themeMode: "system",
     showCategoryGuidelines: true,
@@ -597,9 +578,7 @@ const syncDefaults: SBConfig = {
     skipOnSeekToSegment: false,
     showSegmentFailedToFetchWarning: true,
     allowScrollingToEdit: true,
-    showPreviewYoutubeButton: false,
     showPortVideoButton: false,
-    cleanPopup: false,
     enableCache: true,
     lifecycleDebug: false,
 
@@ -814,7 +793,7 @@ const syncDefaults: SBConfig = {
     }
 };
 
-const localDefaults = {
+const localDefaults: SBStorage = {
     contributionCalendarNewDismissed: false,
     officialServers: null,
     downvotedSegments: {},
@@ -828,6 +807,13 @@ const localDefaults = {
     lastSponsorRegexConfigCheckFailed: false,
     pendingWhatsNewVersion: null,
     lastSeenWhatsNewVersion: null,
+    cleanerChargingPaidUpList: [],
+    cleanerChargingPaidSyncState: {
+        status: "idle",
+        lastSyncedAt: null,
+        error: null,
+        totalCount: 0,
+    },
 };
 
 const Config = new ConfigClass(syncDefaults, localDefaults, migrateOldSyncFormats);

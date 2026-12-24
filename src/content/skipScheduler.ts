@@ -71,8 +71,38 @@ let scheduleGeneration = 0;
 //  intersecting ,  seek , /notice .
 //  intersecting , ().
 let pendingIncludeIntersecting = false;
+let standalonePreviewActive = false;
 
-export function getLastKnownVideoTime() { return lastKnownVideoTime; }
+export function setStandalonePreviewActive(active: boolean): void {
+    const changed = standalonePreviewActive !== active;
+    standalonePreviewActive = active;
+    if (isRuleEngineEnabled()) {
+        getRuleRuntime()?.setStandalonePreviewActive(active);
+        return;
+    }
+    if (!changed) {
+        return;
+    }
+    if (active) {
+        cancelSponsorSchedule();
+        if (isSpeedUpActive()) {
+            void cancelSpeedUp(true, false, false);
+        }
+        if (videoMuted) {
+            const video = getVideo();
+            if (video) {
+                video.muted = false;
+            }
+            videoMuted = false;
+        }
+    } else {
+        const video = getVideo();
+        if (video && !video.paused) {
+            void startSponsorSchedule();
+        }
+    }
+}
+
 export function resetSponsorSkipped() { countedSponsorUuids.clear(); executedSkipRanges = []; }
 function isManuallyCancelledFor(segment: SponsorTime): boolean {
     return isManuallyCancelled(segment);
@@ -111,7 +141,9 @@ function isInsideExecutedRange(start: number, end: number): boolean {
 }
 
 export function resetSchedulerState(restoreMute = false): void {
-    if (restoreMute && videoMuted && getVideo()) getVideo().muted = false;
+    if (restoreMute && videoMuted && getVideo()) {
+        getVideo().muted = false;
+    }
     scheduleGeneration++;
     if (currentSkipSchedule !== null) {
         clearTimeout(currentSkipSchedule);
@@ -141,6 +173,7 @@ export function resetSchedulerState(restoreMute = false): void {
     lastKnownVideoTime.approximateDelay = null;
     executedSkipRanges = [];
     pendingIncludeIntersecting = false;
+    standalonePreviewActive = false;
 }
 
 function emitSkipNoticeRequested(
@@ -176,27 +209,6 @@ function emitSkipButtonStateChanged(enabled: boolean, segment: SponsorTime | nul
     );
 }
 
-function emitSkipExecuted(
-    skipTime: [number, number],
-    skippingSegments: SponsorTime[],
-    autoSkip: boolean,
-    openNotice: boolean,
-    unskipTime: number | null | undefined,
-    source: string
-): void {
-    getContentApp().bus.emit(
-        CONTENT_EVENTS.SKIP_EXECUTED,
-        {
-            skipTime,
-            skippingSegments,
-            autoSkip,
-            openNotice,
-            unskipTime,
-        },
-        { source }
-    );
-}
-
 export function registerSkipScheduler(): void {
     const app = getContentApp();
 
@@ -208,12 +220,7 @@ export function registerSkipScheduler(): void {
     app.commands.register("skip/reskip", ({ segment, forceSeek }) => reskipSponsorTime(segment, forceSeek));
     app.commands.register("skip/execute", (payload) => skipToTime(payload));
     app.commands.register("skip/previewTime", ({ time, unpause, segmentId }) => previewTime(time, unpause, segmentId));
-    app.commands.register("skip/updateVirtualTime", () => updateVirtualTime());
-    app.commands.register("skip/updateWaitingTime", () => updateWaitingTime());
-    app.commands.register("skip/clearWaitingTime", () => clearWaitingTime());
-    app.commands.register("skip/cancelSchedule", () => cancelSponsorSchedule());
     app.commands.register("skip/getVirtualTime", () => getVirtualTime());
-    app.commands.register("skip/getLastKnownVideoTime", () => getLastKnownVideoTime());
     app.commands.register("skip/markRangeExecuted", ({ start, end }) => markRangeExecuted(start, end));
     app.commands.register("skip/recordSkipped", ({ segments, rate }) =>
         recordSkippedSegments(segments, (segment) => (segment.segment[1] - segment.segment[0]) * (1 - 1 / rate), true)
@@ -412,7 +419,14 @@ export async function startSponsorSchedule(
     currentTime?: number,
     includeNonIntersectingSegments = true
 ): Promise<void> {
-    if (isRuleEngineEnabled()) { getRuleRuntime().observe(); return; }
+    if (standalonePreviewActive) {
+        cancelSponsorSchedule();
+        return;
+    }
+    if (isRuleEngineEnabled()) {
+        getRuleRuntime().observe();
+        return;
+    }
     // (PLAYING ) seek 
     if (includeIntersectingSegments) {
         pendingIncludeIntersecting = true;
@@ -1216,12 +1230,20 @@ export function shouldSkip(segment: SponsorTime): boolean {
 }
 
 export function skipToTime({ v, skipTime, skippingSegments, openNotice, forceAutoSkip, unskipTime }: SkipToTimeParams): void {
-    if (isRuleEngineEnabled()) {
-        if (forceAutoSkip && skippingSegments[0]) getRuleRuntime().action({ kind: "skip", id: skippingSegments[0].UUID, forceSeek: true });
-        else getRuleRuntime().observe();
+    if (standalonePreviewActive) {
         return;
     }
-    if (Config.config.disableSkipping) return;
+    if (isRuleEngineEnabled()) {
+        if (forceAutoSkip && skippingSegments[0]) {
+            getRuleRuntime().action({ kind: "skip", id: skippingSegments[0].UUID, forceSeek: true });
+        } else {
+            getRuleRuntime().observe();
+        }
+        return;
+    }
+    if (Config.config.disableSkipping) {
+        return;
+    }
 
     let autoSkip: boolean;
     if (upcomingSkipDecision.consume(`${getVideoID()}:${getCid()}`, skippingSegments.map(segment => segment.UUID))) {
@@ -1342,14 +1364,10 @@ export function skipToTime({ v, skipTime, skippingSegments, openNotice, forceAut
         }
     }
 
-    emitSkipExecuted(skipTime as [number, number], skippingSegments, speedUpDelegated ? true : autoSkip, openNotice, unskipTime, "skipScheduler.skipToTime");
-
     if ((autoSkip && !speedUpDelegated) || isSubmittingSegment) {
         recordSkippedSegments(skippingSegments, () => skipTime[1] - skipTime[0], true);
         markRangeExecuted(skipTime[0], skipTime[1]);
     }
-    // : ,  notice, 
-    //  speedUpManager  skip/markRangeExecuted 
 }
 
 export function unskipSponsorTime(segment: SponsorTime, unskipTime: number = null, forceSeek = false): void {

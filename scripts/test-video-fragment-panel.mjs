@@ -1,16 +1,34 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+    HOLD_REPEAT_FRAME_INTERVAL_MS,
+    HOLD_REPEAT_INITIAL_DELAY_MS,
+    HOLD_REPEAT_SECOND_INTERVAL_MS,
+    STANDALONE_PREVIEW_PADDING_SECONDS,
+    computeStandalonePreviewWindow,
+    createHoldRepeatController,
     detectPageThemeFromColor,
+    evaluateStandalonePreviewTick,
+    getStandalonePreviewPhase,
     getSubmitActionState,
+    normalizeFragmentActionKind,
+    nudgeSegmentBoundaryByFrames,
+    nudgeSegmentBoundaryBySeconds,
+    resolveEffectiveActiveDrawer,
+    resolveEffectiveFrameRate,
+    resolveNextActionType,
     resolveSidebarMountTarget,
     resolveSidebarPanelTheme,
+    resolveSupportedActionTypes,
     shouldShowVideoFragmentPanel,
     sortCommunitySegments,
+    validateDraftSegmentsForSubmit,
 } from "../src/content/videoFragmentPanelCore.ts";
 import { isPageMountReady, readPageMountState } from "../src/document/pageMount.ts";
 import { resolveSettledPageReadyReason } from "../src/content/pageReadinessCore.ts";
 import { stripBilibiliLocalePrefix } from "../src/content/cleanerCore.ts";
+import { GenericUtils, mergeTimestampRanges } from "../src/utils/genericUtils.ts";
+import { createMainWorldScriptEnsurer } from "../src/utils/mainWorldScript.ts";
 
 class FakeComment {
     constructor(data = "") {
@@ -632,3 +650,949 @@ test("sortCommunitySegments orders segments by start time then end time without 
     );
     assert.equal(input[0].UUID, "b");
 });
+
+test("VideoFragmentPanel enforces an 18px bottom gap and pointer-events:auto against Bilibili light-DOM resets without breaking display:none hiding", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const { VIDEO_FRAGMENT_PANEL_STYLES } = await import("../src/components/videoFragmentPanel/videoFragmentPanelStyles.ts");
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const contentCss = fs.readFileSync(path.join(repoRoot, "public/content.css"), "utf8");
+    const panelTsx = fs.readFileSync(path.join(repoRoot, "src/render/VideoFragmentPanel.tsx"), "utf8");
+
+    assert.match(
+        VIDEO_FRAGMENT_PANEL_STYLES,
+        /:host\s*\{[\s\S]*?margin:\s*0\s+0\s+18px\s+0\s*!important;/,
+        "Shadow DOM :host must enforce 18px bottom margin with !important so light-DOM resets cannot zero it out"
+    );
+    assert.match(
+        VIDEO_FRAGMENT_PANEL_STYLES,
+        /:host\s*\{[\s\S]*?pointer-events:\s*auto\s*!important;/,
+        "Shadow DOM :host must restore pointer-events:auto because Bilibili .right-container sets pointer-events:none"
+    );
+    const hostRuleMatch = contentCss.match(
+        /#bcVideoFragmentPanel\[data-bc-role="video-fragment-panel"\]\s*\{([\s\S]*?)\}/
+    );
+    assert.ok(hostRuleMatch, "public/content.css must define explicit spacing for #bcVideoFragmentPanel");
+    assert.match(
+        hostRuleMatch[1],
+        /margin:\s*0\s+0\s+18px\s+0\s*!important;/,
+        "content.css #bcVideoFragmentPanel rule must preserve the 18px bottom gap matching Bilibili sidebar blocks"
+    );
+    assert.match(
+        hostRuleMatch[1],
+        /pointer-events:\s*auto\s*!important;/,
+        "content.css #bcVideoFragmentPanel rule must restore pointer-events:auto inside .right-container-inner"
+    );
+    assert.equal(
+        /display:\s*block\s*!important/.test(hostRuleMatch[1]),
+        false,
+        "content.css must not use !important on display so inline display:none still hides the panel"
+    );
+    assert.ok(
+        panelTsx.includes('host.style.margin = "0 0 18px 0";'),
+        "VideoFragmentPanel must also initialize host.style.margin to 0 0 18px 0"
+    );
+    assert.ok(
+        panelTsx.includes('host.style.pointerEvents = "auto";'),
+        "VideoFragmentPanel must also initialize host.style.pointerEvents to auto"
+    );
+});
+
+test("computeStandalonePreviewWindow builds symmetric +/-3s windows with clamping and handles POI, Full, and incomplete segments", () => {
+    assert.equal(STANDALONE_PREVIEW_PADDING_SECONDS, 3);
+
+    // Normal range inside video
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [20, 35], actionType: "skip" }, 120),
+        {
+            previewStart: 17,
+            previewEnd: 38,
+            fragmentStart: 20,
+            fragmentEnd: 35,
+        }
+    );
+
+    // Start < 3 clamps previewStart to 0
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [1.25, 8.5], actionType: "mute" }, 120),
+        {
+            previewStart: 0,
+            previewEnd: 11.5,
+            fragmentStart: 1.25,
+            fragmentEnd: 8.5,
+        }
+    );
+
+    // End + 3 > duration clamps previewEnd to duration
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [110, 118.8], actionType: "skip" }, 120),
+        {
+            previewStart: 107,
+            previewEnd: 120,
+            fragmentStart: 110,
+            fragmentEnd: 118.8,
+        }
+    );
+
+    // POI jumps directly to the highlight point and plays +3s
+    assert.deepEqual(
+        computeStandalonePreviewWindow({ segment: [45, 45], actionType: "poi" }, 120),
+        {
+            previewStart: 45,
+            previewEnd: 48,
+            fragmentStart: 45,
+            fragmentEnd: 45,
+        }
+    );
+
+    // Full-video, empty, zero-length, and incomplete 1-bound segments return null
+    assert.equal(computeStandalonePreviewWindow({ segment: [0, 0], actionType: "full" }, 120), null);
+    assert.equal(computeStandalonePreviewWindow({ segment: [15], actionType: "skip" }, 120), null);
+    assert.equal(computeStandalonePreviewWindow({ segment: [15, 15], actionType: "skip" }, 120), null);
+    assert.equal(computeStandalonePreviewWindow({ segment: [], actionType: "skip" }, 120), null);
+});
+
+test("getStandalonePreviewPhase transitions cleanly through lead-in, inside, lead-out, and ended", () => {
+    const win = {
+        previewStart: 17,
+        previewEnd: 38,
+        fragmentStart: 20,
+        fragmentEnd: 35,
+    };
+    assert.equal(getStandalonePreviewPhase(17, win), "lead-in");
+    assert.equal(getStandalonePreviewPhase(19.99, win), "lead-in");
+    assert.equal(getStandalonePreviewPhase(20, win), "inside");
+    assert.equal(getStandalonePreviewPhase(27.5, win), "inside");
+    assert.equal(getStandalonePreviewPhase(35, win), "inside");
+    assert.equal(getStandalonePreviewPhase(35.01, win), "lead-out");
+    assert.equal(getStandalonePreviewPhase(37.95, win), "lead-out");
+    assert.equal(getStandalonePreviewPhase(37.985, win), "ended");
+    assert.equal(getStandalonePreviewPhase(38.1, win), "ended");
+    assert.equal(getStandalonePreviewPhase(Number.NaN, win), "ended");
+});
+
+test("evaluateStandalonePreviewTick skips directly across skip fragments, mutes across mute fragments, and stops at previewEnd", () => {
+    const skipState = {
+        action: "skip",
+        hasSkipped: false,
+        previewStart: 17,
+        previewEnd: 38,
+        fragmentStart: 20,
+        fragmentEnd: 35,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(17.5, skipState), {
+        kind: "continue",
+        phase: "lead-in",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(19.98, skipState), {
+        kind: "jump",
+        targetTime: 35,
+    });
+    const afterSkip = { ...skipState, hasSkipped: true };
+    assert.deepEqual(evaluateStandalonePreviewTick(35.0, afterSkip), {
+        kind: "continue",
+        phase: "lead-out",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(37.99, afterSkip), {
+        kind: "stop",
+        stopTime: 38,
+    });
+
+    // Skip fragment ending at end of video stops immediately at fragmentStart without playing the fragment
+    const outroSkip = {
+        action: "skip",
+        hasSkipped: false,
+        previewStart: 107,
+        previewEnd: 120,
+        fragmentStart: 110,
+        fragmentEnd: 120,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(110, outroSkip), {
+        kind: "stop",
+        stopTime: 120,
+    });
+
+    // Mute fragment plays unmuted during lead-in/lead-out and muted while inside
+    const muteState = {
+        action: "mute",
+        hasSkipped: false,
+        previewStart: 17,
+        previewEnd: 38,
+        fragmentStart: 20,
+        fragmentEnd: 35,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(18.5, muteState), {
+        kind: "continue",
+        phase: "lead-in",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(25, muteState), {
+        kind: "continue",
+        phase: "inside",
+        muted: true,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(36, muteState), {
+        kind: "continue",
+        phase: "lead-out",
+        muted: false,
+    });
+
+    // POI plays from highlight point to +3s
+    const poiState = {
+        action: "poi",
+        hasSkipped: false,
+        previewStart: 45,
+        previewEnd: 48,
+        fragmentStart: 45,
+        fragmentEnd: 45,
+    };
+    assert.deepEqual(evaluateStandalonePreviewTick(46, poiState), {
+        kind: "continue",
+        phase: "lead-out",
+        muted: false,
+    });
+    assert.deepEqual(evaluateStandalonePreviewTick(48, poiState), {
+        kind: "stop",
+        stopTime: 48,
+    });
+});
+
+test("nudgeSegmentBoundaryByFrames steps accurately by 1f, 5f, and 1s while respecting bounds and minimum frame gap", () => {
+    // 25 fps => 1 frame = 0.04s
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 0, 1, 25, 100, "skip"), [10.04, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 0, -5, 25, 100, "skip"), [9.8, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 1, 25, 25, 100, "skip"), [10, 21]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([10, 20], 1, -1, 25, 100, "skip"), [10, 19.96]);
+
+    // Clamps to [0, duration]
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([0.02, 10], 0, -5, 25, 100, "skip"), [0, 10]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([90, 99.98], 1, 5, 25, 100, "skip"), [90, 100]);
+
+    // Prevents start >= end by preserving at least one frame gap
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([19.92, 20], 0, 10, 25, 100, "skip"), [19.96, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([19.92, 20], 1, -10, 25, 100, "skip"), [19.92, 19.96]);
+
+    // POI keeps both timestamps identical
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([30, 30], 0, 1, 25, 100, "poi"), [30.04, 30.04]);
+
+    // Incomplete 1-bound draft steps start without inventing an end
+    assert.deepEqual(nudgeSegmentBoundaryByFrames([12], 0, 1, 25, 100, "skip"), [12.04]);
+});
+
+test("nudgeSegmentBoundaryBySeconds steps exact +/-1s and +/-5s even on fractional FPS while respecting bounds and min frame gap", () => {
+    // 29.97 fps => +/-1s and +/-5s stay exact to the millisecond instead of drifting to 1.001s
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 0, -1, 29.97, 100, "skip"), [9, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 0, 1, 29.97, 100, "skip"), [11, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 1, 5, 59.94, 100, "skip"), [10, 25]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([10, 20], 1, -5, 59.94, 100, "skip"), [10, 15]);
+
+    // Clamps cleanly to [0, duration]
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([0.4, 10], 0, -1, 30, 100, "skip"), [0, 10]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([90, 99.6], 1, 1, 30, 100, "skip"), [90, 100]);
+
+    // Preserves at least 1-frame gap when stepping across the opposite boundary
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([19.5, 20], 0, 1, 25, 100, "skip"), [19.96, 20]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([19.5, 20], 1, -1, 25, 100, "skip"), [19.5, 19.54]);
+
+    // POI and 1-bound incomplete draft
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([30, 30], 0, 1, 29.97, 100, "poi"), [31, 31]);
+    assert.deepEqual(nudgeSegmentBoundaryBySeconds([12], 0, -1, 29.97, 100, "skip"), [11]);
+});
+
+test("createHoldRepeatController fires once immediately, ignores quick release, repeats after delay, and stops cleanly", () => {
+    assert.ok(HOLD_REPEAT_INITIAL_DELAY_MS >= 250 && HOLD_REPEAT_INITIAL_DELAY_MS <= 500);
+    assert.ok(HOLD_REPEAT_FRAME_INTERVAL_MS >= 40 && HOLD_REPEAT_FRAME_INTERVAL_MS <= 150);
+    assert.ok(HOLD_REPEAT_SECOND_INTERVAL_MS >= 80 && HOLD_REPEAT_SECOND_INTERVAL_MS <= 250);
+
+    let nextId = 1;
+    const timeouts = new Map();
+    const intervals = new Map();
+    const scheduler = {
+        setTimeout(fn, ms) {
+            const id = nextId++;
+            timeouts.set(id, { fn, ms });
+            return id;
+        },
+        clearTimeout(id) {
+            timeouts.delete(id);
+        },
+        setInterval(fn, ms) {
+            const id = nextId++;
+            intervals.set(id, { fn, ms });
+            return id;
+        },
+        clearInterval(id) {
+            intervals.delete(id);
+        },
+    };
+
+    const controller = createHoldRepeatController({ initialDelayMs: 350, scheduler });
+
+    // Quick click: start -> immediate step -> stop before delay -> zero repeats
+    let clicks = 0;
+    controller.start(() => {
+        clicks += 1;
+    }, 80);
+    assert.equal(clicks, 1);
+    assert.equal(controller.isActive(), true);
+    assert.equal(timeouts.size, 1);
+    assert.equal(intervals.size, 0);
+    controller.stop();
+    assert.equal(controller.isActive(), false);
+    assert.equal(timeouts.size, 0);
+    assert.equal(intervals.size, 0);
+    assert.equal(clicks, 1);
+
+    // Long press: immediate step + delay trigger + 3 interval ticks -> stop clears timers
+    let holds = 0;
+    controller.start(() => {
+        holds += 1;
+    }, 130);
+    assert.equal(holds, 1);
+    const delayEntry = [...timeouts.values()][0];
+    assert.equal(delayEntry.ms, 350);
+    delayEntry.fn();
+    assert.equal(holds, 2);
+    assert.equal(intervals.size, 1);
+    const intervalEntry = [...intervals.values()][0];
+    assert.equal(intervalEntry.ms, 130);
+    intervalEntry.fn();
+    intervalEntry.fn();
+    intervalEntry.fn();
+    assert.equal(holds, 5);
+    controller.stop();
+    assert.equal(intervals.size, 0);
+    assert.equal(controller.isActive(), false);
+    // Calling stale interval callback after stop must not step
+    intervalEntry.fn();
+    assert.equal(holds, 5);
+});
+
+test("resolveEffectiveFrameRate, action type resolution, and draft validation enforce clean defaults and invariants", () => {
+    assert.equal(resolveEffectiveFrameRate(59.94, 30), 59.94);
+    assert.equal(resolveEffectiveFrameRate(0, 24), 24);
+    assert.equal(resolveEffectiveFrameRate(Number.NaN, 500), 30);
+    assert.equal(normalizeFragmentActionKind("mute"), "mute");
+    assert.equal(normalizeFragmentActionKind("invalid"), "skip");
+
+    const support = {
+        sponsor: ["skip", "mute", "full"],
+        poi_highlight: ["poi"],
+        intro: ["skip", "mute"],
+    };
+    assert.deepEqual(resolveSupportedActionTypes("sponsor", support), ["skip", "mute", "full"]);
+    assert.deepEqual(resolveSupportedActionTypes("poi_highlight", support), ["poi"]);
+    assert.deepEqual(resolveSupportedActionTypes("unknown", support), ["skip"]);
+
+    assert.equal(resolveNextActionType("poi_highlight", "skip", support), "poi");
+    assert.equal(resolveNextActionType("intro", "mute", support), "mute");
+    assert.equal(resolveNextActionType("intro", "full", support), "skip");
+    assert.equal(resolveNextActionType("chooseACategory", "poi", support), "skip");
+
+    assert.deepEqual(
+        validateDraftSegmentsForSubmit([
+            { UUID: "d1", category: "sponsor", segment: [10, 20], actionType: "skip" },
+            { UUID: "d2", category: "chooseACategory", segment: [30], actionType: "skip" },
+            { UUID: "d3", category: "sponsor", segment: [0, 0], actionType: "full" },
+            { UUID: "d4", category: "poi_highlight", segment: [55, 55], actionType: "poi" },
+        ]),
+        {
+            valid: false,
+            missingCategoryIds: ["d2"],
+            incompleteIds: ["d2"],
+        }
+    );
+
+    assert.deepEqual(
+        validateDraftSegmentsForSubmit([
+            { UUID: "d1", category: "sponsor", segment: [10, 20], actionType: "skip" },
+            { UUID: "d3", category: "sponsor", segment: [0, 0], actionType: "full" },
+            { UUID: "d4", category: "poi_highlight", segment: [55, 55], actionType: "poi" },
+        ]),
+        {
+            valid: true,
+            missingCategoryIds: [],
+            incompleteIds: [],
+        }
+    );
+});
+
+test("all legacy original-repo UI files and antd imports are completely removed from src/", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const removedLegacyFiles = [
+        "src/render/SubmissionNotice.tsx",
+        "src/components/SubmissionNoticeComponent.tsx",
+        "src/components/SponsorTimeEditComponent.tsx",
+        "src/components/NoticeComponent.tsx",
+        "src/components/NoticeTextSectionComponent.tsx",
+        "src/render/GenericNotice.tsx",
+        "src/render/RectangleTooltip.tsx",
+        "src/components/SelectorComponent.tsx",
+        "src/render/CategoryPill.tsx",
+        "src/components/CategoryPillComponent.tsx",
+        "src/render/PersistedTooltip.tsx",
+        "src/render/ChapterVote.tsx",
+        "src/components/ChapterVoteComponent.tsx",
+        "src/render/Tooltip.tsx",
+        "src/components/Tooltip.tsx",
+        "src/components/component-types.ts",
+        "src/components/SkipNoticeComponent.tsx",
+        "src/components/StackNoticeComponent.tsx",
+        "src/components/icon/refresh.tsx",
+        "src/render/playerMessage.ts",
+        "src/svg-icons/sb_svg.tsx",
+        "src/svg-icons/pencil_svg.tsx",
+        "src/svg-icons/thumbs_up_svg.tsx",
+        "src/svg-icons/thumbs_down_svg.tsx",
+    ];
+    for (const rel of removedLegacyFiles) {
+        assert.equal(
+            fs.existsSync(path.join(repoRoot, rel)),
+            false,
+            `Legacy original-repo UI file must stay removed: ${rel}`
+        );
+    }
+
+    const walk = (dir, out = []) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                walk(full, out);
+            } else if (/\.(ts|tsx|js|jsx)$/.test(entry.name)) {
+                out.push(full);
+            }
+        }
+        return out;
+    };
+
+    const srcFiles = walk(path.join(repoRoot, "src"));
+    for (const file of srcFiles) {
+        const content = fs.readFileSync(file, "utf8");
+        assert.equal(
+            /from\s+["'](?:antd|@ant-design\/)/.test(content),
+            false,
+            `antd import must not exist in ${path.relative(repoRoot, file)}`
+        );
+    }
+
+    const en = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/en/messages.json"), "utf8"));
+    const zhTw = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/zh_TW/messages.json"), "utf8"));
+    const requiredKeys = [
+        "actionType",
+        "poi",
+        "bcFragmentTabDrafts",
+        "bcFragmentNoDrafts",
+        "bcFragmentStart",
+        "bcFragmentEnd",
+        "bcFragmentPoint",
+        "bcFragmentGoTo",
+        "bcFragmentNow",
+        "bcFragmentSetNowTitle",
+        "bcFragmentSeekFrame",
+        "bcFragmentPrevFrame",
+        "bcFragmentNextFrame",
+        "bcFragmentPrevSecond",
+        "bcFragmentNextSecond",
+        "bcFragmentHoldToRepeatHint",
+        "bcFragmentPreviewOnlyThisSegment",
+        "bcFragmentPreviewStandalone",
+        "bcFragmentPreviewStandaloneTooltip",
+        "bcFragmentPreviewMute",
+        "bcFragmentPreviewMuteTooltip",
+        "bcFragmentPreviewPoi",
+        "bcFragmentPreviewPoiTooltip",
+        "bcFragmentPreviewStop",
+        "bcFragmentPreviewLeadIn",
+        "bcFragmentPreviewInside",
+        "bcFragmentPreviewMuted",
+        "bcFragmentPreviewSkipped",
+        "bcFragmentPreviewLeadOut",
+        "bcFragmentPreviewDone",
+        "bcFragmentIncompleteDraft",
+        "bcFragmentUsernamePlaceholder",
+        "bcFragmentSaveAndSubmit",
+        "bcSkipToastPauseTimer",
+        "bcSkipToastResumeTimer",
+    ];
+    for (const key of requiredKeys) {
+        assert.ok(en[key]?.message, `Missing EN locale message for ${key}`);
+        assert.ok(zhTw[key]?.message, `Missing zh_TW locale message for ${key}`);
+    }
+});
+
+test("mergeTimestampRanges merges unsorted, overlapping, adjacent, contained, reversed, and skips invalid entries", () => {
+    assert.deepEqual(mergeTimestampRanges([]), []);
+    assert.deepEqual(mergeTimestampRanges([[5, 10]]), [[5, 10]]);
+    assert.deepEqual(
+        mergeTimestampRanges([
+            [20, 10],
+            [0, 5],
+            [5, 12],
+            [15, 18],
+            [25, 30],
+            [26, 28],
+            [Number.NaN, 10],
+            [1, Number.POSITIVE_INFINITY],
+            [42],
+        ]),
+        [
+            [0, 20],
+            [25, 30],
+        ]
+    );
+    assert.deepEqual(
+        mergeTimestampRanges([
+            [30, 40],
+            [10, 20],
+            [0, 5],
+        ]),
+        [
+            [0, 5],
+            [10, 20],
+            [30, 40],
+        ]
+    );
+});
+
+test("GenericUtils.getLuminance handles uppercase, shorthand, and malformed colors safely and indexesOf finds all matches", () => {
+    assert.equal(Math.round(GenericUtils.getLuminance("#FFFFFF")), 255);
+    assert.equal(Math.round(GenericUtils.getLuminance("#fff")), 255);
+    assert.equal(Math.round(GenericUtils.getLuminance("ffffff")), 255);
+    assert.equal(GenericUtils.getLuminance("#000000"), 0);
+    assert.equal(GenericUtils.getLuminance("not-a-color"), 0);
+    assert.equal(
+        Math.round(GenericUtils.getLuminance("#00D4D6")),
+        Math.round(GenericUtils.getLuminance("#00d4d6"))
+    );
+    assert.deepEqual(GenericUtils.indexesOf([3, 1, 3, 2, 3], 3), [0, 2, 4]);
+    assert.deepEqual(GenericUtils.indexesOf([1, 2], 9), []);
+});
+
+test("first-principles cleanup invariants: dead deps, dead files, and bloated web_accessible_resources stay removed", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const repoRoot = process.cwd();
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+    const allDeps = { ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) };
+    for (const removedDep of ["antd", "@ant-design/icons", "content-scripts-register-polyfill"]) {
+        assert.equal(removedDep in allDeps, false, `Unused dependency ${removedDep} must stay removed`);
+    }
+
+    for (const removedPath of [
+        "src/config/configUtils.ts",
+        "src/utils/animationUtils.ts",
+        "src/permissions.ts",
+        "public/permissions",
+    ]) {
+        assert.equal(
+            fs.existsSync(path.join(repoRoot, removedPath)),
+            false,
+            `Dead path ${removedPath} must stay removed`
+        );
+    }
+
+    const expectedWar = [
+        "icons/beep.ogg",
+        "content.css",
+        "js/document.js",
+        "_locales/en/messages.json",
+        "_locales/zh_TW/messages.json",
+    ];
+    for (const manifestExtra of [
+        "manifest/chrome-manifest-extra.json",
+        "manifest/firefox-manifest-extra.json",
+        "manifest/safari-manifest-extra.json",
+    ]) {
+        const parsed = JSON.parse(fs.readFileSync(path.join(repoRoot, manifestExtra), "utf8"));
+        const resources = Array.isArray(parsed.web_accessible_resources)
+            ? typeof parsed.web_accessible_resources[0] === "string"
+                ? parsed.web_accessible_resources
+                : parsed.web_accessible_resources[0]?.resources
+            : [];
+        assert.deepEqual(resources, expectedWar, `${manifestExtra} must expose only the minimal runtime WAR set`);
+        const optPerms = parsed.optional_permissions || [];
+        assert.equal(optPerms.includes("webNavigation"), false, `${manifestExtra} must not request unused webNavigation`);
+    }
+});
+
+test("createMainWorldScriptEnsurer coalesces concurrent startup + onInstalled calls without duplicate registration", async () => {
+    const registered = new Set();
+    let getCalls = 0;
+    let registerCalls = 0;
+    let updateCalls = 0;
+
+    const api = {
+        async getRegisteredContentScripts({ ids }) {
+            getCalls++;
+            await new Promise((resolve) => setTimeout(resolve, 15));
+            return ids.filter((id) => registered.has(id)).map((id) => ({ id }));
+        },
+        async registerContentScripts(scripts) {
+            registerCalls++;
+            for (const script of scripts) {
+                if (registered.has(script.id)) {
+                    throw new Error(`Duplicate script ID '${script.id}'`);
+                }
+                registered.add(script.id);
+            }
+        },
+        async updateContentScripts(scripts) {
+            updateCalls++;
+            for (const script of scripts) {
+                if (!registered.has(script.id)) {
+                    throw new Error(`Nonexistent script ID '${script.id}'`);
+                }
+            }
+        },
+    };
+
+    const ensure = createMainWorldScriptEnsurer(() => api, { id: "bsb-document-main" });
+
+    // Simulate top-level SW startup and chrome.runtime.onInstalled firing concurrently
+    await Promise.all([ensure(), ensure(), ensure()]);
+    assert.equal(getCalls, 1, "Concurrent callers must coalesce into a single getRegisteredContentScripts call");
+    assert.equal(registerCalls, 1, "Concurrent callers must register only once");
+    assert.equal(updateCalls, 0);
+
+    // Subsequent call (e.g. extension update on warm SW) updates cleanly
+    await ensure();
+    assert.equal(getCalls, 2);
+    assert.equal(registerCalls, 1);
+    assert.equal(updateCalls, 1);
+});
+
+test("createMainWorldScriptEnsurer recovers from external Duplicate script ID and Nonexistent script ID races", async () => {
+    let updateCount = 0;
+    let registerCount = 0;
+
+    // Case 1: Cross-worker race where getRegisteredContentScripts returned [] but registerContentScripts throws Duplicate
+    const duplicateRaceApi = {
+        async getRegisteredContentScripts() {
+            return [];
+        },
+        async registerContentScripts() {
+            registerCount++;
+            throw new Error("Duplicate script ID 'bsb-document-main'");
+        },
+        async updateContentScripts() {
+            updateCount++;
+        },
+    };
+    const ensureDup = createMainWorldScriptEnsurer(() => duplicateRaceApi, { id: "bsb-document-main" });
+    await ensureDup();
+    assert.equal(registerCount, 1);
+    assert.equal(updateCount, 1, "Must fall back to updateContentScripts on Duplicate script ID error");
+
+    // Case 2: Opposite race where script vanished between getRegisteredContentScripts and updateContentScripts
+    let regFallbackCount = 0;
+    const missingRaceApi = {
+        async getRegisteredContentScripts() {
+            return [{ id: "bsb-document-main" }];
+        },
+        async updateContentScripts() {
+            throw new Error("Nonexistent script ID 'bsb-document-main'");
+        },
+        async registerContentScripts() {
+            regFallbackCount++;
+        },
+    };
+    const ensureMissing = createMainWorldScriptEnsurer(() => missingRaceApi, { id: "bsb-document-main" });
+    await ensureMissing();
+    assert.equal(regFallbackCount, 1, "Must fall back to registerContentScripts on Nonexistent script ID error");
+
+    // Case 3: Unrelated error propagates and clears in-flight lock so next call can retry
+    let attempts = 0;
+    const transientErrApi = {
+        async getRegisteredContentScripts() {
+            attempts++;
+            if (attempts === 1) {
+                throw new Error("Transient IPC failure");
+            }
+            return [];
+        },
+        async registerContentScripts() {
+            return undefined;
+        },
+        async updateContentScripts() {
+            return undefined;
+        },
+    };
+    const ensureRetry = createMainWorldScriptEnsurer(() => transientErrApi, { id: "bsb-document-main" });
+    await assert.rejects(() => ensureRetry(), /Transient IPC failure/);
+    await ensureRetry();
+    assert.equal(attempts, 2, "In-flight lock must reset after rejection so retries succeed");
+});
+
+test("every icon-only button and link across src/**/*.tsx exposes tips text and aria-label", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const repoRoot = process.cwd();
+
+    const collectFiles = (dir, out = []) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+            const fullPath = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                collectFiles(fullPath, out);
+            } else if (entry.name.endsWith(".tsx")) {
+                out.push(fullPath);
+            }
+        }
+        return out;
+    };
+
+    const tsxFiles = collectFiles(path.join(repoRoot, "src"));
+    const violations = [];
+    let checkedIconButtons = 0;
+
+    for (const file of tsxFiles) {
+        const src = fs.readFileSync(file, "utf8");
+        const openRe = /<(button|a)\b/g;
+        let match;
+        while ((match = openRe.exec(src))) {
+            const tag = match[1];
+            const start = match.index;
+            const line = src.slice(0, start).split("\n").length;
+            let i = start + match[0].length;
+            let brace = 0;
+            let quote = null;
+            while (i < src.length) {
+                const ch = src[i];
+                if (quote) {
+                    if (ch === "\\" && quote !== "`") {
+                        i += 2;
+                        continue;
+                    }
+                    if (ch === quote) {
+                        quote = null;
+                    }
+                    i += 1;
+                    continue;
+                }
+                if (ch === "\"" || ch === "'" || ch === "`") {
+                    quote = ch;
+                    i += 1;
+                    continue;
+                }
+                if (ch === "{") {
+                    brace += 1;
+                    i += 1;
+                    continue;
+                }
+                if (ch === "}") {
+                    brace = Math.max(0, brace - 1);
+                    i += 1;
+                    continue;
+                }
+                if (brace === 0 && ch === ">") {
+                    break;
+                }
+                i += 1;
+            }
+            const openTag = src.slice(start, i + 1);
+            const selfClosing = openTag.endsWith("/>");
+            let body = "";
+            if (!selfClosing) {
+                const closeRe = new RegExp(`</?${tag}\\b`, "g");
+                closeRe.lastIndex = i + 1;
+                let depth = 1;
+                let closeMatch;
+                while ((closeMatch = closeRe.exec(src))) {
+                    if (closeMatch[0].startsWith("</")) {
+                        depth -= 1;
+                    } else {
+                        depth += 1;
+                    }
+                    if (depth === 0) {
+                        body = src.slice(i + 1, closeMatch.index);
+                        break;
+                    }
+                }
+            }
+
+            const strippedBody = body
+                .replace(/<svg[\s\S]*?<\/svg>/g, "")
+                .replace(/<img[^>]*\/?>/g, "")
+                .replace(/\{\/\*[\s\S]*?\*\/\}/g, "")
+                .replace(/<[^>]+>/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+
+            const isIconOrSymbolOnly =
+                strippedBody === "" ||
+                strippedBody === "×" ||
+                strippedBody === "✕" ||
+                strippedBody === "+" ||
+                strippedBody === "-" ||
+                strippedBody === "−" ||
+                strippedBody === "&times;";
+
+            if (!isIconOrSymbolOnly) {
+                continue;
+            }
+
+            // Custom heatmap cells manage their own floating React tooltip via aria-describedby.
+            if (/\baria-describedby=/.test(openTag)) {
+                continue;
+            }
+
+            checkedIconButtons += 1;
+            const hasTip = /\bdata-bc-tip=/.test(openTag) || /\btitle=/.test(openTag);
+            const hasAriaLabel = /\baria-label=/.test(openTag);
+            if (!hasTip || !hasAriaLabel) {
+                violations.push(
+                    `${path.relative(repoRoot, file)}:${line} <${tag}> missing ${!hasTip ? "tip" : ""}${
+                        !hasTip && !hasAriaLabel ? "+" : ""
+                    }${!hasAriaLabel ? "aria-label" : ""}`
+                );
+            }
+        }
+    }
+
+    assert.ok(checkedIconButtons >= 25, `Expected to audit >=25 icon-only buttons, audited ${checkedIconButtons}`);
+    assert.deepEqual(violations, [], `Icon-only buttons missing tips/aria-label:\n${violations.join("\n")}`);
+});
+
+test("resolveEffectiveActiveDrawer keeps Drafts expanded by default whenever drafts exist unless manually collapsed", () => {
+    // 0 drafts -> stays none
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 0,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+    // >=1 draft and not manually collapsed -> auto-opens drafts
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 1,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "drafts"
+    );
+    // Manually collapsed -> respects user choice
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 2,
+            userCollapsedDrafts: true,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+    // Another tab active -> does not hijack user tab
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "segments",
+            draftCount: 1,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "segments"
+    );
+    // Drafts cleared while drafts drawer was open -> collapses back to none
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "drafts",
+            draftCount: 0,
+            userCollapsedDrafts: false,
+            hideUploadControls: false,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+    // Upload controls hidden -> drafts never auto-open
+    assert.equal(
+        resolveEffectiveActiveDrawer({
+            currentDrawer: "none",
+            draftCount: 1,
+            userCollapsedDrafts: false,
+            hideUploadControls: true,
+            hideInfoSection: false,
+            chapterCount: 0,
+        }),
+        "none"
+    );
+});
+
+test("DraftFragmentCard and sidebar styles enforce top-left preview icon, unified Go to/Now header, flanking frame icons, and clean toolbar", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const repoRoot = process.cwd();
+
+    const cardSrc = fs.readFileSync(
+        path.join(repoRoot, "src/components/videoFragmentPanel/DraftFragmentCard.tsx"),
+        "utf8"
+    );
+    const panelSrc = fs.readFileSync(
+        path.join(repoRoot, "src/components/videoFragmentPanel/VideoFragmentPanelComponent.tsx"),
+        "utf8"
+    );
+    const stylesSrc = fs.readFileSync(
+        path.join(repoRoot, "src/components/videoFragmentPanel/videoFragmentPanelStyles.ts"),
+        "utf8"
+    );
+
+    assert.ok(cardSrc.includes("bc-vfp-bound-grid"), "DraftFragmentCard must use 2-column .bc-vfp-bound-grid");
+    assert.ok(cardSrc.includes("bc-vfp-icon-btn is-preview"), "Preview button must be an icon button in top-left corner");
+    assert.ok(cardSrc.includes("bc-vfp-icon-btn is-delete"), "Draft delete button must use semantic red .is-delete");
+    assert.ok(cardSrc.includes("bc-vfp-bound-text-btn is-start"), "Go to must be a unified text button at start");
+    assert.ok(cardSrc.includes("bc-vfp-bound-text-btn is-end"), "Now must be a unified text button at end");
+    assert.ok(cardSrc.includes("bc-vfp-time-editor"), "Frame and second steppers must flank the time editor");
+    assert.ok(cardSrc.includes("bc-vfp-frame-icon-btn"), "Prev/Next frame and second buttons must be icon-only");
+    assert.ok(cardSrc.includes('data-action="sec-dec"'), "Previous second button must exist around time editor");
+    assert.ok(cardSrc.includes('data-action="sec-inc"'), "Next second button must exist around time editor");
+    assert.ok(cardSrc.includes("createHoldRepeatController"), "Stepper buttons must use hold-repeat controller");
+    assert.ok(cardSrc.includes("onPointerDown"), "Stepper buttons must support pointer long-press");
+    assert.equal(cardSrc.includes("shiftKey"), false, "Stepper buttons must not rely on Shift modifier key");
+    assert.equal(cardSrc.includes("altKey"), false, "Stepper buttons must not rely on Alt modifier key");
+    assert.equal(panelSrc.includes("bc-vfp-fps-chip"), false, "FPS tag must be removed from drafts toolbar");
+    assert.equal(panelSrc.includes("export-drafts"), false, "Draft export icon must be removed from drafts toolbar");
+    assert.ok(
+        panelSrc.includes("bcFragmentPreviewOnlyThisSegment"),
+        "Preview checkbox must be labeled Only skip this segment during preview"
+    );
+    assert.ok(
+        panelSrc.includes("bc-vfp-btn bc-vfp-btn-square is-delete"),
+        "Clear segments trash button must use semantic red .is-delete"
+    );
+    assert.ok(
+        stylesSrc.includes("grid-template-columns: repeat(2, minmax(0, 1fr))"),
+        "Sidebar styles must render Start & End side-by-side on one row"
+    );
+    assert.ok(
+        stylesSrc.includes("grid-template-columns: 1fr auto 1fr"),
+        "Boundary header must center timer title between Go to and Now"
+    );
+    assert.ok(
+        stylesSrc.includes("[data-bc-tip]:hover::after"),
+        "Sidebar Shadow-DOM styles must render instant [data-bc-tip] tooltips on hover/focus"
+    );
+});
+
+
+
+
+
+

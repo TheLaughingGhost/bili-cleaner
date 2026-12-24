@@ -20,7 +20,9 @@ function ControlMenu({ openOptionsAt, openWhatsNew, pendingWhatsNewVersion }: Co
             <button
                 type="button"
                 className={`sbHeaderIconBtn sbWhatsNewIconBtn${pendingWhatsNewVersion ? " has-unread" : ""}`}
-                title={whatsNewLabel}
+                data-bc-tip={whatsNewLabel}
+                data-bc-tip-pos="bottom"
+                data-bc-tip-align="right"
                 aria-label={whatsNewLabel}
                 onClick={openWhatsNew}
             >
@@ -46,7 +48,9 @@ function ControlMenu({ openOptionsAt, openWhatsNew, pendingWhatsNewVersion }: Co
                 target="_blank"
                 rel="noopener noreferrer"
                 className="sbHeaderIconBtn sbGithubIconBtn"
-                title="GitHub"
+                data-bc-tip="GitHub"
+                data-bc-tip-pos="bottom"
+                data-bc-tip-align="right"
                 aria-label="GitHub"
             >
                 <svg
@@ -63,7 +67,9 @@ function ControlMenu({ openOptionsAt, openWhatsNew, pendingWhatsNewVersion }: Co
             <button
                 type="button"
                 className="sbHeaderIconBtn sbSettingsIconBtn"
-                title={optionsLabel}
+                data-bc-tip={optionsLabel}
+                data-bc-tip-pos="bottom"
+                data-bc-tip-align="right"
                 aria-label={optionsLabel}
                 onClick={() => openOptionsAt("cleaner")}
             >

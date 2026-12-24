@@ -1,6 +1,6 @@
 import { objectToURI } from "./index";
 import Config from "../config";
-import GenericNotice, { NoticeOptions } from "../render/GenericNotice";
+import { showMessage } from "../render/MessageNotice";
 import { asyncRequestToServer } from "../requests/requests";
 import { getHash } from "../utils/hash";
 
@@ -16,58 +16,23 @@ export async function openWarningDialog(): Promise<void> {
         values: ["warningReason"],
     });
 
-    if (userInfo.ok) {
-        const warningReason = JSON.parse(userInfo.responseText)?.warningReason;
-        const publicUserID = await getHash(Config.config.userID);
-        const userNameData = await asyncRequestToServer(
-            "GET",
-            "/api/getUsername?userID=" + encodeURIComponent(Config.config.userID) + "&publicUserID=" + encodeURIComponent(publicUserID)
-        );
-        const userName = userNameData.ok ? JSON.parse(userNameData.responseText).userName : "";
-
-        let notice: GenericNotice = null;
-        const options: NoticeOptions = {
-            title: chrome.i18n.getMessage("deArrowMessageReceived"),
-            textBoxes: [
-                {
-                    text: chrome.i18n.getMessage("warningChatInfo"),
-                    icon: null,
-                },
-                ...warningReason.split("\n").map((reason) => ({
-                    text: reason,
-                    icon: null,
-                })),
-            ],
-            buttons: [
-                {
-                    name: chrome.i18n.getMessage("questionButton"),
-                    listener: () =>
-                        openChat({
-                            displayName: `${userName ? userName : ``}${userName !== publicUserID ? ` | ${publicUserID}` : ``
-                                }`,
-                        }),
-                },
-                {
-                    name: chrome.i18n.getMessage("warningConfirmButton"),
-                    listener: async () => {
-                        const result = await asyncRequestToServer("POST", "/api/warnUser", {
-                            userID: Config.config.userID,
-                            enabled: false,
-                        });
-
-                        if (result.ok) {
-                            notice?.close();
-                        } else {
-                            alert(`${chrome.i18n.getMessage("warningError")} ${result.status}`);
-                        }
-                    },
-                },
-            ],
-            timed: false,
-        };
-
-        notice = new GenericNotice("warningNotice", options);
+    if (!userInfo.ok) {
+        return;
     }
+
+    let warningReason = "";
+    try {
+        const parsed = JSON.parse(userInfo.responseText);
+        if (typeof parsed?.warningReason === "string") {
+            warningReason = parsed.warningReason.trim();
+        }
+    } catch {
+        warningReason = "";
+    }
+
+    const header = chrome.i18n.getMessage("deArrowMessageReceived") || "Moderator notice";
+    const summary = warningReason ? `${header}: ${warningReason}` : header;
+    showMessage(summary, "warning");
 }
 
 export function openChat(config: ChatConfig): void {

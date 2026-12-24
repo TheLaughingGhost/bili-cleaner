@@ -26,18 +26,47 @@ function pageReadyFor(listener: () => void): boolean {
     return false;
 }
 
+const MUTATION_SCAN_DEBOUNCE_MS = 80;
+
 let scanDynamics: (() => void) | null = null;
 
 function DynamicListener() {
-    if (!pageReadyFor(DynamicListener)) return;
+    if (!pageReadyFor(DynamicListener)) {
+        return;
+    }
     if (scanDynamics) {
         scanDynamics();
         return;
     }
+    let scannedNonSponsorFingerprints = new WeakMap<Element, string>();
+    let scanTimer: ReturnType<typeof setTimeout> | null = null;
     const scan = () => {
-        if (document.hidden || !Config.config.dynamicAndCommentSponsorBlocker || !Config.config.dynamicSponsorBlock) return;
+        if (document.hidden || !Config.config.dynamicAndCommentSponsorBlocker || !Config.config.dynamicSponsorBlock) {
+            return;
+        }
+        const cfg = Config.config;
+        const effectiveRules = getEffectiveSponsorRegexRules();
+        const flags = cfg.dynamicAndCommentSponsorRegexFlags;
+        const keywordNum = cfg.dynamicAndCommentSponsorRegexPatternKeywordNumber;
+        const ruleStamp = `${flags}|${keywordNum}|${effectiveRules.length}`;
+        const whitelistedIds = new Set<string>();
+        for (let i = 0; i < (cfg.whitelistedChannels?.length ?? 0); i++) {
+            whitelistedIds.add(cfg.whitelistedChannels[i].id);
+        }
+        const allowSpaceSponsor = cfg.dynamicSpaceSponsorBlocker || !window.location.href.includes("space.bilibili.com");
+
         for (const element of document.querySelectorAll<HTMLElement>(".bili-dyn-list__items > *")) {
-            if (element.querySelector("#dynamicSponsorLabel")) continue;
+            if (element.querySelector("#dynamicSponsorLabel")) {
+                continue;
+            }
+
+            const upId = element.querySelector('.bili-dyn-item__avatar')?.getAttribute('bilisponsor-userid') ?? "";
+            const upIdOrigin = element.querySelector('.dyn-orig-author__face')?.getAttribute('bilisponsor-userid') ?? "";
+            const textLen = element.textContent?.length ?? 0;
+            const cardFingerprint = `${ruleStamp}|${upId}|${upIdOrigin}|${textLen}`;
+            if (scannedNonSponsorFingerprints.get(element) === cardFingerprint) {
+                continue;
+            }
 
             let category = isSponsor(element);
             const action = getCategorySelection(category)?.option;
@@ -46,30 +75,32 @@ function DynamicListener() {
             if (category === "dynamicSponsor_suspicion_sponsor") {
                 const result = matchSponsorRules(
                     isDynamicSponsorSuspicionSponsor(element),
-                    getEffectiveSponsorRegexRules(),
-                    Config.config.dynamicAndCommentSponsorRegexFlags,
-                    Config.config.dynamicAndCommentSponsorRegexPatternKeywordNumber
+                    effectiveRules,
+                    flags,
+                    keywordNum
                 );
                 dynamicSponsorMatch = result.matches;
                 meetsKeywordThreshold = result.matched;
                 category = dynamicSponsorMatch.length > 0 ? "dynamicSponsor_suspicion_sponsor" : null;
             }
-            if (category === null || action === DynamicSponsorOption.Disabled) continue;
-            const debugMode = category === "dynamicSponsor_suspicion_sponsor" && Config.config.dynamicSponsorBlockerDebug;
+            if (category === null || action === DynamicSponsorOption.Disabled) {
+                scannedNonSponsorFingerprints.set(element, cardFingerprint);
+                continue;
+            }
+            const debugMode = category === "dynamicSponsor_suspicion_sponsor" && cfg.dynamicSponsorBlockerDebug;
 
-            const upId = element.querySelector('.bili-dyn-item__avatar')?.getAttribute('bilisponsor-userid');
-            const upIdOrigin = element?.querySelector('.dyn-orig-author__face')?.getAttribute('bilisponsor-userid');
-            if ((!(Config.config.whitelistedChannels.some(ch => ch.id === upId) ||
-                Config.config.whitelistedChannels?.some(ch => ch.id === upIdOrigin)) ||
-                Config.config.dynamicAndCommentSponsorWhitelistedChannels) &&
-                !(!Config.config.dynamicSpaceSponsorBlocker &&
-                window.location.href.includes("space.bilibili.com"))
-            ) {
+            const isWhitelisted =
+                (Boolean(upId) && whitelistedIds.has(upId)) ||
+                (Boolean(upIdOrigin) && whitelistedIds.has(upIdOrigin));
+            if ((!isWhitelisted || cfg.dynamicAndCommentSponsorWhitelistedChannels) && allowSpaceSponsor) {
                 const title = element.querySelector<HTMLElement>('.bili-dyn-title__text');
-                if (!title) continue;
+                if (!title) {
+                    continue;
+                }
                 labelSponsorStyle("dynamicSponsorLabel", title, category, debugMode, dynamicSponsorMatch);
-                if (action !== DynamicSponsorOption.Hide) continue;
-                if (!meetsKeywordThreshold) continue;
+                if (action !== DynamicSponsorOption.Hide || !meetsKeywordThreshold) {
+                    continue;
+                }
 
                 const bodyElement = element.querySelector<HTMLElement>('.bili-dyn-content');
                 const actionButton = element.querySelectorAll<HTMLElement>('.bili-dyn-item__action')[2];
@@ -79,25 +110,53 @@ function DynamicListener() {
             }
         }
     };
-    scanDynamics = scan;
-    const containsList = (node: Node) => node instanceof Element &&
-        (node.matches(".bili-dyn-list__items") || !!node.querySelector(".bili-dyn-list__items"));
+    const scheduleScan = () => {
+        if (scanTimer !== null) {
+            return;
+        }
+        scanTimer = setTimeout(() => {
+            scanTimer = null;
+            scan();
+        }, MUTATION_SCAN_DEBOUNCE_MS);
+    };
+    scanDynamics = () => {
+        scannedNonSponsorFingerprints = new WeakMap<Element, string>();
+        scan();
+    };
+    const containsList = (node: Node) =>
+        node instanceof Element && (node.matches(".bili-dyn-list__items") || Boolean(node.querySelector(".bili-dyn-list__items")));
     const observer = new MutationObserver((records) => {
         // Lists can appear after login or be replaced by a feed filter. Existing
         // cards must also be scanned after hydration, without waiting for a click.
-        if (records.some((record) => {
+        for (let i = 0; i < records.length; i++) {
+            const record = records[i];
             const target = record.target instanceof Element ? record.target : record.target.parentElement;
-            if (target?.closest("#dynamicSponsorLabel, #showDynamicSponsor")) return false;
-            return !!target?.closest(".bili-dyn-list__items") ||
-                [...record.addedNodes, ...record.removedNodes].some(containsList);
-        })) scan();
+            if (target?.closest("#dynamicSponsorLabel, #showDynamicSponsor")) {
+                continue;
+            }
+            if (
+                Boolean(target?.closest(".bili-dyn-list__items")) ||
+                Array.from(record.addedNodes).some(containsList) ||
+                Array.from(record.removedNodes).some(containsList)
+            ) {
+                scheduleScan();
+                return;
+            }
+        }
     });
     observer.observe(document.documentElement, {
-        childList: true, subtree: true, characterData: true,
-        attributes: true, attributeFilter: ["bilisponsor-userid"],
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ["bilisponsor-userid"],
     });
     document.addEventListener("visibilitychange", scan);
     addCleanupListener(() => {
+        if (scanTimer !== null) {
+            clearTimeout(scanTimer);
+            scanTimer = null;
+        }
         observer.disconnect();
         document.removeEventListener("visibilitychange", scan);
         scanDynamics = null;
@@ -109,13 +168,25 @@ let scanComments: (() => void) | null = null;
 let commentCompensationScheduled = false;
 
 function CommentListener() {
-    if (!pageReadyFor(CommentListener)) return;
+    if (!pageReadyFor(CommentListener)) {
+        return;
+    }
     if (scanComments) {
         scanComments();
         return;
     }
 
     const observers = new Map<HTMLElement, { shadow: ShadowRoot; observer: MutationObserver }>();
+    let commentScanTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleScan = () => {
+        if (commentScanTimer !== null) {
+            return;
+        }
+        commentScanTimer = setTimeout(() => {
+            commentScanTimer = null;
+            scan();
+        }, MUTATION_SCAN_DEBOUNCE_MS);
+    };
     const scan = () => {
         for (const [root, entry] of observers) {
             if (!root.isConnected) {
@@ -123,14 +194,18 @@ function CommentListener() {
                 observers.delete(root);
             }
         }
-        if (document.hidden || !Config.config.dynamicAndCommentSponsorBlocker || !Config.config.commentSponsorBlock) return;
+        if (document.hidden || !Config.config.dynamicAndCommentSponsorBlocker || !Config.config.commentSponsorBlock) {
+            return;
+        }
 
         const observeComments = (host: HTMLElement) => {
             const shadow = host.shadowRoot;
-            if (!shadow) return;
+            if (!shadow) {
+                return;
+            }
             if (observers.get(host)?.shadow !== shadow) {
                 observers.get(host)?.observer.disconnect();
-                const observer = new MutationObserver(scan);
+                const observer = new MutationObserver(scheduleScan);
                 observer.observe(shadow, {
                     childList: true,
                     subtree: true,
@@ -149,7 +224,9 @@ function CommentListener() {
             }
         };
         for (const root of document.querySelectorAll<HTMLElement>("bili-comments")) {
-            if (!root.shadowRoot) continue;
+            if (!root.shadowRoot) {
+                continue;
+            }
             observeComments(root);
             SponsorComment(root);
         }
@@ -158,11 +235,14 @@ function CommentListener() {
     scanComments = scan;
     // Discover comment sections opened later or replaced along with their container.
     const pageObserver = new MutationObserver((mutations) => {
-        const containsComments = (node: Node) => node instanceof Element &&
-            (node.matches("bili-comments") || node.querySelector("bili-comments") !== null);
-        if (mutations.some(({ addedNodes, removedNodes }) =>
-            [...addedNodes, ...removedNodes].some(containsComments))) {
-            scan();
+        const containsComments = (node: Node) =>
+            node instanceof Element && (node.matches("bili-comments") || node.querySelector("bili-comments") !== null);
+        for (let i = 0; i < mutations.length; i++) {
+            const { addedNodes, removedNodes } = mutations[i];
+            if (Array.from(addedNodes).some(containsComments) || Array.from(removedNodes).some(containsComments)) {
+                scheduleScan();
+                return;
+            }
         }
     });
     pageObserver.observe(document.documentElement, { childList: true, subtree: true });
@@ -175,20 +255,28 @@ function CommentListener() {
     document.addEventListener("visibilitychange", scan);
     addCleanupListener(() => {
         clearTimeout(timer);
+        if (commentScanTimer !== null) {
+            clearTimeout(commentScanTimer);
+            commentScanTimer = null;
+        }
         pageObserver.disconnect();
         document.removeEventListener("visibilitychange", scan);
-        for (const { observer } of observers.values()) observer.disconnect();
+        for (const { observer } of observers.values()) {
+            observer.disconnect();
+        }
         observers.clear();
         scanComments = null;
     });
     scan();
 }
 
-function getCategorySelection(category: string): DynamicSponsorSelection {
+function getCategorySelection(category: string): DynamicSponsorSelection | null {
     for (const selection of Config.config.dynamicSponsorSelections) {
-        if (selection.name === category) return selection;
+        if (selection.name === category) {
+            return selection;
+        }
     }
-    return { name: category, option: DynamicSponsorOption.Disabled } as DynamicSponsorSelection;
+    return null;
 }
 
 function hideSponsorContent(
@@ -425,7 +513,7 @@ function shadowRootStyle(element: HTMLElement) {
 
 function getIcon() {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 565.15 568");
+    svg.setAttribute("viewBox", "0 0 24 24");
     const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
     use.setAttribute("href", "#SponsorBlockIcon");
     svg.appendChild(use);

@@ -1345,6 +1345,426 @@
 	color: var(--server-node-unavailable);
 }
 
+.bc-seg-btn-pending {
+	background: rgba(245, 158, 11, 0.15);
+	color: #fbbf24;
+	box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.42);
+}
+
+[data-theme="light"] .bc-seg-btn-pending {
+	color: #b45309;
+	background: rgba(245, 158, 11, 0.14);
+	box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.4);
+}
+
+.bc-warn-btn {
+	border-radius: 9px;
+	padding: 7px 14px;
+	font-size: 12.5px;
+	font-weight: 600;
+	letter-spacing: -0.005em;
+	cursor: pointer;
+	border: 1px solid rgba(245, 158, 11, 0.45);
+	background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
+	color: #ffffff;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 1px 3px rgba(0, 0, 0, 0.22);
+	transition: filter 0.14s ease, opacity 0.14s ease, transform 0.12s ease;
+}
+
+.bc-warn-btn:hover:not(:disabled) {
+	filter: brightness(1.06);
+}
+
+.bc-warn-btn:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+.bc-warn-btn:disabled {
+	opacity: 0.42;
+	cursor: not-allowed;
+}
+
+.bc-warn-btn:focus-visible {
+	outline: 2px solid #f59e0b;
+	outline-offset: 2px;
+}
+
+/* Serious Mode-Switch Confirmation Modal */
+.bc-mode-confirm-backdrop {
+	position: fixed;
+	inset: 0;
+	z-index: 1200;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 20px;
+	background: rgba(7, 9, 14, 0.64);
+	backdrop-filter: blur(8px);
+	-webkit-backdrop-filter: blur(8px);
+}
+
+[data-theme="light"] .bc-mode-confirm-backdrop {
+	background: rgba(15, 23, 42, 0.36);
+}
+
+.bc-mode-confirm-dialog {
+	width: 100%;
+	max-width: 468px;
+	border-radius: 18px;
+	background: var(--surface-solid);
+	border: 1px solid rgba(245, 158, 11, 0.36);
+	box-shadow: var(--specular-top), 0 24px 56px -12px rgba(0, 0, 0, 0.52);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+[data-theme="light"] .bc-mode-confirm-dialog {
+	border-color: rgba(217, 119, 6, 0.42);
+	box-shadow: 0 24px 56px -14px rgba(15, 23, 42, 0.24);
+}
+
+.bc-mode-confirm-head {
+	display: flex;
+	align-items: flex-start;
+	gap: 13px;
+	padding: 18px 20px 14px;
+	border-bottom: 1px solid var(--hairline);
+	background: linear-gradient(180deg, rgba(245, 158, 11, 0.11) 0%, transparent 100%);
+}
+
+.bc-mode-confirm-icon {
+	width: 38px;
+	height: 38px;
+	border-radius: 11px;
+	border: 1px solid rgba(245, 158, 11, 0.35);
+	background: rgba(245, 158, 11, 0.14);
+	color: #f59e0b;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+}
+
+[data-theme="light"] .bc-mode-confirm-icon {
+	color: #b45309;
+	background: rgba(245, 158, 11, 0.15);
+	border-color: rgba(217, 119, 6, 0.34);
+}
+
+.bc-mode-confirm-head-copy {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+	min-width: 0;
+}
+
+.bc-mode-confirm-title {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 700;
+	letter-spacing: -0.018em;
+	color: var(--white);
+}
+
+.bc-mode-transition {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	flex-wrap: wrap;
+}
+
+.bc-mode-pill {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px 9px;
+	border-radius: 999px;
+	font-size: 11.5px;
+	font-weight: 600;
+	background: var(--tab-color);
+	color: var(--description);
+	border: 1px solid var(--border-color);
+}
+
+.bc-mode-pill-target {
+	background: rgba(245, 158, 11, 0.16);
+	border-color: rgba(245, 158, 11, 0.38);
+	color: #fbbf24;
+}
+
+[data-theme="light"] .bc-mode-pill-target {
+	color: #b45309;
+	background: rgba(245, 158, 11, 0.16);
+	border-color: rgba(217, 119, 6, 0.36);
+}
+
+.bc-mode-arrow {
+	font-size: 12px;
+	color: var(--muted-ink);
+}
+
+.bc-mode-confirm-body {
+	display: flex;
+	flex-direction: column;
+	gap: 11px;
+	padding: 16px 20px;
+}
+
+.bc-mode-confirm-impact {
+	margin: 0;
+	font-size: 13px;
+	line-height: 1.55;
+	color: var(--white);
+}
+
+.bc-mode-confirm-callout {
+	padding: 10px 12px;
+	border-radius: 10px;
+	font-size: 12.5px;
+	line-height: 1.48;
+	border: 1px solid var(--border-color);
+}
+
+.bc-mode-confirm-callout-warn {
+	background: rgba(245, 158, 11, 0.1);
+	border-color: rgba(245, 158, 11, 0.34);
+	color: #fbbf24;
+}
+
+[data-theme="light"] .bc-mode-confirm-callout-warn {
+	color: #92400e;
+	background: rgba(245, 158, 11, 0.12);
+	border-color: rgba(217, 119, 6, 0.32);
+}
+
+.bc-mode-confirm-callout-info {
+	background: rgba(48, 209, 88, 0.1);
+	border-color: rgba(48, 209, 88, 0.28);
+	color: var(--server-node-available);
+}
+
+.bc-mode-confirm-ack {
+	display: flex;
+	align-items: flex-start;
+	gap: 9px;
+	padding: 10px 12px;
+	border-radius: 10px;
+	border: 1px solid var(--border-color);
+	background: var(--surface-recessed);
+	cursor: pointer;
+	font-size: 12.5px;
+	line-height: 1.45;
+	color: var(--white);
+	user-select: none;
+}
+
+.bc-mode-confirm-ack input[type="checkbox"] {
+	margin-top: 2px;
+	width: 15px;
+	height: 15px;
+	accent-color: #f59e0b;
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.bc-mode-confirm-footer {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	padding: 12px 20px 16px;
+	border-top: 1px solid var(--hairline);
+	background: var(--surface-recessed);
+}
+
+/* Auto-Detected Paid Creators Card */
+.bc-paid-override-badge {
+	background: rgba(48, 209, 88, 0.14);
+	color: var(--server-node-available);
+	border: 1px solid rgba(48, 209, 88, 0.28);
+}
+
+.bc-paid-panel {
+	gap: 11px;
+}
+
+.bc-paid-paused-banner {
+	padding: 9px 12px;
+	border-radius: 10px;
+	border: 1px solid rgba(245, 158, 11, 0.3);
+	background: rgba(245, 158, 11, 0.09);
+	color: #fbbf24;
+	font-size: 12px;
+	line-height: 1.45;
+}
+
+[data-theme="light"] .bc-paid-paused-banner {
+	color: #92400e;
+	background: rgba(245, 158, 11, 0.11);
+}
+
+.bc-paid-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+}
+
+.bc-paid-status {
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--description);
+	min-width: 0;
+}
+
+.bc-paid-status-dot {
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: var(--muted-ink);
+	flex-shrink: 0;
+}
+
+.bc-paid-status-ok .bc-paid-status-dot {
+	background: var(--server-node-available);
+}
+
+.bc-paid-status-syncing .bc-paid-status-dot {
+	background: var(--accent);
+}
+
+.bc-paid-status-warn .bc-paid-status-dot {
+	background: var(--server-node-checking);
+}
+
+.bc-paid-status-warn .bc-paid-status-text {
+	color: var(--server-node-checking);
+}
+
+.bc-paid-status-error .bc-paid-status-dot {
+	background: var(--server-node-unavailable);
+}
+
+.bc-paid-status-error .bc-paid-status-text {
+	color: var(--server-node-unavailable);
+}
+
+.bc-paid-actions {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+.bc-paid-sync-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.bc-paid-sync-icon {
+	flex-shrink: 0;
+}
+
+.bc-paid-sync-spinning {
+	animation: bcLiveSyncSpin 0.9s linear infinite;
+}
+
+.bc-paid-dimmed {
+	opacity: 0.56;
+}
+
+.bc-paid-list {
+	display: flex;
+	flex-direction: column;
+	gap: 7px;
+}
+
+.bc-paid-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 12px;
+	padding: 9px 12px;
+	border-radius: 11px;
+	border: 1px solid var(--border-color);
+	background: var(--surface);
+	box-shadow: var(--specular-top);
+}
+
+.bc-paid-row-expired {
+	opacity: 0.72;
+}
+
+.bc-paid-row-identity {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 7px;
+	min-width: 0;
+}
+
+.bc-paid-name {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--white);
+}
+
+.bc-paid-meta-pill {
+	font-size: 11px;
+	font-weight: 600;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--tab-color);
+	color: var(--description);
+	border: 1px solid var(--border-color);
+}
+
+.bc-paid-renew-pill {
+	background: var(--server-node-active-glow-soft);
+	color: var(--server-node-active);
+	border-color: rgba(14, 165, 233, 0.28);
+}
+
+.bc-paid-row-right {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	flex-shrink: 0;
+}
+
+.bc-paid-expiry-pill {
+	font-size: 11.5px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+	padding: 2px 9px;
+	border-radius: 999px;
+	border: 1px solid var(--border-color);
+	background: var(--surface-recessed);
+	color: var(--description);
+}
+
+.bc-paid-expiry-active {
+	background: rgba(48, 209, 88, 0.13);
+	border-color: rgba(48, 209, 88, 0.3);
+	color: var(--server-node-available);
+}
+
+.bc-paid-expiry-expired {
+	background: rgba(245, 158, 11, 0.12);
+	border-color: rgba(245, 158, 11, 0.3);
+	color: #fbbf24;
+}
+
+[data-theme="light"] .bc-paid-expiry-expired {
+	color: #b45309;
+}
+
 /* Settings Backup, Chrome Cloud Sync & 3-Way Merge Popover */
 .bc-sr-only {
 	position: absolute;
@@ -2383,3 +2803,63 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+/* Instant crisp hover/focus tips text for icon-only buttons in Options */
+[data-bc-tip] {
+	position: relative;
+}
+
+@keyframes bc-options-tip-in {
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
+}
+
+[data-bc-tip]:hover::after,
+[data-bc-tip]:focus-visible::after {
+	content: attr(data-bc-tip);
+	position: absolute;
+	bottom: calc(100% + 6px);
+	left: 50%;
+	transform: translateX(-50%);
+	width: max-content;
+	max-width: 240px;
+	padding: 3px 7px;
+	border-radius: 5px;
+	background: #18191c;
+	color: #ffffff;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.3;
+	white-space: normal;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+	pointer-events: none;
+	z-index: 9999;
+	animation: bc-options-tip-in 0.12s ease both;
+}
+
+[data-theme="dark"] [data-bc-tip]:hover::after,
+[data-theme="dark"] [data-bc-tip]:focus-visible::after {
+	background: #f1f2f3;
+	color: #18191c;
+	border-color: rgba(24, 25, 28, 0.12);
+}
+
+[data-bc-tip][data-bc-tip-pos="bottom"]:hover::after,
+[data-bc-tip][data-bc-tip-pos="bottom"]:focus-visible::after {
+	bottom: auto;
+	top: calc(100% + 6px);
+}
+
+[data-bc-tip][data-bc-tip-align="right"]:hover::after,
+[data-bc-tip][data-bc-tip-align="right"]:focus-visible::after {
+	left: auto;
+	right: 0;
+	transform: none;
+}
+
+
