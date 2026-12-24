@@ -1,8 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+    HOLD_REPEAT_FRAME_INTERVAL_MS,
+    HOLD_REPEAT_INITIAL_DELAY_MS,
+    HOLD_REPEAT_SECOND_INTERVAL_MS,
     STANDALONE_PREVIEW_PADDING_SECONDS,
     computeStandalonePreviewWindow,
+    createHoldRepeatController,
     detectPageThemeFromColor,
     evaluateStandalonePreviewTick,
     getStandalonePreviewPhase,
@@ -899,6 +903,75 @@ test("nudgeSegmentBoundaryBySeconds steps exact +/-1s and +/-5s even on fraction
     assert.deepEqual(nudgeSegmentBoundaryBySeconds([12], 0, -1, 29.97, 100, "skip"), [11]);
 });
 
+test("createHoldRepeatController fires once immediately, ignores quick release, repeats after delay, and stops cleanly", () => {
+    assert.ok(HOLD_REPEAT_INITIAL_DELAY_MS >= 250 && HOLD_REPEAT_INITIAL_DELAY_MS <= 500);
+    assert.ok(HOLD_REPEAT_FRAME_INTERVAL_MS >= 40 && HOLD_REPEAT_FRAME_INTERVAL_MS <= 150);
+    assert.ok(HOLD_REPEAT_SECOND_INTERVAL_MS >= 80 && HOLD_REPEAT_SECOND_INTERVAL_MS <= 250);
+
+    let nextId = 1;
+    const timeouts = new Map();
+    const intervals = new Map();
+    const scheduler = {
+        setTimeout(fn, ms) {
+            const id = nextId++;
+            timeouts.set(id, { fn, ms });
+            return id;
+        },
+        clearTimeout(id) {
+            timeouts.delete(id);
+        },
+        setInterval(fn, ms) {
+            const id = nextId++;
+            intervals.set(id, { fn, ms });
+            return id;
+        },
+        clearInterval(id) {
+            intervals.delete(id);
+        },
+    };
+
+    const controller = createHoldRepeatController({ initialDelayMs: 350, scheduler });
+
+    // Quick click: start -> immediate step -> stop before delay -> zero repeats
+    let clicks = 0;
+    controller.start(() => {
+        clicks += 1;
+    }, 80);
+    assert.equal(clicks, 1);
+    assert.equal(controller.isActive(), true);
+    assert.equal(timeouts.size, 1);
+    assert.equal(intervals.size, 0);
+    controller.stop();
+    assert.equal(controller.isActive(), false);
+    assert.equal(timeouts.size, 0);
+    assert.equal(intervals.size, 0);
+    assert.equal(clicks, 1);
+
+    // Long press: immediate step + delay trigger + 3 interval ticks -> stop clears timers
+    let holds = 0;
+    controller.start(() => {
+        holds += 1;
+    }, 130);
+    assert.equal(holds, 1);
+    const delayEntry = [...timeouts.values()][0];
+    assert.equal(delayEntry.ms, 350);
+    delayEntry.fn();
+    assert.equal(holds, 2);
+    assert.equal(intervals.size, 1);
+    const intervalEntry = [...intervals.values()][0];
+    assert.equal(intervalEntry.ms, 130);
+    intervalEntry.fn();
+    intervalEntry.fn();
+    intervalEntry.fn();
+    assert.equal(holds, 5);
+    controller.stop();
+    assert.equal(intervals.size, 0);
+    assert.equal(controller.isActive(), false);
+    // Calling stale interval callback after stop must not step
+    intervalEntry.fn();
+    assert.equal(holds, 5);
+});
+
 test("resolveEffectiveFrameRate, action type resolution, and draft validation enforce clean defaults and invariants", () => {
     assert.equal(resolveEffectiveFrameRate(59.94, 30), 59.94);
     assert.equal(resolveEffectiveFrameRate(0, 24), 24);
@@ -1026,10 +1099,9 @@ test("all legacy original-repo UI files and antd imports are completely removed 
         "bcFragmentSeekFrame",
         "bcFragmentPrevFrame",
         "bcFragmentNextFrame",
-        "bcFragmentFrameStepHint",
         "bcFragmentPrevSecond",
         "bcFragmentNextSecond",
-        "bcFragmentSecondStepHint",
+        "bcFragmentHoldToRepeatHint",
         "bcFragmentPreviewOnlyThisSegment",
         "bcFragmentPreviewStandalone",
         "bcFragmentPreviewStandaloneTooltip",
@@ -1491,6 +1563,10 @@ test("DraftFragmentCard and sidebar styles enforce top-left preview icon, unifie
     assert.ok(cardSrc.includes("bc-vfp-frame-icon-btn"), "Prev/Next frame and second buttons must be icon-only");
     assert.ok(cardSrc.includes('data-action="sec-dec"'), "Previous second button must exist around time editor");
     assert.ok(cardSrc.includes('data-action="sec-inc"'), "Next second button must exist around time editor");
+    assert.ok(cardSrc.includes("createHoldRepeatController"), "Stepper buttons must use hold-repeat controller");
+    assert.ok(cardSrc.includes("onPointerDown"), "Stepper buttons must support pointer long-press");
+    assert.equal(cardSrc.includes("shiftKey"), false, "Stepper buttons must not rely on Shift modifier key");
+    assert.equal(cardSrc.includes("altKey"), false, "Stepper buttons must not rely on Alt modifier key");
     assert.equal(panelSrc.includes("bc-vfp-fps-chip"), false, "FPS tag must be removed from drafts toolbar");
     assert.equal(panelSrc.includes("export-drafts"), false, "Draft export icon must be removed from drafts toolbar");
     assert.ok(

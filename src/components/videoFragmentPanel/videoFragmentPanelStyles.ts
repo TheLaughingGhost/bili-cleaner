@@ -1104,6 +1104,8 @@ button {
     border: 0;
     background: transparent;
     color: var(--vfp-ink-secondary);
+    user-select: none;
+    touch-action: manipulation;
     transition: background-color 0.12s ease, color 0.12s ease;
 }
 
@@ -1126,6 +1128,17 @@ button {
 .bc-vfp-frame-icon-btn:hover {
     background: var(--vfp-accent-soft);
     color: var(--vfp-accent-ink);
+}
+
+.bc-vfp-frame-icon-btn:active,
+.bc-vfp-frame-icon-btn.is-holding {
+    background: var(--vfp-accent);
+    color: #ffffff;
+}
+
+.bc-vfp-frame-icon-btn.is-holding:hover::after,
+.bc-vfp-frame-icon-btn.is-holding:focus-visible::after {
+    display: none;
 }
 
 .bc-vfp-time-input {

@@ -2698,17 +2698,14 @@
     "bcFragmentNextFrame": {
         "message": "下一幀"
     },
-    "bcFragmentFrameStepHint": {
-        "message": "點選：1 幀｜Shift：5 幀｜Alt：1 秒"
-    },
     "bcFragmentPrevSecond": {
         "message": "上一秒"
     },
     "bcFragmentNextSecond": {
         "message": "下一秒"
     },
-    "bcFragmentSecondStepHint": {
-        "message": "點選：1 秒｜Shift：5 秒"
+    "bcFragmentHoldToRepeatHint": {
+        "message": "長按連續調整"
     },
     "bcFragmentPreviewOnlyThisSegment": {
         "message": "預覽時僅跳過此片段"

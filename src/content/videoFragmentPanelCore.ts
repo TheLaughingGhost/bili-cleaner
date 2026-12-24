@@ -14,12 +14,84 @@ function normalizeThemeModeLocal(themeMode: unknown, darkMode?: unknown): ThemeM
 
 export const VIDEO_FRAGMENT_PANEL_ID = "bcVideoFragmentPanel";
 export const STANDALONE_PREVIEW_PADDING_SECONDS = 3;
+export const HOLD_REPEAT_INITIAL_DELAY_MS = 350;
+export const HOLD_REPEAT_FRAME_INTERVAL_MS = 80;
+export const HOLD_REPEAT_SECOND_INTERVAL_MS = 130;
 
 export type SubmitStatus = "idle" | "submitting" | "failed";
 export type PanelDrawerTab = "none" | "drafts" | "segments" | "chapters" | "import";
 export type SidebarLayoutMode = "normal" | "wide";
 export type FragmentActionKind = "skip" | "mute" | "full" | "poi";
 export type StandalonePreviewPhase = "lead-in" | "inside" | "lead-out" | "ended";
+
+export interface HoldRepeatScheduler {
+    setTimeout: (fn: () => void, ms: number) => ReturnType<typeof setTimeout>;
+    clearTimeout: (id: ReturnType<typeof setTimeout>) => void;
+    setInterval: (fn: () => void, ms: number) => ReturnType<typeof setInterval>;
+    clearInterval: (id: ReturnType<typeof setInterval>) => void;
+}
+
+export interface HoldRepeatController {
+    start: (step: () => void, repeatIntervalMs: number) => void;
+    stop: () => void;
+    isActive: () => boolean;
+}
+
+export function createHoldRepeatController(options?: {
+    initialDelayMs?: number;
+    scheduler?: HoldRepeatScheduler;
+}): HoldRepeatController {
+    const initialDelayMs = options?.initialDelayMs ?? HOLD_REPEAT_INITIAL_DELAY_MS;
+    const scheduler: HoldRepeatScheduler = options?.scheduler ?? {
+        setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
+        clearTimeout: (id) => globalThis.clearTimeout(id),
+        setInterval: (fn, ms) => globalThis.setInterval(fn, ms),
+        clearInterval: (id) => globalThis.clearInterval(id),
+    };
+
+    let delayTimer: ReturnType<typeof setTimeout> | null = null;
+    let repeatTimer: ReturnType<typeof setInterval> | null = null;
+    let active = false;
+
+    const stop = (): void => {
+        active = false;
+        if (delayTimer !== null) {
+            scheduler.clearTimeout(delayTimer);
+            delayTimer = null;
+        }
+        if (repeatTimer !== null) {
+            scheduler.clearInterval(repeatTimer);
+            repeatTimer = null;
+        }
+    };
+
+    const start = (step: () => void, repeatIntervalMs: number): void => {
+        stop();
+        active = true;
+        step();
+        const safeInterval = Math.max(20, repeatIntervalMs);
+        delayTimer = scheduler.setTimeout(() => {
+            delayTimer = null;
+            if (!active) {
+                return;
+            }
+            step();
+            repeatTimer = scheduler.setInterval(() => {
+                if (!active) {
+                    stop();
+                    return;
+                }
+                step();
+            }, safeInterval);
+        }, Math.max(0, initialDelayMs));
+    };
+
+    return {
+        start,
+        stop,
+        isActive: () => active,
+    };
+}
 
 export interface StandalonePreviewWindow {
     previewStart: number;

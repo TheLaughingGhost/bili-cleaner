@@ -2,8 +2,12 @@ import * as React from "react";
 import CompileConfig from "../../../config.json";
 import Config from "../../config";
 import { resolveCategoryBarColor } from "../../config/categoryColors";
+import { assertNever } from "../../content/cleanerCore";
 import {
+    createHoldRepeatController,
     FragmentActionKind,
+    HOLD_REPEAT_FRAME_INTERVAL_MS,
+    HOLD_REPEAT_SECOND_INTERVAL_MS,
     resolveSupportedActionTypes,
     StandalonePreviewState,
 } from "../../content/videoFragmentPanelCore";
@@ -86,6 +90,8 @@ export const StandalonePreviewLiveBar: React.FC<StandalonePreviewLiveBarProps> =
     );
 };
 
+type StepActionId = "sec-dec" | "frame-dec" | "frame-inc" | "sec-inc";
+
 interface BoundaryRowProps {
     label: string;
     boundIndex: 0 | 1;
@@ -117,6 +123,28 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
     const [editing, setEditing] = React.useState(false);
     const [dirty, setDirty] = React.useState(false);
     const [draftValue, setDraftValue] = React.useState(formatted);
+    const [holdingAction, setHoldingAction] = React.useState<StepActionId | null>(null);
+
+    const holdController = React.useMemo(() => createHoldRepeatController(), []);
+    const latestCallbacksRef = React.useRef({ onNudge, onNudgeSeconds, boundIndex });
+    latestCallbacksRef.current = { onNudge, onNudgeSeconds, boundIndex };
+    const suppressClickActionRef = React.useRef<StepActionId | null>(null);
+    const suppressClickTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const stopHold = React.useCallback(() => {
+        holdController.stop();
+        setHoldingAction(null);
+    }, [holdController]);
+
+    const scheduleSuppressReset = React.useCallback(() => {
+        if (suppressClickTimerRef.current !== null) {
+            clearTimeout(suppressClickTimerRef.current);
+        }
+        suppressClickTimerRef.current = setTimeout(() => {
+            suppressClickActionRef.current = null;
+            suppressClickTimerRef.current = null;
+        }, 0);
+    }, []);
 
     React.useEffect(() => {
         if (!dirty) {
@@ -124,16 +152,115 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
         }
     }, [formatted, dirty]);
 
-    const nudgeFrameStep = (direction: 1 | -1, shiftKey: boolean, altKey: boolean) => {
-        if (altKey) {
-            onNudgeSeconds(boundIndex, direction);
-            return;
+    React.useEffect(() => {
+        if (seconds === undefined) {
+            stopHold();
         }
-        onNudge(boundIndex, direction * (shiftKey ? 5 : 1));
-    };
+    }, [seconds, stopHold]);
 
-    const nudgeSecondStep = (direction: 1 | -1, shiftKey: boolean) => {
-        onNudgeSeconds(boundIndex, direction * (shiftKey ? 5 : 1));
+    React.useEffect(() => {
+        if (holdingAction === null) {
+            return undefined;
+        }
+        const handleGlobalStop = () => {
+            stopHold();
+            scheduleSuppressReset();
+        };
+        window.addEventListener("pointerup", handleGlobalStop);
+        window.addEventListener("pointercancel", handleGlobalStop);
+        window.addEventListener("blur", handleGlobalStop);
+        return () => {
+            window.removeEventListener("pointerup", handleGlobalStop);
+            window.removeEventListener("pointercancel", handleGlobalStop);
+            window.removeEventListener("blur", handleGlobalStop);
+        };
+    }, [holdingAction, stopHold, scheduleSuppressReset]);
+
+    React.useEffect(() => {
+        return () => {
+            holdController.stop();
+            if (suppressClickTimerRef.current !== null) {
+                clearTimeout(suppressClickTimerRef.current);
+                suppressClickTimerRef.current = null;
+            }
+        };
+    }, [holdController]);
+
+    const performStep = React.useCallback((action: StepActionId): void => {
+        const {
+            onNudge: nudgeFrames,
+            onNudgeSeconds: nudgeSecs,
+            boundIndex: targetBound,
+        } = latestCallbacksRef.current;
+        switch (action) {
+            case "sec-dec":
+                nudgeSecs(targetBound, -1);
+                return;
+            case "sec-inc":
+                nudgeSecs(targetBound, 1);
+                return;
+            case "frame-dec":
+                nudgeFrames(targetBound, -1);
+                return;
+            case "frame-inc":
+                nudgeFrames(targetBound, 1);
+                return;
+            default:
+                return assertNever(action);
+        }
+    }, []);
+
+    const getHoldHandlers = (action: StepActionId) => {
+        const intervalMs =
+            action === "sec-dec" || action === "sec-inc"
+                ? HOLD_REPEAT_SECOND_INTERVAL_MS
+                : HOLD_REPEAT_FRAME_INTERVAL_MS;
+        return {
+            onPointerDown: (event: React.PointerEvent<HTMLButtonElement>) => {
+                if (event.button !== 0) {
+                    return;
+                }
+                event.preventDefault();
+                suppressClickActionRef.current = action;
+                if (suppressClickTimerRef.current !== null) {
+                    clearTimeout(suppressClickTimerRef.current);
+                    suppressClickTimerRef.current = null;
+                }
+                try {
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                } catch {
+                    // Synthetic or unsupported pointer events may reject capture.
+                }
+                setHoldingAction(action);
+                holdController.start(() => performStep(action), intervalMs);
+            },
+            onPointerUp: () => {
+                stopHold();
+                scheduleSuppressReset();
+            },
+            onPointerCancel: () => {
+                stopHold();
+                scheduleSuppressReset();
+            },
+            onLostPointerCapture: () => {
+                stopHold();
+                scheduleSuppressReset();
+            },
+            onContextMenu: () => {
+                stopHold();
+            },
+            onClick: () => {
+                if (suppressClickActionRef.current === action) {
+                    suppressClickActionRef.current = null;
+                    if (suppressClickTimerRef.current !== null) {
+                        clearTimeout(suppressClickTimerRef.current);
+                        suppressClickTimerRef.current = null;
+                    }
+                    return;
+                }
+                performStep(action);
+            },
+        };
     };
 
     const commitDraft = () => {
@@ -150,12 +277,11 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
         }
     };
 
-    const frameHint = t("bcFragmentFrameStepHint", "Click: 1 frame | Shift: 5 frames | Alt: 1s");
-    const secondHint = t("bcFragmentSecondStepHint", "Click: 1s | Shift: 5s");
-    const prevSecondTip = `${t("bcFragmentPrevSecond", "Previous second")} (${secondHint})`;
-    const nextSecondTip = `${t("bcFragmentNextSecond", "Next second")} (${secondHint})`;
-    const prevFrameTip = `${t("bcFragmentPrevFrame", "Previous frame")} (${frameHint})`;
-    const nextFrameTip = `${t("bcFragmentNextFrame", "Next frame")} (${frameHint})`;
+    const holdHint = t("bcFragmentHoldToRepeatHint", "Hold to repeat");
+    const prevSecondTip = `${t("bcFragmentPrevSecond", "Previous second")} (${holdHint})`;
+    const nextSecondTip = `${t("bcFragmentNextSecond", "Next second")} (${holdHint})`;
+    const prevFrameTip = `${t("bcFragmentPrevFrame", "Previous frame")} (${holdHint})`;
+    const nextFrameTip = `${t("bcFragmentNextFrame", "Next frame")} (${holdHint})`;
     const seekTip = t("bcFragmentSeekFrame", "Seek & pause at this frame");
     const setNowTip = t("bcFragmentSetNowTitle", "Set to current player time");
 
@@ -220,13 +346,16 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
             <div className="bc-vfp-time-editor">
                 <button
                     type="button"
-                    className="bc-vfp-frame-icon-btn is-left is-outer"
+                    className={
+                        "bc-vfp-frame-icon-btn is-left is-outer" +
+                        (holdingAction === "sec-dec" ? " is-holding" : "")
+                    }
                     data-action="sec-dec"
                     data-bound={boundIndex}
                     data-bc-tip={prevSecondTip}
                     data-bc-tip-align={leftTipAlign}
                     aria-label={`${label}: ${t("bcFragmentPrevSecond", "Previous second")}`}
-                    onClick={(event) => nudgeSecondStep(-1, event.shiftKey)}
+                    {...getHoldHandlers("sec-dec")}
                 >
                     <svg
                         viewBox="0 0 16 16"
@@ -246,13 +375,16 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
 
                 <button
                     type="button"
-                    className="bc-vfp-frame-icon-btn is-left"
+                    className={
+                        "bc-vfp-frame-icon-btn is-left" +
+                        (holdingAction === "frame-dec" ? " is-holding" : "")
+                    }
                     data-action="frame-dec"
                     data-bound={boundIndex}
                     data-bc-tip={prevFrameTip}
                     data-bc-tip-align={leftTipAlign}
                     aria-label={`${label}: ${t("bcFragmentPrevFrame", "Previous frame")}`}
-                    onClick={(event) => nudgeFrameStep(-1, event.shiftKey, event.altKey)}
+                    {...getHoldHandlers("frame-dec")}
                 >
                     <svg
                         viewBox="0 0 16 16"
@@ -300,11 +432,11 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
                         } else if (event.key === "ArrowUp") {
                             event.preventDefault();
                             setDirty(false);
-                            nudgeFrameStep(1, event.shiftKey, event.altKey);
+                            performStep("frame-inc");
                         } else if (event.key === "ArrowDown") {
                             event.preventDefault();
                             setDirty(false);
-                            nudgeFrameStep(-1, event.shiftKey, event.altKey);
+                            performStep("frame-dec");
                         }
                     }}
                     onWheel={(event) => {
@@ -313,20 +445,22 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
                         }
                         event.preventDefault();
                         setDirty(false);
-                        const direction: 1 | -1 = event.deltaY < 0 ? 1 : -1;
-                        nudgeFrameStep(direction, event.shiftKey, event.altKey);
+                        performStep(event.deltaY < 0 ? "frame-inc" : "frame-dec");
                     }}
                 />
 
                 <button
                     type="button"
-                    className="bc-vfp-frame-icon-btn is-right"
+                    className={
+                        "bc-vfp-frame-icon-btn is-right" +
+                        (holdingAction === "frame-inc" ? " is-holding" : "")
+                    }
                     data-action="frame-inc"
                     data-bound={boundIndex}
                     data-bc-tip={nextFrameTip}
                     data-bc-tip-align={rightTipAlign}
                     aria-label={`${label}: ${t("bcFragmentNextFrame", "Next frame")}`}
-                    onClick={(event) => nudgeFrameStep(1, event.shiftKey, event.altKey)}
+                    {...getHoldHandlers("frame-inc")}
                 >
                     <svg
                         viewBox="0 0 16 16"
@@ -346,13 +480,16 @@ const BoundaryRow: React.FC<BoundaryRowProps> = ({
 
                 <button
                     type="button"
-                    className="bc-vfp-frame-icon-btn is-right is-outer"
+                    className={
+                        "bc-vfp-frame-icon-btn is-right is-outer" +
+                        (holdingAction === "sec-inc" ? " is-holding" : "")
+                    }
                     data-action="sec-inc"
                     data-bound={boundIndex}
                     data-bc-tip={nextSecondTip}
                     data-bc-tip-align={rightTipAlign}
                     aria-label={`${label}: ${t("bcFragmentNextSecond", "Next second")}`}
-                    onClick={(event) => nudgeSecondStep(1, event.shiftKey)}
+                    {...getHoldHandlers("sec-inc")}
                 >
                     <svg
                         viewBox="0 0 16 16"
