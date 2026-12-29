@@ -3501,33 +3501,6 @@
     "bcChargingModeConfirmAck": {
         "message": "我了解此切換將立即改變全站充電專屬內容的隱藏行為。"
     },
-    "bcPopupChargingConfirmAllowTitle": {
-        "message": "確定切換為允許名單模式？"
-    },
-    "bcPopupChargingConfirmAllowWithList": {
-        "message": "將隱藏所有創作者的充電專屬內容，僅保留名單內的 $COUNT$ 位創作者（目前為封鎖名單）。",
-        "placeholders": {
-            "count": { "content": "$1" }
-        }
-    },
-    "bcPopupChargingConfirmAllowEmpty": {
-        "message": "將隱藏全站所有創作者的充電專屬內容，除非加入允許名單。"
-    },
-    "bcPopupChargingConfirmBlockTitle": {
-        "message": "確定切換為封鎖名單模式？"
-    },
-    "bcPopupChargingConfirmBlockWithList": {
-        "message": "將停止全域隱藏，並把名單內的 $COUNT$ 位創作者改為「封鎖」而非允許。",
-        "placeholders": {
-            "count": { "content": "$1" }
-        }
-    },
-    "bcPopupChargingConfirmBlockEmpty": {
-        "message": "將停止全域隱藏，僅隱藏明確加入封鎖名單的創作者充電專屬內容。"
-    },
-    "bcPopupChargingConfirmAck": {
-        "message": "我了解此變更將立即影響過濾結果"
-    },
     "bcChargingPaidTitle": {
         "message": "自動偵測已付費創作者"
     },

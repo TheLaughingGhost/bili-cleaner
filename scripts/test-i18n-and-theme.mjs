@@ -392,3 +392,72 @@ test("decodeBarColors preserves default colors on null slots and resolveCategory
         "SkipToastComponent must resolve accent colors via resolveCategoryBarColor"
     );
 });
+
+test("extension popup removes charge-only list mode toggler while keeping Options guarded switcher", () => {
+    const popupChargingTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ChargingFilterBox.tsx"), "utf8");
+    const popupCss = fs.readFileSync(path.join(REPO_ROOT, "public/popup.css"), "utf8");
+    const optionsChargingTsx = fs.readFileSync(
+        path.join(REPO_ROOT, "src/options/cleaner/ChargingListControl.tsx"),
+        "utf8"
+    );
+    const enMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
+    const zhTwMessages = JSON.parse(
+        fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8")
+    );
+
+    assert.equal(
+        popupChargingTsx.includes("data-popup-charging-mode"),
+        false,
+        "ChargingFilterBox must not render the Blocklist/Allowlist mode toggler in the popup"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingMode"),
+        false,
+        "ChargingFilterBox must not reference removed .sbChargingMode markup"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingConfirm"),
+        false,
+        "ChargingFilterBox must not render the removed popup mode-switch confirmation panel"
+    );
+    assert.equal(
+        /cleanerChargingListMode\s*=/.test(popupChargingTsx),
+        false,
+        "ChargingFilterBox must never mutate cleanerChargingListMode from the popup"
+    );
+    assert.ok(
+        popupChargingTsx.includes("normalizeChargingListMode(Config.config?.cleanerChargingListMode)"),
+        "ChargingFilterBox must still read cleanerChargingListMode for accurate list and action labels"
+    );
+    assert.ok(
+        popupChargingTsx.includes('openOptionsAt("charging-rules")'),
+        "ChargingFilterBox must keep the Settings link to Options Charge-Only Cleaner rules"
+    );
+
+    assert.equal(popupCss.includes(".sbChargingMode"), false, "unused .sbChargingMode CSS must be removed");
+    assert.equal(popupCss.includes(".sbChargingConfirm"), false, "unused .sbChargingConfirm CSS must be removed");
+
+    assert.ok(
+        optionsChargingTsx.includes('data-charging-mode-btn="blocklist"') &&
+            optionsChargingTsx.includes('data-charging-mode-btn="allowlist"'),
+        "Options ChargingListControl must keep the Blocklist/Allowlist mode switcher"
+    );
+    assert.ok(
+        optionsChargingTsx.includes("bcChargingModeConfirmTitle"),
+        "Options ChargingListControl must keep the guarded mode-switch confirmation modal"
+    );
+
+    for (const removedKey of [
+        "bcPopupChargingConfirmAllowTitle",
+        "bcPopupChargingConfirmAllowWithList",
+        "bcPopupChargingConfirmAllowEmpty",
+        "bcPopupChargingConfirmBlockTitle",
+        "bcPopupChargingConfirmBlockWithList",
+        "bcPopupChargingConfirmBlockEmpty",
+        "bcPopupChargingConfirmAck",
+    ]) {
+        assert.equal(removedKey in enMessages, false, `removed popup key ${removedKey} must be absent from EN`);
+        assert.equal(removedKey in zhTwMessages, false, `removed popup key ${removedKey} must be absent from zh_TW`);
+    }
+});
+

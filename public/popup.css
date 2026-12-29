@@ -892,9 +892,8 @@ a.sbHiddenOriginUpName:hover {
 
 /* Charge-Only Cleaner Studio Card */
 .sbChargingBox-body {
-	padding: 11px 13px 10px;
+	padding: 10px 13px;
 }
-.sbChargingBox.sbChargingBox-paused .sbChargingMode,
 .sbChargingBox.sbChargingBox-paused .sbChargingBox-title,
 .sbChargingBox.sbChargingBox-paused .sbChargingBox-icon {
 	opacity: 0.58;
@@ -904,7 +903,6 @@ a.sbHiddenOriginUpName:hover {
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-	margin-bottom: 9px;
 }
 .sbChargingBox-titleGroup {
 	display: flex;
@@ -978,36 +976,6 @@ a.sbHiddenOriginUpName:hover {
 }
 .sbChargingBox-manageBtn:hover {
 	background: var(--sb-accent-soft);
-}
-.sbChargingMode {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	width: 100%;
-	margin-bottom: 0;
-	padding: 2px;
-	border-radius: 9px;
-	border: 1px solid var(--sb-border-color);
-	background: var(--sb-surface-recessed);
-	gap: 3px;
-}
-.sbChargingMode-btn {
-	padding: 5px 8px;
-	border: 0;
-	border-radius: 7px;
-	background: transparent;
-	color: var(--sb-grey-fg-color);
-	font-size: 11.5px;
-	font-weight: 600;
-	text-align: center;
-	transition: background-color 0.15s ease, color 0.15s ease;
-}
-.sbChargingMode-btn:hover:not(.active) {
-	color: var(--sb-main-fg-color);
-}
-.sbChargingMode-btn.active {
-	background: linear-gradient(180deg, var(--sb-accent-top) 0%, var(--sb-red-bg-color) 100%);
-	color: #ffffff;
-	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 .sbChargingPausedNote {
 	margin: 7px 0 0;
@@ -1187,133 +1155,6 @@ a.sbHiddenOriginUpName:hover {
 }
 .sbChargingList-remove:hover {
 	color: var(--sb-danger);
-}
-
-.sbChargingMode-btn.pending {
-	background: rgba(245, 158, 11, 0.16);
-	color: #fbbf24;
-	box-shadow: inset 0 0 0 1px rgba(245, 158, 11, 0.42);
-}
-
-[data-theme="light"] .sbChargingMode-btn.pending {
-	color: #b45309;
-	background: rgba(245, 158, 11, 0.14);
-	box-shadow: inset 0 0 0 1px rgba(217, 119, 6, 0.4);
-}
-
-.sbChargingConfirm {
-	margin-top: 8px;
-	padding: 9px 10px;
-	border-radius: 10px;
-	border: 1px solid rgba(245, 158, 11, 0.38);
-	background: rgba(245, 158, 11, 0.09);
-	display: flex;
-	flex-direction: column;
-	gap: 6px;
-}
-
-[data-theme="light"] .sbChargingConfirm {
-	background: rgba(245, 158, 11, 0.11);
-	border-color: rgba(217, 119, 6, 0.38);
-}
-
-.sbChargingConfirm-head {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	color: #fbbf24;
-}
-
-[data-theme="light"] .sbChargingConfirm-head {
-	color: #b45309;
-}
-
-.sbChargingConfirm-icon {
-	flex-shrink: 0;
-}
-
-.sbChargingConfirm-title {
-	font-size: 12px;
-	font-weight: 700;
-	letter-spacing: -0.01em;
-}
-
-.sbChargingConfirm-desc {
-	margin: 0;
-	font-size: 11px;
-	line-height: 1.44;
-	color: var(--sb-main-fg-color);
-}
-
-.sbChargingConfirm-note {
-	margin: 0;
-	font-size: 10.5px;
-	line-height: 1.4;
-	color: var(--sb-kind-sponsor);
-}
-
-.sbChargingConfirm-ack {
-	display: flex;
-	align-items: flex-start;
-	gap: 6px;
-	font-size: 11px;
-	line-height: 1.38;
-	color: var(--sb-main-fg-color);
-	cursor: pointer;
-	user-select: none;
-}
-
-.sbChargingConfirm-ack input[type="checkbox"] {
-	margin-top: 2px;
-	width: 13px;
-	height: 13px;
-	accent-color: #f59e0b;
-	flex-shrink: 0;
-	cursor: pointer;
-}
-
-.sbChargingConfirm-actions {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: 6px;
-	margin-top: 2px;
-}
-
-.sbChargingConfirm-cancel,
-.sbChargingConfirm-apply {
-	padding: 4px 9px;
-	border-radius: 7px;
-	font-size: 11px;
-	font-weight: 600;
-	cursor: pointer;
-	transition: background-color 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
-}
-
-.sbChargingConfirm-cancel {
-	border: 1px solid var(--sb-border-color);
-	background: var(--sb-surface-solid);
-	color: var(--sb-grey-fg-color);
-}
-
-.sbChargingConfirm-cancel:hover {
-	color: var(--sb-main-fg-color);
-	border-color: var(--sb-border-strong);
-}
-
-.sbChargingConfirm-apply {
-	border: 1px solid rgba(245, 158, 11, 0.45);
-	background: linear-gradient(180deg, #f59e0b 0%, #d97706 100%);
-	color: #ffffff;
-}
-
-.sbChargingConfirm-apply:hover:not(:disabled) {
-	filter: brightness(1.06);
-}
-
-.sbChargingConfirm-apply:disabled {
-	opacity: 0.42;
-	cursor: not-allowed;
 }
 
 .sbChargingCurrent-paid {

@@ -69,48 +69,6 @@ function getPopupModeCopy(
     }
 }
 
-function getPopupSwitchConfirmCopy(
-    targetMode: ChargingListMode,
-    listLength: number
-): { title: string; summary: string; confirmLabel: string } {
-    switch (targetMode) {
-        case "allowlist":
-            return {
-                title: t("bcPopupChargingConfirmAllowTitle", "Switch to Allowlist mode?"),
-                summary:
-                    listLength > 0
-                        ? t(
-                              "bcPopupChargingConfirmAllowWithList",
-                              `Hides charge-only content for ALL creators except your ${listLength} listed creator(s) (currently treated as Blocklist).`,
-                              [String(listLength)]
-                          )
-                        : t(
-                              "bcPopupChargingConfirmAllowEmpty",
-                              "Hides charge-only content for ALL creators across Bilibili unless added to your Allowlist."
-                          ),
-                confirmLabel: t("bcChargingConfirmSwitchToAllow", "Switch to Allowlist"),
-            };
-        case "blocklist":
-            return {
-                title: t("bcPopupChargingConfirmBlockTitle", "Switch to Blocklist mode?"),
-                summary:
-                    listLength > 0
-                        ? t(
-                              "bcPopupChargingConfirmBlockWithList",
-                              `Stops global hiding and treats your ${listLength} listed creator(s) as BLOCKED instead of allowed.`,
-                              [String(listLength)]
-                          )
-                        : t(
-                              "bcPopupChargingConfirmBlockEmpty",
-                              "Stops global hiding. Charge-only content will only be hidden for creators explicitly added to your Blocklist."
-                          ),
-                confirmLabel: t("bcChargingConfirmSwitchToBlock", "Switch to Blocklist"),
-            };
-        default:
-            return assertNever(targetMode);
-    }
-}
-
 export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, ChargingFilterBoxProps>(
     function ChargingFilterBox({ sendTabMessage, openOptionsAt, hiddenSupported = false, hiddenItems = [] }, ref) {
         const [featureEnabled, setFeatureEnabled] = React.useState<boolean>(
@@ -137,8 +95,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
         const [paidExpanded, setPaidExpanded] = React.useState<boolean>(false);
         const [expanded, setExpanded] = React.useState<boolean>(false);
         const [draft, setDraft] = React.useState<string>("");
-        const [pendingMode, setPendingMode] = React.useState<ChargingListMode | null>(null);
-        const [modeAckChecked, setModeAckChecked] = React.useState<boolean>(false);
         const [refreshNonce, setRefreshNonce] = React.useState<number>(0);
 
         React.useImperativeHandle(
@@ -200,30 +156,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
             };
         }, []);
 
-        React.useEffect(() => {
-            if (!pendingMode) {
-                return undefined;
-            }
-            const onKeyDown = (event: KeyboardEvent) => {
-                if (event.key === "Escape") {
-                    event.preventDefault();
-                    setPendingMode(null);
-                    setModeAckChecked(false);
-                }
-            };
-            window.addEventListener("keydown", onKeyDown);
-            return () => {
-                window.removeEventListener("keydown", onKeyDown);
-            };
-        }, [pendingMode]);
-
-        React.useEffect(() => {
-            if (pendingMode === mode) {
-                setPendingMode(null);
-                setModeAckChecked(false);
-            }
-        }, [mode, pendingMode]);
-
         const sendTabMessageRef = React.useRef(sendTabMessage);
         sendTabMessageRef.current = sendTabMessage;
 
@@ -267,42 +199,8 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
             }
             if (active) {
                 setFeatureEnabled(false);
-                setPendingMode(null);
-                setModeAckChecked(false);
                 Config.config.cleanerHideChargingVideos = false;
             } else {
-                ensureActive();
-            }
-        };
-
-        const requestModeChange = (nextMode: ChargingListMode) => {
-            if (nextMode === mode) {
-                setPendingMode(null);
-                setModeAckChecked(false);
-                if (!active) {
-                    ensureActive();
-                }
-                return;
-            }
-            setPendingMode(nextMode);
-            setModeAckChecked(false);
-        };
-
-        const cancelModeChange = () => {
-            setPendingMode(null);
-            setModeAckChecked(false);
-        };
-
-        const confirmModeChange = () => {
-            if (!pendingMode || !modeAckChecked) {
-                return;
-            }
-            const nextMode = pendingMode;
-            setPendingMode(null);
-            setModeAckChecked(false);
-            setMode(nextMode);
-            if (Config.config) {
-                Config.config.cleanerChargingListMode = nextMode;
                 ensureActive();
             }
         };
@@ -381,7 +279,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
             currentInList,
             list.length
         );
-        const pendingCopy = pendingMode ? getPopupSwitchConfirmCopy(pendingMode, list.length) : null;
         const groupTitle = t("optionsGroupChargingCleaner", "Charge-Only Cleaner");
         const toggleAriaLabel = t("bcToggleChargingCleaner", "Toggle Charge-Only Cleaner");
         const paidToggleAriaLabel = t("bcToggleChargingPaid", "Toggle Paid Creators Auto-Allow");
@@ -432,116 +329,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                             {t("bcManageRules", "Settings")}
                         </button>
                     </div>
-
-                    <div
-                        className="sbChargingMode"
-                        role="group"
-                        aria-label={t("bcChargingModeLabel", "Charge-only list mode")}
-                    >
-                        <button
-                            type="button"
-                            aria-pressed={mode === "blocklist"}
-                            data-popup-charging-mode="blocklist"
-                            className={
-                                "sbChargingMode-btn" +
-                                (active && mode === "blocklist" ? " active" : "") +
-                                (pendingMode === "blocklist" ? " pending" : "")
-                            }
-                            onClick={() => requestModeChange("blocklist")}
-                        >
-                            {t("bcChargingModeBlocklist", "Blocklist")}
-                        </button>
-                        <button
-                            type="button"
-                            aria-pressed={mode === "allowlist"}
-                            data-popup-charging-mode="allowlist"
-                            className={
-                                "sbChargingMode-btn" +
-                                (active && mode === "allowlist" ? " active" : "") +
-                                (pendingMode === "allowlist" ? " pending" : "")
-                            }
-                            onClick={() => requestModeChange("allowlist")}
-                        >
-                            {t("bcChargingModeAllowlist", "Allowlist")}
-                        </button>
-                    </div>
-
-                    {pendingMode && pendingCopy && (
-                        <div
-                            className="sbChargingConfirm"
-                            role="alertdialog"
-                            aria-label={pendingCopy.title}
-                            data-popup-mode-confirm="true"
-                        >
-                            <div className="sbChargingConfirm-head">
-                                <svg
-                                    className="sbChargingConfirm-icon"
-                                    viewBox="0 0 18 18"
-                                    width="14"
-                                    height="14"
-                                    fill="none"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M9 2.6L16 14.8H2L9 2.6Z"
-                                        stroke="currentColor"
-                                        strokeWidth="1.6"
-                                        strokeLinejoin="round"
-                                    />
-                                    <path
-                                        d="M9 7v3.6M9 12.8h.01"
-                                        stroke="currentColor"
-                                        strokeWidth="1.7"
-                                        strokeLinecap="round"
-                                    />
-                                </svg>
-                                <span className="sbChargingConfirm-title">{pendingCopy.title}</span>
-                            </div>
-                            <p className="sbChargingConfirm-desc">{pendingCopy.summary}</p>
-                            {paidAutoAllow && activePaidEntries.length > 0 && (
-                                <p className="sbChargingConfirm-note">
-                                    {t(
-                                        "bcChargingModeConfirmPaidNote",
-                                        `${activePaidEntries.length} active auto-detected paid creator(s) will still remain allowed until expiry.`,
-                                        [String(activePaidEntries.length)]
-                                    )}
-                                </p>
-                            )}
-                            <label className="sbChargingConfirm-ack">
-                                <input
-                                    type="checkbox"
-                                    data-popup-mode-ack="true"
-                                    checked={modeAckChecked}
-                                    onChange={(e) => setModeAckChecked(e.target.checked)}
-                                />
-                                <span>
-                                    {t(
-                                        "bcPopupChargingConfirmAck",
-                                        "I understand this changes filtering immediately"
-                                    )}
-                                </span>
-                            </label>
-                            <div className="sbChargingConfirm-actions">
-                                <button
-                                    type="button"
-                                    className="sbChargingConfirm-cancel"
-                                    data-popup-mode-cancel="true"
-                                    onClick={cancelModeChange}
-                                >
-                                    {t("cancel", "Cancel")}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="sbChargingConfirm-apply"
-                                    data-popup-mode-confirm-btn="true"
-                                    disabled={!modeAckChecked}
-                                    onClick={confirmModeChange}
-                                >
-                                    {pendingCopy.confirmLabel}
-                                </button>
-                            </div>
-                        </div>
-                    )}
 
                     {!active && (
                         <div className="sbChargingPausedNote">
