@@ -2411,9 +2411,6 @@
     "bcClearAll": {
         "message": "Clear All"
     },
-    "bcManageRules": {
-        "message": "Settings"
-    },
     "remove": {
         "message": "Remove"
     },
@@ -2799,6 +2796,9 @@
     },
     "bcPopupToggleModule": {
         "message": "Toggle $1"
+    },
+    "bcPopupOpenModuleSettings": {
+        "message": "$1 Settings"
     },
     "bcPopupModulePausedNotice": {
         "message": "$1 is turned off."

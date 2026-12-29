@@ -25,7 +25,7 @@ import {
     partitionPaidChargingEntries,
 } from "../utils/paidChargingCore";
 import { requestPaidChargingSync } from "../utils/paidChargingSync";
-import { HiddenItemsDrawerContent } from "./HiddenItemsBox";
+import { CleanerCardHeader, getCleanerGroupOptionsHash, HiddenItemsDrawerContent } from "./HiddenItemsBox";
 
 interface ChargingFilterBoxProps {
     sendTabMessage: (data: Message, callback?: (response: unknown) => void) => void;
@@ -280,63 +280,41 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
             list.length
         );
         const groupTitle = t("optionsGroupChargingCleaner", "Charge-Only Cleaner");
-        const toggleAriaLabel = t("bcToggleChargingCleaner", "Toggle Charge-Only Cleaner");
         const paidToggleAriaLabel = t("bcToggleChargingPaid", "Toggle Paid Creators Auto-Allow");
         const hiddenCount = hiddenItems.length;
         const showHiddenDrawer = hiddenSupported && hiddenExpanded;
 
         return (
             <section
-                className={"sbCard sbChargingBox" + (active ? "" : " sbChargingBox-paused")}
+                className={"sbCard sbHiddenBox sbChargingBox" + (!active ? " is-module-off" : "")}
                 data-cleaner-group="charging"
                 aria-label={groupTitle}
             >
-                <div className="sbChargingBox-body">
-                    <div className="sbChargingBox-header">
-                        <div className="sbChargingBox-titleGroup">
-                            <button
-                                type="button"
-                                role="switch"
-                                aria-checked={active}
-                                aria-label={toggleAriaLabel}
-                                title={toggleAriaLabel}
-                                className={"sbChargingToggleDot" + (active ? " on" : "")}
-                                data-cleaner-switch="charging"
-                                onClick={handleToggleActive}
-                            />
-                            <svg
-                                className="sbHiddenBox-icon sbChargingBox-icon"
-                                viewBox="0 0 20 20"
-                                width="14"
-                                height="14"
-                                fill="none"
-                                aria-hidden="true"
-                            >
-                                <path
-                                    d="M11.2 2.5L4.8 11h4.8l-.8 6.5L15.2 9h-4.8l.8-6.5Z"
-                                    stroke="currentColor"
-                                    strokeWidth="1.6"
-                                    strokeLinejoin="round"
-                                />
-                            </svg>
-                            <span className="sbChargingBox-title">{groupTitle}</span>
-                        </div>
-                        <button
-                            type="button"
-                            className="sbChargingBox-manageBtn"
-                            onClick={() => openOptionsAt("charging-rules")}
-                        >
-                            {t("bcManageRules", "Settings")}
-                        </button>
-                    </div>
+                <CleanerCardHeader
+                    group="charging"
+                    titleLabel={groupTitle}
+                    enabled={active}
+                    supported={hiddenSupported}
+                    expanded={showHiddenDrawer}
+                    count={hiddenCount}
+                    drawerId={HIDDEN_DRAWER_ID}
+                    onToggleEnabled={handleToggleActive}
+                    onToggleExpanded={() => setHiddenExpanded((prev) => !prev)}
+                    onOpenSettings={() => openOptionsAt(getCleanerGroupOptionsHash("charging"))}
+                />
 
-                    {!active && (
-                        <div className="sbChargingPausedNote">
-                            {t("bcPopupChargingOff", "Charge-only filter is paused.")}
-                        </div>
-                    )}
+                {showHiddenDrawer && (
+                    <HiddenItemsDrawerContent
+                        drawerId={HIDDEN_DRAWER_ID}
+                        items={hiddenItems}
+                        enabled={active}
+                        titleLabel={groupTitle}
+                        emptyText={t("bcPopupHiddenChargingEmpty", "No charge-only items hidden on this page.")}
+                    />
+                )}
 
-                    {pageUploader && (
+                {pageUploader && (
+                    <div className="sbChargingSection sbChargingCurrentSection">
                         <div className="sbChargingCurrent">
                             <div className="sbChargingCurrent-info" title={pageUploader.name}>
                                 <span className="sbChargingCurrent-name">{pageUploader.name}</span>
@@ -361,51 +339,6 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                                 {currentActionLabel}
                             </button>
                         </div>
-                    )}
-                </div>
-
-                {hiddenSupported && (
-                    <div className="sbChargingSection">
-                        <button
-                            type="button"
-                            className="sbChargingSectionToggle"
-                            data-charging-hidden-toggle="true"
-                            aria-expanded={showHiddenDrawer}
-                            aria-controls={HIDDEN_DRAWER_ID}
-                            onClick={() => setHiddenExpanded((prev) => !prev)}
-                        >
-                            <span>{t("bcPopupHiddenTitle", "Hidden on this page")}</span>
-                            <span className="sbHiddenBox-right">
-                                <span className={"sbHiddenBox-count" + (hiddenCount === 0 ? " is-zero" : "")}>
-                                    {hiddenCount}
-                                </span>
-                                <svg
-                                    className={"sbChargingListToggle-caret" + (showHiddenDrawer ? " open" : "")}
-                                    width="14"
-                                    height="14"
-                                    viewBox="0 0 16 16"
-                                    fill="none"
-                                    aria-hidden="true"
-                                >
-                                    <path
-                                        d="M4 6.25L8 10.25L12 6.25"
-                                        stroke="currentColor"
-                                        strokeWidth="1.6"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                </svg>
-                            </span>
-                        </button>
-                        {showHiddenDrawer && (
-                            <HiddenItemsDrawerContent
-                                drawerId={HIDDEN_DRAWER_ID}
-                                items={hiddenItems}
-                                enabled={active}
-                                titleLabel={groupTitle}
-                                emptyText={t("bcPopupHiddenChargingEmpty", "No charge-only items hidden on this page.")}
-                            />
-                        )}
                     </div>
                 )}
 
@@ -417,7 +350,7 @@ export const ChargingFilterBox = React.forwardRef<ChargingFilterBoxHandle, Charg
                             aria-checked={paidAutoAllow}
                             aria-label={paidToggleAriaLabel}
                             title={paidToggleAriaLabel}
-                            className={"sbChargingToggleDot sbChargingToggleDot-sm" + (paidAutoAllow ? " on" : "")}
+                            className={"sbModuleSwitch sbModuleSwitch-sm" + (paidAutoAllow ? " on" : "")}
                             data-cleaner-switch="charging-paid"
                             onClick={handleTogglePaidAutoAllow}
                         />

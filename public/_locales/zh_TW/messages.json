@@ -2411,9 +2411,6 @@
     "bcClearAll": {
         "message": "全部清除"
     },
-    "bcManageRules": {
-        "message": "設定"
-    },
     "remove": {
         "message": "移除"
     },
@@ -2799,6 +2796,9 @@
     },
     "bcPopupToggleModule": {
         "message": "切換 $1"
+    },
+    "bcPopupOpenModuleSettings": {
+        "message": "$1設定"
     },
     "bcPopupModulePausedNotice": {
         "message": "$1已停用。"

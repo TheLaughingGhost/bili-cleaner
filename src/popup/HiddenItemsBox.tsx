@@ -29,6 +29,7 @@ export interface ChargingHiddenState {
 
 interface HiddenItemsBoxProps {
     sendTabMessage: (data: Message, callback?: (response: unknown) => void) => void;
+    openOptionsAt: (section: string) => void;
     onChargingItemsChange?: (state: ChargingHiddenState) => void;
 }
 
@@ -81,6 +82,21 @@ const WATCHED_CONFIG_KEYS = new Set<string>([
     "dynamicSponsorBlock",
     "dynamicSponsorSelections",
 ]);
+
+export function getCleanerGroupOptionsHash(group: HiddenCleanerGroup): string {
+    switch (group) {
+        case "ui":
+            return "ui-header";
+        case "content":
+            return "text-rules";
+        case "charging":
+            return "charging-rules";
+        case "video":
+            return "behavior";
+        default:
+            return assertNever(group);
+    }
+}
 
 function getCleanerGroupLabel(group: HiddenCleanerGroup): string {
     switch (group) {
@@ -1239,8 +1255,117 @@ export const HiddenItemsDrawerContent: React.FC<HiddenItemsDrawerContentProps> =
     );
 };
 
+export interface CleanerCardHeaderProps {
+    group: HiddenCleanerGroup;
+    titleLabel: string;
+    enabled: boolean;
+    supported: boolean;
+    expanded: boolean;
+    count: number;
+    drawerId: string;
+    onToggleEnabled: () => void;
+    onToggleExpanded: () => void;
+    onOpenSettings: () => void;
+}
+
+export const CleanerCardHeader: React.FC<CleanerCardHeaderProps> = ({
+    group,
+    titleLabel,
+    enabled,
+    supported,
+    expanded,
+    count,
+    drawerId,
+    onToggleEnabled,
+    onToggleExpanded,
+    onOpenSettings,
+}) => {
+    const toggleAriaLabel = t("bcPopupToggleModule", `Toggle ${titleLabel}`, [titleLabel]);
+    const settingsAriaLabel = t("bcPopupOpenModuleSettings", `${titleLabel} Settings`, [titleLabel]);
+
+    return (
+        <div className="sbHiddenBox-header">
+            <button
+                type="button"
+                role="switch"
+                aria-checked={enabled}
+                aria-label={toggleAriaLabel}
+                title={toggleAriaLabel}
+                className={"sbModuleSwitch sbHiddenBox-switch" + (enabled ? " on" : "")}
+                data-cleaner-switch={group}
+                onClick={onToggleEnabled}
+            />
+            {supported ? (
+                <button
+                    type="button"
+                    className="sbHiddenBox-toggle"
+                    data-cleaner-hidden-toggle={group}
+                    aria-expanded={expanded}
+                    aria-controls={drawerId}
+                    onClick={onToggleExpanded}
+                >
+                    <span className="sbHiddenBox-titleGroup">
+                        {renderCleanerGroupIcon(group)}
+                        <span className="sbHiddenBox-title">{titleLabel}</span>
+                    </span>
+                    <span className="sbHiddenBox-right">
+                        <span className={"sbHiddenBox-count" + (count === 0 ? " is-zero" : "")}>{count}</span>
+                        <svg
+                            className={"sbHiddenBox-caret" + (expanded ? " open" : "")}
+                            width="14"
+                            height="14"
+                            viewBox="0 0 16 16"
+                            fill="none"
+                            aria-hidden="true"
+                        >
+                            <path
+                                d="M4 6.25L8 10.25L12 6.25"
+                                stroke="currentColor"
+                                strokeWidth="1.6"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
+                    </span>
+                </button>
+            ) : (
+                <div className="sbHiddenBox-static">
+                    <span className="sbHiddenBox-titleGroup">
+                        {renderCleanerGroupIcon(group)}
+                        <span className="sbHiddenBox-title">{titleLabel}</span>
+                    </span>
+                </div>
+            )}
+            <button
+                type="button"
+                className="sbCleanerSettingsBtn"
+                data-cleaner-settings={group}
+                data-bc-tip={settingsAriaLabel}
+                data-bc-tip-pos="left"
+                aria-label={settingsAriaLabel}
+                onClick={onOpenSettings}
+            >
+                <svg
+                    viewBox="0 0 24 24"
+                    width="14"
+                    height="14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.85"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                >
+                    <circle cx="12" cy="12" r="3.2" />
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+            </button>
+        </div>
+    );
+};
+
 export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItemsBoxProps>(
-    function HiddenItemsBox({ sendTabMessage, onChargingItemsChange }, ref) {
+    function HiddenItemsBox({ sendTabMessage, openOptionsAt, onChargingItemsChange }, ref) {
         const [items, setItems] = React.useState<HiddenPageItem[]>([]);
         const [supported, setSupported] = React.useState<boolean>(false);
         const [moduleEnabled, setModuleEnabled] = React.useState<Record<HiddenCleanerGroup, boolean>>(() =>
@@ -1284,7 +1409,9 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
             let mounted = true;
             sendTabMessageRef.current({ message: "getPageHiddenItems" }, (raw) => {
                 void chrome.runtime.lastError;
-                if (!mounted) return;
+                if (!mounted) {
+                    return;
+                }
                 if (!raw || typeof raw !== "object" || !("items" in raw) || !Array.isArray(raw.items)) {
                     setSupported(false);
                     setItems([]);
@@ -1322,7 +1449,9 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                     delayedRefreshTimerRef.current = null;
                 }
                 const idx = Config.configSyncListeners.indexOf(handleConfigSync);
-                if (idx >= 0) Config.configSyncListeners.splice(idx, 1);
+                if (idx >= 0) {
+                    Config.configSyncListeners.splice(idx, 1);
+                }
             };
         }, [scheduleDelayedRefresh]);
 
@@ -1367,7 +1496,6 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                     const expanded = supported && expandedGroups[group];
                     const enabled = moduleEnabled[group];
                     const titleLabel = getCleanerGroupLabel(group);
-                    const toggleAriaLabel = t("bcPopupToggleModule", `Toggle ${titleLabel}`, [titleLabel]);
                     const drawerId = `sb-hidden-drawer-${group}`;
 
                     return (
@@ -1377,60 +1505,18 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                             data-cleaner-group={group}
                             aria-label={titleLabel}
                         >
-                            <div className="sbHiddenBox-header">
-                                <button
-                                    type="button"
-                                    role="switch"
-                                    aria-checked={enabled}
-                                    aria-label={toggleAriaLabel}
-                                    title={toggleAriaLabel}
-                                    className={"sbModuleSwitch sbHiddenBox-switch" + (enabled ? " on" : "")}
-                                    data-cleaner-switch={group}
-                                    onClick={() => handleToggleModule(group)}
-                                />
-                                {supported ? (
-                                    <button
-                                        type="button"
-                                        className="sbHiddenBox-toggle"
-                                        aria-expanded={expanded}
-                                        aria-controls={drawerId}
-                                        onClick={() => toggleGroup(group)}
-                                    >
-                                        <span className="sbHiddenBox-titleGroup">
-                                            {renderCleanerGroupIcon(group)}
-                                            <span className="sbHiddenBox-title">{titleLabel}</span>
-                                        </span>
-                                        <span className="sbHiddenBox-right">
-                                            <span className={"sbHiddenBox-count" + (count === 0 ? " is-zero" : "")}>
-                                                {count}
-                                            </span>
-                                            <svg
-                                                className={"sbHiddenBox-caret" + (expanded ? " open" : "")}
-                                                width="14"
-                                                height="14"
-                                                viewBox="0 0 16 16"
-                                                fill="none"
-                                                aria-hidden="true"
-                                            >
-                                                <path
-                                                    d="M4 6.25L8 10.25L12 6.25"
-                                                    stroke="currentColor"
-                                                    strokeWidth="1.6"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </svg>
-                                        </span>
-                                    </button>
-                                ) : (
-                                    <div className="sbHiddenBox-static">
-                                        <span className="sbHiddenBox-titleGroup">
-                                            {renderCleanerGroupIcon(group)}
-                                            <span className="sbHiddenBox-title">{titleLabel}</span>
-                                        </span>
-                                    </div>
-                                )}
-                            </div>
+                            <CleanerCardHeader
+                                group={group}
+                                titleLabel={titleLabel}
+                                enabled={enabled}
+                                supported={supported}
+                                expanded={expanded}
+                                count={count}
+                                drawerId={drawerId}
+                                onToggleEnabled={() => handleToggleModule(group)}
+                                onToggleExpanded={() => toggleGroup(group)}
+                                onOpenSettings={() => openOptionsAt(getCleanerGroupOptionsHash(group))}
+                            />
 
                             {expanded && (
                                 <HiddenItemsDrawerContent

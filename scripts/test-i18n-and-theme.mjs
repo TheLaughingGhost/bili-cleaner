@@ -393,7 +393,9 @@ test("decodeBarColors preserves default colors on null slots and resolveCategory
     );
 });
 
-test("extension popup removes charge-only list mode toggler while keeping Options guarded switcher", () => {
+test("extension popup aligns Charge-Only Cleaner with other cleaners, adds settings icons for every cleaner, and keeps mode switcher in Options only", () => {
+    const popupAppTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/app.tsx"), "utf8");
+    const popupHiddenTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/HiddenItemsBox.tsx"), "utf8");
     const popupChargingTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ChargingFilterBox.tsx"), "utf8");
     const popupCss = fs.readFileSync(path.join(REPO_ROOT, "public/popup.css"), "utf8");
     const optionsChargingTsx = fs.readFileSync(
@@ -429,13 +431,50 @@ test("extension popup removes charge-only list mode toggler while keeping Option
         popupChargingTsx.includes("normalizeChargingListMode(Config.config?.cleanerChargingListMode)"),
         "ChargingFilterBox must still read cleanerChargingListMode for accurate list and action labels"
     );
+
+    // Unified header layout & per-cleaner settings icons across all 4 cleaners
     assert.ok(
-        popupChargingTsx.includes('openOptionsAt("charging-rules")'),
-        "ChargingFilterBox must keep the Settings link to Options Charge-Only Cleaner rules"
+        popupAppTsx.includes("openOptionsAt={openOptionsAt}"),
+        "Popup App must wire openOptionsAt to HiddenItemsBox and ChargingFilterBox"
+    );
+    assert.ok(
+        popupHiddenTsx.includes("export const CleanerCardHeader") &&
+            popupHiddenTsx.includes("data-cleaner-settings={group}") &&
+            popupHiddenTsx.includes("export function getCleanerGroupOptionsHash"),
+        "HiddenItemsBox must export shared CleanerCardHeader with per-cleaner settings icon and route mapping"
+    );
+    for (const targetHash of ['"ui-header"', '"text-rules"', '"charging-rules"', '"behavior"']) {
+        assert.ok(
+            popupHiddenTsx.includes(targetHash),
+            `getCleanerGroupOptionsHash must map a cleaner group to Options hash ${targetHash}`
+        );
+    }
+    assert.ok(
+        popupChargingTsx.includes("<CleanerCardHeader") &&
+            popupChargingTsx.includes('getCleanerGroupOptionsHash("charging")'),
+        "ChargingFilterBox must render the shared CleanerCardHeader aligned with other cleaners"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingBox-manageBtn"),
+        false,
+        "ChargingFilterBox must replace the text Settings link with the shared settings icon button"
+    );
+    assert.equal(
+        popupChargingTsx.includes("data-charging-hidden-toggle"),
+        false,
+        "ChargingFilterBox must expand hidden items directly from the card header like other cleaners"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingPausedNote"),
+        false,
+        "ChargingFilterBox must use the unified is-module-off header state instead of a separate paused banner"
     );
 
     assert.equal(popupCss.includes(".sbChargingMode"), false, "unused .sbChargingMode CSS must be removed");
     assert.equal(popupCss.includes(".sbChargingConfirm"), false, "unused .sbChargingConfirm CSS must be removed");
+    assert.equal(popupCss.includes(".sbChargingBox-manageBtn"), false, "unused .sbChargingBox-manageBtn CSS must be removed");
+    assert.equal(popupCss.includes(".sbChargingBox-header"), false, "unused .sbChargingBox-header CSS must be removed");
+    assert.ok(popupCss.includes(".sbCleanerSettingsBtn"), "popup.css must style per-cleaner settings icon buttons");
 
     assert.ok(
         optionsChargingTsx.includes('data-charging-mode-btn="blocklist"') &&
@@ -447,7 +486,11 @@ test("extension popup removes charge-only list mode toggler while keeping Option
         "Options ChargingListControl must keep the guarded mode-switch confirmation modal"
     );
 
+    assert.ok("bcPopupOpenModuleSettings" in enMessages, "bcPopupOpenModuleSettings must exist in EN");
+    assert.ok("bcPopupOpenModuleSettings" in zhTwMessages, "bcPopupOpenModuleSettings must exist in zh_TW");
+
     for (const removedKey of [
+        "bcManageRules",
         "bcPopupChargingConfirmAllowTitle",
         "bcPopupChargingConfirmAllowWithList",
         "bcPopupChargingConfirmAllowEmpty",
