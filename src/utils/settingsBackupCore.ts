@@ -88,6 +88,7 @@ export const PORTABLE_SETTING_DEFS: readonly PortableSettingDef[] = [
     { key: "cleanerCustomStatusPatterns", section: "text-rules", kind: "string-list", labelKey: "bcGroupStatus", defaultLabel: "Dynamic Posts Rules" },
     { key: "cleanerCustomVideoPatterns", section: "text-rules", kind: "string-list", labelKey: "bcGroupVideo", defaultLabel: "Video Titles Rules" },
     { key: "cleanerCustomUpPatterns", section: "text-rules", kind: "string-list", labelKey: "bcGroupUp", defaultLabel: "Uploaders Rules" },
+    { key: "cleanerTextRulesViewMode", section: "text-rules", kind: "string", labelKey: "bcTextRulesViewModeAria", defaultLabel: "Text Rules View Mode" },
 
     // Attribute & Charge-Only
     { key: "cleanerFilterShortVideos", section: "attribute-charging", kind: "boolean", labelKey: "bcFilterShortVideosTitle", defaultLabel: "Filter Short Videos by Duration" },

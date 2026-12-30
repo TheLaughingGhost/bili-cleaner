@@ -10,7 +10,9 @@ import {
     movePatternBetweenGroups,
     normalizeChargingListMode,
     normalizeChargingUpList,
+    normalizeTextRulesViewMode,
     PatternGroupKey,
+    TextRulesViewMode,
     validateRegexPattern,
 } from "../../content/cleanerCore";
 import { ChargingListControl } from "./ChargingListControl";
@@ -156,75 +158,6 @@ function getPatternGroupMeta(): Record<PatternGroupKey, PatternGroupMeta> {
             hint: t("bcGroupUpHint", "Hides recommended videos from matching uploaders."),
         },
     };
-}
-
-type CleanerResetKey =
-    | BooleanCleanerKey
-    | PatternConfigKey
-    | "cleanerChargingListMode"
-    | "cleanerChargingUpList"
-    | "cleanerMinVideoDuration"
-    | "cleanerFrameStepFps";
-
-const ALL_CLEANER_KEYS: readonly CleanerResetKey[] = [
-    "cleanerHideNavApp",
-    "cleanerHideNavMatch",
-    "cleanerHideNavShow",
-    "cleanerHideNavGame",
-    "cleanerHideNavLocation",
-    "cleanerHideSearchPlaceholder",
-    "cleanerHideSearchTrending",
-    "cleanerHideFeedAd",
-    "cleanerHideFeedCheese",
-    "cleanerHideFeedAdCreative",
-    "cleanerHideVideoAdSmall",
-    "cleanerHideVideoGameSmall",
-    "cleanerHideVideoResourceList",
-    "cleanerHideVideoCopyright",
-    "cleanerHideVideoVipEntry",
-    "cleanerHideVideoNote",
-    "cleanerHideVideoPortButton",
-    "cleanerDynamicCompactWidth",
-    "cleanerDynamicHideTrending",
-    "cleanerSpaceExpandMoreFilter",
-    "cleanerHideChargingVideos",
-    "cleanerChargingListMode",
-    "cleanerChargingUpList",
-    "cleanerChargingPaidAutoAllow",
-    "cleanerFilterComments",
-    "cleanerFilterStatuses",
-    "cleanerFilterShortVideos",
-    "cleanerMinVideoDuration",
-    "cleanerFilterVideoTitles",
-    "cleanerFilterUploaders",
-    "cleanerCustomCommonPatterns",
-    "cleanerCustomStatusPatterns",
-    "cleanerCustomCommentPatterns",
-    "cleanerCustomVideoPatterns",
-    "cleanerCustomUpPatterns",
-    "cleanerFrameStepper",
-    "cleanerFrameStepFps",
-    "cleanerDebugLog",
-    "hideVideoPlayerControls",
-    "hideInfoButtonPlayerControls",
-    "hideStartButtonPlayerControls",
-    "hideUploadButtonPlayerControls",
-    "hideDeleteButtonPlayerControls",
-    "hideSkipButtonPlayerControls",
-    "showTimeWithSkips",
-];
-
-function cloneConfigDefault<T>(value: T): T {
-    if (value !== null && typeof value === "object") {
-        return typeof structuredClone === "function"
-            ? structuredClone(value)
-            : JSON.parse(JSON.stringify(value));
-    }
-    return value;
-}
-
-function resetCleanerConfigKey<K extends CleanerResetKey>(key: K): void {
-    Config.config[key] = cloneConfigDefault(Config.syncDefaults[key]);
 }
 
 interface ToggleItemDef {
@@ -690,15 +623,12 @@ export function CleanerPreferences({
         up: "",
     });
     const [patternErrors, setPatternErrors] = React.useState<Partial<Record<PatternGroupKey, string>>>({});
-    const [confirmReset, setConfirmReset] = React.useState(false);
-    const [confirmClearGroup, setConfirmClearGroup] = React.useState<PatternGroupKey | null>(null);
     const [copiedPatternKey, setCopiedPatternKey] = React.useState<string | null>(null);
     const [openMoveMenu, setOpenMoveMenu] = React.useState<MoveMenuState | null>(null);
     const [paidSyncing, setPaidSyncing] = React.useState(false);
     const [toastText, setToastText] = React.useState<string | null>(null);
 
     const toastTimerRef = React.useRef<number | null>(null);
-    const resetTimerRef = React.useRef<number | null>(null);
     const moveMenuRef = React.useRef<HTMLDivElement | null>(null);
     const moveTriggerRef = React.useRef<HTMLButtonElement | null>(null);
 
@@ -710,8 +640,6 @@ export function CleanerPreferences({
     }, []);
 
     React.useEffect(() => {
-        setConfirmReset(false);
-        setConfirmClearGroup(null);
         setOpenMoveMenu(null);
     }, [activeTab, activeRuleGroup]);
 
@@ -838,9 +766,6 @@ export function CleanerPreferences({
             if (toastTimerRef.current !== null) {
                 window.clearTimeout(toastTimerRef.current);
             }
-            if (resetTimerRef.current !== null) {
-                window.clearTimeout(resetTimerRef.current);
-            }
         };
     }, []);
 
@@ -886,27 +811,15 @@ export function CleanerPreferences({
         showToast(t("bcToastFps", `Frame step rate: ${fps} FPS`, [String(fps)]));
     };
 
-    const armResetConfirm = () => {
-        setConfirmReset(true);
-        if (resetTimerRef.current !== null) {
-            window.clearTimeout(resetTimerRef.current);
-        }
-        resetTimerRef.current = window.setTimeout(() => {
-            setConfirmReset(false);
-            resetTimerRef.current = null;
-        }, 5000);
-    };
+    const rulesViewMode: TextRulesViewMode = normalizeTextRulesViewMode(Config.config.cleanerTextRulesViewMode);
 
-    const handleResetDefaults = () => {
-        for (const key of ALL_CLEANER_KEYS) {
-            resetCleanerConfigKey(key);
+    const handleRulesViewModeChange = (nextMode: TextRulesViewMode) => {
+        if (rulesViewMode === nextMode) {
+            return;
         }
-        setPatternErrors({});
-        setConfirmReset(false);
-        setConfirmClearGroup(null);
         setOpenMoveMenu(null);
+        Config.config.cleanerTextRulesViewMode = nextMode;
         forceRender();
-        showToast(t("bcToastReset", "Cleaner preferences restored to defaults"));
     };
 
     const isUiCleanerEnabled = Config.config.enableUiCleaner !== false;
@@ -1032,9 +945,6 @@ export function CleanerPreferences({
         if (openMoveMenu && openMoveMenu.sourceGroup === group && openMoveMenu.pattern === pattern) {
             setOpenMoveMenu(null);
         }
-        if (nextList.length === 0 && confirmClearGroup === group) {
-            setConfirmClearGroup(null);
-        }
         forceRender();
         showToast(t("bcToastRemovedPattern", "Removed blocking rule"));
     };
@@ -1059,9 +969,6 @@ export function CleanerPreferences({
         // Write destination before removing from source so a rule cannot be lost if sync is interrupted.
         Config.config[PATTERN_KEY_MAP[toGroup]] = result.targetList;
         Config.config[PATTERN_KEY_MAP[fromGroup]] = result.sourceList;
-        if (result.sourceList.length === 0 && confirmClearGroup === fromGroup) {
-            setConfirmClearGroup(null);
-        }
         forceRender();
 
         const sourceTitle = patternGroupMeta[fromGroup].title;
@@ -1143,22 +1050,6 @@ export function CleanerPreferences({
         }
     };
 
-    const handleClearGroup = (group: PatternGroupKey) => {
-        Config.config[PATTERN_KEY_MAP[group]] = [];
-        setConfirmClearGroup(null);
-        if (openMoveMenu?.sourceGroup === group) {
-            setOpenMoveMenu(null);
-        }
-        forceRender();
-        showToast(
-            t(
-                "bcToastClearedGroup",
-                `Cleared ${patternGroupMeta[group].title} blocking rules`,
-                [patternGroupMeta[group].title]
-            )
-        );
-    };
-
     const handleCopyPattern = async (group: PatternGroupKey, pat: string) => {
         const token = `${group}:${pat}`;
         try {
@@ -1186,11 +1077,174 @@ export function CleanerPreferences({
             ? openMoveMenu
             : null;
 
+    const renderPatternRowItem = (
+        group: PatternGroupKey,
+        pat: string,
+        viewMode: TextRulesViewMode,
+        disabled: boolean
+    ): JSX.Element => {
+        const copyToken = `${group}:${pat}`;
+        const isCopied = copiedPatternKey === copyToken;
+        const isMoveMenuOpen =
+            Boolean(activeMoveMenu) &&
+            activeMoveMenu.sourceGroup === group &&
+            activeMoveMenu.pattern === pat;
+        const moveLabel = t("bcMoveRule", "Move");
+        const moveAriaLabel = t("bcMovePatternAria", `Move rule "${pat}" to another group`, [pat]);
+        const copyLabel = isCopied ? t("bcCopied", "Copied") : t("bcCopy", "Copy");
+        const removeLabel = t("whitelistRemove", "Remove");
+
+        switch (viewMode) {
+            case "list":
+                return (
+                    <div key={pat} className="bc-pattern-item" data-rule-card-mode="list">
+                        <code>{pat}</code>
+                        <div className="bc-pattern-actions">
+                            <button
+                                type="button"
+                                className={`bc-mini-btn bc-move-btn ${isMoveMenuOpen ? "bc-move-btn-open" : ""}`}
+                                disabled={disabled}
+                                aria-haspopup="menu"
+                                aria-expanded={isMoveMenuOpen}
+                                aria-label={moveAriaLabel}
+                                data-move-pattern={pat}
+                                onClick={(e) => toggleMoveMenu(group, pat, e.currentTarget, e.detail === 0)}
+                            >
+                                <span>{moveLabel}</span>
+                                <svg
+                                    className="bc-move-chevron"
+                                    viewBox="0 0 12 12"
+                                    fill="none"
+                                    aria-hidden="true"
+                                >
+                                    <path
+                                        d="M3 4.5L6 7.5L9 4.5"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                className="bc-mini-btn"
+                                disabled={disabled}
+                                onClick={() => void handleCopyPattern(group, pat)}
+                            >
+                                {copyLabel}
+                            </button>
+                            <button
+                                type="button"
+                                className="bc-remove-btn"
+                                disabled={disabled}
+                                onClick={() => handleRemovePattern(group, pat)}
+                            >
+                                {removeLabel}
+                            </button>
+                        </div>
+                    </div>
+                );
+            case "cards":
+                return (
+                    <div key={pat} className="bc-pattern-item bc-pattern-item-card" data-rule-card-mode="cards">
+                        <code title={pat}>{pat}</code>
+                        <div className="bc-pattern-actions bc-pattern-actions-icons">
+                            <button
+                                type="button"
+                                className={`bc-rule-icon-btn ${isMoveMenuOpen ? "bc-move-btn-open" : ""}`}
+                                disabled={disabled}
+                                aria-haspopup="menu"
+                                aria-expanded={isMoveMenuOpen}
+                                aria-label={moveAriaLabel}
+                                data-bc-tip={moveLabel}
+                                data-move-pattern={pat}
+                                onClick={(e) => toggleMoveMenu(group, pat, e.currentTarget, e.detail === 0)}
+                            >
+                                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M2.5 5.5H10.5M10.5 5.5L8 3M10.5 5.5L8 8M13.5 10.5H5.5M5.5 10.5L8 8M5.5 10.5L8 13"
+                                        stroke="currentColor"
+                                        strokeWidth="1.45"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                className={`bc-rule-icon-btn ${isCopied ? "bc-rule-icon-btn-copied" : ""}`}
+                                disabled={disabled}
+                                aria-label={`${copyLabel}: ${pat}`}
+                                data-bc-tip={copyLabel}
+                                data-copy-pattern={pat}
+                                onClick={() => void handleCopyPattern(group, pat)}
+                            >
+                                {isCopied ? (
+                                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                        <path
+                                            d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                                            stroke="currentColor"
+                                            strokeWidth="1.65"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        />
+                                    </svg>
+                                ) : (
+                                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                        <rect
+                                            x="5.5"
+                                            y="5.5"
+                                            width="7.5"
+                                            height="7.5"
+                                            rx="1.6"
+                                            stroke="currentColor"
+                                            strokeWidth="1.4"
+                                        />
+                                        <path
+                                            d="M3.5 10.5H3.1C2.49 10.5 2 10.01 2 9.4V3.6C2 2.99 2.49 2.5 3.1 2.5H8.9C9.51 2.5 10 2.99 10 3.6V4"
+                                            stroke="currentColor"
+                                            strokeWidth="1.4"
+                                            strokeLinecap="round"
+                                        />
+                                    </svg>
+                                )}
+                            </button>
+                            <button
+                                type="button"
+                                className="bc-rule-icon-btn bc-rule-icon-btn-danger"
+                                disabled={disabled}
+                                aria-label={`${removeLabel}: ${pat}`}
+                                data-bc-tip={removeLabel}
+                                data-bc-tip-align="right"
+                                data-remove-pattern={pat}
+                                onClick={() => handleRemovePattern(group, pat)}
+                            >
+                                <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                    <path
+                                        d="M3 4.5H13M6.2 4.5V3.3C6.2 2.86 6.56 2.5 7 2.5H9C9.44 2.5 9.8 2.86 9.8 3.3V4.5M4.4 4.5L5 12.6C5.04 13.11 5.46 13.5 5.97 13.5H10.03C10.54 13.5 10.96 13.11 11 12.6L11.6 4.5"
+                                        stroke="currentColor"
+                                        strokeWidth="1.4"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                );
+            default:
+                return assertNever(viewMode);
+        }
+    };
+
     const renderInlineRuleEditor = (group: PatternGroupKey, disabled = false) => {
         const list = getGroupRules(group);
         const draft = patternDrafts[group] || "";
         const errorText = patternErrors[group] || "";
         const groupTitle = patternGroupMeta[group].title;
+        const listViewLabel = t("bcRulesViewList", "List view");
+        const cardsViewLabel = t("bcRulesViewCards", "Compact cards view");
 
         return (
             <div className={`bc-subpanel bc-inline-rules ${disabled ? "bc-disabled" : ""}`} data-rule-group={group}>
@@ -1204,34 +1258,52 @@ export function CleanerPreferences({
                             )}
                         </span>
                     </div>
-                    {list.length > 0 &&
-                        (confirmClearGroup !== group ? (
-                            <button
-                                type="button"
-                                className="bc-link-btn bc-link-danger"
-                                disabled={disabled}
-                                onClick={() => setConfirmClearGroup(group)}
-                            >
-                                {t("bcClearGroup", "Clear Group")}
-                            </button>
-                        ) : (
-                            <div className="bc-confirm-group">
-                                <button
-                                    type="button"
-                                    className="bc-danger-btn"
-                                    onClick={() => handleClearGroup(group)}
-                                >
-                                    {t("bcConfirmClear", "Confirm Clear")}
-                                </button>
-                                <button
-                                    type="button"
-                                    className="bc-ghost-btn"
-                                    onClick={() => setConfirmClearGroup(null)}
-                                >
-                                    {t("cancel", "Cancel")}
-                                </button>
-                            </div>
-                        ))}
+                    <div
+                        className="bc-rules-view-switcher"
+                        role="radiogroup"
+                        aria-label={t("bcTextRulesViewModeAria", "Text Rules View Mode")}
+                        data-rules-view-switcher="true"
+                    >
+                        <button
+                            type="button"
+                            role="radio"
+                            aria-checked={rulesViewMode === "list"}
+                            aria-label={listViewLabel}
+                            data-bc-tip={listViewLabel}
+                            data-rules-view-option="list"
+                            disabled={disabled}
+                            className="bc-rules-view-btn"
+                            onClick={() => handleRulesViewModeChange("list")}
+                        >
+                            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <path
+                                    d="M2.5 4.25H13.5M2.5 8H13.5M2.5 11.75H13.5"
+                                    stroke="currentColor"
+                                    strokeWidth="1.5"
+                                    strokeLinecap="round"
+                                />
+                            </svg>
+                        </button>
+                        <button
+                            type="button"
+                            role="radio"
+                            aria-checked={rulesViewMode === "cards"}
+                            aria-label={cardsViewLabel}
+                            data-bc-tip={cardsViewLabel}
+                            data-bc-tip-align="right"
+                            data-rules-view-option="cards"
+                            disabled={disabled}
+                            className="bc-rules-view-btn"
+                            onClick={() => handleRulesViewModeChange("cards")}
+                        >
+                            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                                <rect x="2.25" y="2.5" width="4.8" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.4" />
+                                <rect x="8.95" y="2.5" width="4.8" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.4" />
+                                <rect x="2.25" y="9.1" width="4.8" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.4" />
+                                <rect x="8.95" y="9.1" width="4.8" height="4.4" rx="1.1" stroke="currentColor" strokeWidth="1.4" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <form className="bc-pattern-form" onSubmit={(e) => handleAddPattern(group, e)}>
@@ -1267,69 +1339,11 @@ export function CleanerPreferences({
                         )}
                     </div>
                 ) : (
-                    <div className="bc-pattern-list">
-                        {list.map((pat) => {
-                            const copyToken = `${group}:${pat}`;
-                            const isMoveMenuOpen =
-                                Boolean(activeMoveMenu) &&
-                                activeMoveMenu.sourceGroup === group &&
-                                activeMoveMenu.pattern === pat;
-                            return (
-                                <div key={pat} className="bc-pattern-item">
-                                    <code>{pat}</code>
-                                    <div className="bc-pattern-actions">
-                                        <button
-                                            type="button"
-                                            className={`bc-mini-btn bc-move-btn ${isMoveMenuOpen ? "bc-move-btn-open" : ""}`}
-                                            disabled={disabled}
-                                            aria-haspopup="menu"
-                                            aria-expanded={isMoveMenuOpen}
-                                            aria-label={t(
-                                                "bcMovePatternAria",
-                                                `Move rule "${pat}" to another group`,
-                                                [pat]
-                                            )}
-                                            data-move-pattern={pat}
-                                            onClick={(e) => toggleMoveMenu(group, pat, e.currentTarget, e.detail === 0)}
-                                        >
-                                            <span>{t("bcMoveRule", "Move")}</span>
-                                            <svg
-                                                className="bc-move-chevron"
-                                                viewBox="0 0 12 12"
-                                                fill="none"
-                                                aria-hidden="true"
-                                            >
-                                                <path
-                                                    d="M3 4.5L6 7.5L9 4.5"
-                                                    stroke="currentColor"
-                                                    strokeWidth="1.5"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                />
-                                            </svg>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="bc-mini-btn"
-                                            disabled={disabled}
-                                            onClick={() => void handleCopyPattern(group, pat)}
-                                        >
-                                            {copiedPatternKey === copyToken
-                                                ? t("bcCopied", "Copied")
-                                                : t("bcCopy", "Copy")}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="bc-remove-btn"
-                                            disabled={disabled}
-                                            onClick={() => handleRemovePattern(group, pat)}
-                                        >
-                                            {t("whitelistRemove", "Remove")}
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
+                    <div
+                        className={`bc-pattern-list ${rulesViewMode === "cards" ? "bc-pattern-list-cards" : ""}`}
+                        data-rules-view={rulesViewMode}
+                    >
+                        {list.map((pat) => renderPatternRowItem(group, pat, rulesViewMode, disabled))}
                     </div>
                 )}
             </div>
@@ -1690,20 +1704,6 @@ export function CleanerPreferences({
                             [String(activeFeatureCount), String(FEATURE_COUNT_KEYS.length)]
                         )}
                     </span>
-                    {!confirmReset ? (
-                        <button type="button" className="bc-reset-btn" onClick={armResetConfirm}>
-                            {t("bcResetDefaults", "Reset Defaults")}
-                        </button>
-                    ) : (
-                        <div className="bc-confirm-group">
-                            <button type="button" className="bc-danger-btn" onClick={handleResetDefaults}>
-                                {t("bcConfirmReset", "Confirm Reset")}
-                            </button>
-                            <button type="button" className="bc-ghost-btn" onClick={() => setConfirmReset(false)}>
-                                {t("cancel", "Cancel")}
-                            </button>
-                        </div>
-                    )}
                 </div>
             </header>
 
@@ -1882,7 +1882,6 @@ export function CleanerPreferences({
                                     className={`bc-subtab ${selected ? "bc-subtab-active" : ""}`}
                                     onClick={() => {
                                         setActiveRuleGroup(group);
-                                        setConfirmClearGroup(null);
                                     }}
                                 >
                                     <span

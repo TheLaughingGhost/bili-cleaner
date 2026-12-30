@@ -61,11 +61,14 @@ export async function getPropertyFromWindow<T>(
     });
 }
 
-export async function getVideoDescriptionFromWindow(): Promise<string | null> {
-    return getPropertyFromWindow<string>({
-        sendType: "getDescription",
-        responseType: "returnDescription",
-    });
+export async function getVideoDescriptionFromWindow(expectedBvid?: string | null): Promise<string | null> {
+    return getPropertyFromWindow<string>(
+        {
+            sendType: "getDescription",
+            responseType: "returnDescription",
+        },
+        expectedBvid ? { expectedBvid } : undefined
+    );
 }
 
 export async function getBvidFromAidFromWindow(aid: string): Promise<BVID | null> {
@@ -98,14 +101,17 @@ export async function getCidMapFromWindow(bvid: BVID): Promise<Map<number, CID> 
     );
 }
 
-export async function getVideoInfoFromWindowOnplayerManifest(): Promise<{ aid: AID | null; cid: CID | null; bvid: BVID | null; p: number } | null> {
+export async function getVideoInfoFromWindowOnplayerManifest(
+    criteria?: { expectedBvid?: string | null; expectedPage?: number | null; excludeCid?: string | null },
+    timeout = 3200
+): Promise<{ aid: AID | null; cid: CID | null; bvid: BVID | null; p: number } | null> {
     return getPropertyFromWindow<{ aid: AID | null; cid: CID | null; bvid: BVID | null; p: number }>(
         {
             sendType: "getVideoInfoOnplayer",
             responseType: "returnVideoInfo",
         },
-        undefined,
-        3200
+        criteria,
+        timeout
     );
 }
 

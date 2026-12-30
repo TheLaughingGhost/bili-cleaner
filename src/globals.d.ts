@@ -36,6 +36,7 @@ declare global {
             toBvid: BVID;
             aid: AID;
             cid: CID;
+            p?: number;
             upData: { mid: string };
             videoData: BiliVideoDetail;
             videoInfo: BiliVideoDetailForEvent;

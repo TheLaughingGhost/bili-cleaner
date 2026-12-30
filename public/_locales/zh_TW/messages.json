@@ -3649,5 +3649,14 @@
     },
     "bcPopupChargingPaidEmpty": {
         "message": "尚未偵測到有效的已付費創作者。"
+    },
+    "bcTextRulesViewModeAria": {
+        "message": "文字規則檢視模式"
+    },
+    "bcRulesViewList": {
+        "message": "清單檢視"
+    },
+    "bcRulesViewCards": {
+        "message": "精簡小卡檢視"
     }
 }

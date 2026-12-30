@@ -9,22 +9,38 @@ import {
 } from "../types";
 import { addCleanupListener } from "../utils/cleanup";
 import { parseTargetTimeFromDanmaku } from "../utils/danmakusUtils";
-import { getCid, getVideo } from "../utils/video";
+import { getCid, getVideo, getVideoID } from "../utils/video";
 import { generateUserID } from "../utils/setup";
 import { getContentApp } from "./app";
 
 let danmakuObserver: MutationObserver = null;
 const processedDanmaku = new Set<string>();
 
+export function resetDanmakuSkipState(): void {
+    processedDanmaku.clear();
+}
+
 function checkDanmaku(text: string, offset: number, targetTime?: number | null) {
+    const scheduledVideoId = getVideoID();
+    if (!scheduledVideoId) {
+        return;
+    }
     const getVirtualTime = () => getContentApp().commands.execute("skip/getVirtualTime", undefined) as number;
-    if (targetTime === undefined) targetTime = parseTargetTimeFromDanmaku(text, getVirtualTime());
-    if (targetTime === null) return;
+    if (targetTime === undefined) {
+        targetTime = parseTargetTimeFromDanmaku(text, getVirtualTime());
+    }
+    if (targetTime === null) {
+        return;
+    }
 
     const startTime = getVirtualTime() + offset;
 
-    if (targetTime < startTime + 5) return;
-    if (targetTime > getVideo().duration) return;
+    if (targetTime < startTime + 5) {
+        return;
+    }
+    if (targetTime > getVideo().duration) {
+        return;
+    }
 
     if (
         Config.config.checkTimeDanmakuSkip &&
@@ -45,6 +61,9 @@ function checkDanmaku(text: string, offset: number, targetTime?: number | null) 
     ];
 
     setTimeout(() => {
+        if (getVideoID() !== scheduledVideoId) {
+            return;
+        }
         void getContentApp().commands.execute("skip/execute", {
             v: getVideo(),
             skipTime: [startTime, targetTime],
@@ -55,6 +74,9 @@ function checkDanmaku(text: string, offset: number, targetTime?: number | null) 
         });
         if (Config.config.enableMenuDanmakuSkip) {
             setTimeout(() => {
+                if (getVideoID() !== scheduledVideoId) {
+                    return;
+                }
                 if (!contentState.sponsorTimesSubmitting?.some((s) => s.segment[1] === skippingSegments[0].segment[1])) {
                     void getContentApp().commands.execute("segments/addSubmitting", {
                         segment: skippingSegments[0],

@@ -952,13 +952,16 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
         case "ui-video-vip-entry":
         case "ui-video-note":
         case "ui-video-port-button":
-        case "ui-dynamic-trending":
+        case "ui-dynamic-trending": {
+            const iconRow = isUiIconReason(reason);
             return {
-                isIconRow: isUiIconReason(reason),
+                isIconRow: iconRow,
                 kindLabel,
                 primaryText: item.label || kindLabel,
                 reasonTitle: t("optionsGroupUiCleaner", "UI Cleaner"),
+                reasonDetail: !iconRow && item.detail ? item.detail : undefined,
             };
+        }
         default:
             return assertNever(reason);
     }

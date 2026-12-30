@@ -24,6 +24,7 @@ import { getStartTimeFromUrl } from "../utils/urlParser";
 import {
     checkIfNewVideoID,
     checkVideoIDChange,
+    ensureVideoMatchesCurrentUrl,
     getChannelIDInfo,
     getCid,
     getVideo,
@@ -423,6 +424,10 @@ export async function startSponsorSchedule(
         cancelSponsorSchedule();
         return;
     }
+    if (!ensureVideoMatchesCurrentUrl("skipScheduler.startSponsorSchedule")) {
+        cancelSponsorSchedule();
+        return;
+    }
     if (isRuleEngineEnabled()) {
         getRuleRuntime().observe();
         return;
@@ -441,7 +446,9 @@ export async function startSponsorSchedule(
     if (await checkIfNewVideoID()) {
         return;
     }
-    if (stale()) return;
+    if (stale() || !getVideoID()) {
+        return;
+    }
 
     const video = getVideo();
     logDebug(`Considering to start skipping: ${!video}, ${video?.paused}`);
@@ -1231,6 +1238,10 @@ export function shouldSkip(segment: SponsorTime): boolean {
 
 export function skipToTime({ v, skipTime, skippingSegments, openNotice, forceAutoSkip, unskipTime }: SkipToTimeParams): void {
     if (standalonePreviewActive) {
+        return;
+    }
+    if (!ensureVideoMatchesCurrentUrl("skipScheduler.skipToTime") || !getVideoID()) {
+        cancelSponsorSchedule();
         return;
     }
     if (isRuleEngineEnabled()) {

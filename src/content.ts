@@ -39,6 +39,7 @@ import {
     resetSponsorSkipped,
 } from "./content/skipScheduler";
 import { registerSpeedUpManager, resetSpeedUpState } from "./content/speedUpManager";
+import { resetDanmakuSkipState } from "./content/danmakuSkip";
 import { setupMessageListener } from "./content/messageHandler";
 import { addHotkeyListener } from "./content/hotkeyHandler";
 import { registerVideoListeners } from "./content/videoListeners";
@@ -295,13 +296,15 @@ function init(): void {
 }
 
 function resetValues() {
-    resetSchedulerState();
+    resetSchedulerState(true);
     resetSpeedUpState();
     resetSubmissionState();
+    resetDanmakuSkipState();
 
     contentState.previewedSegment = false;
     contentState.sponsorTimes = [];
     contentState.rawSegments = undefined;
+    contentState.sponsorTimesSubmitting = [];
     resetSponsorSkipped();
     contentState.lastResponseStatus = 0;
     contentState.shownSegmentFailedToFetchWarning = false;
@@ -353,7 +356,7 @@ async function videoIDChange(): Promise<void> {
         whitelisted: contentState.channelWhitelisted,
     });
 
-    void app.commands.execute("segments/lookup", {});
+    void app.commands.execute("segments/lookup", { keepOldSubmissions: false });
     checkPageForNewThumbnails();
 
     void app.commands.execute("segments/updateSubmitting", { getFromConfig: true });

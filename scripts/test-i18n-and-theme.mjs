@@ -504,3 +504,69 @@ test("extension popup aligns Charge-Only Cleaner with other cleaners, adds setti
     }
 });
 
+test("Space main-page filtered cards, watch-page special sidebar ad cards, and Text Rules compact small-card view are wired cleanly", () => {
+    const contentCss = fs.readFileSync(path.join(REPO_ROOT, "public/content.css"), "utf8");
+    const cleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
+    const prefsTsx = fs.readFileSync(path.join(REPO_ROOT, "src/options/cleaner/CleanerPreferences.tsx"), "utf8");
+    const cleanerCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/cleaner.css"), "utf8");
+    const enMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
+    const zhTwMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8"));
+
+    // Space main-page high-specificity filter selectors & inline fallback
+    assert.ok(
+        contentCss.includes('html body #app .items > div.items__item[data-bc-filtered="on"]'),
+        "content.css must include high-specificity #app selector for Space Home .items__item filtered cards"
+    );
+    assert.ok(
+        contentCss.includes('html body #app .masterpiece-block > div.masterpiece-block__item[data-bc-filtered="on"]'),
+        "content.css must include high-specificity #app selector for Space Home .masterpiece-block__item filtered cards"
+    );
+    assert.ok(
+        cleanerTs.includes("ensureFilteredElementsVisuallyHidden"),
+        "uiCleaner.ts must apply computed-style inline !important fallback when page CSS overrides [data-bc-filtered='on']"
+    );
+
+    // Watch-page right-sidebar internal special promo ad card
+    assert.ok(
+        contentCss.includes('html[data-bc-hide-video-ad-small="on"] div.video-page-special-card-small'),
+        "content.css must hide div.video-page-special-card-small under cleanerHideVideoAdSmall"
+    );
+    assert.ok(
+        cleanerTs.includes("div.video-page-special-card-small"),
+        "uiCleaner.ts must count and inspect div.video-page-special-card-small under cleanerHideVideoAdSmall"
+    );
+
+    // Text Rules compact small-card view mode & removed Clear Group / Reset Defaults buttons
+    assert.ok(
+        prefsTsx.includes('data-rules-view-switcher="true"') &&
+            prefsTsx.includes('data-rules-view-option="list"') &&
+            prefsTsx.includes('data-rules-view-option="cards"'),
+        "CleanerPreferences must render the Text Rules list/cards view mode switcher"
+    );
+    assert.ok(
+        prefsTsx.includes("bc-pattern-item-card") && prefsTsx.includes("bc-rule-icon-btn"),
+        "CleanerPreferences must render compact small cards with icon-only inner action buttons in cards view"
+    );
+    assert.equal(
+        prefsTsx.includes("bcClearGroup"),
+        false,
+        "CleanerPreferences must remove the Clear Group button from Text Rules groups"
+    );
+    assert.equal(
+        prefsTsx.includes("bcResetDefaults"),
+        false,
+        "CleanerPreferences must remove the global Reset Defaults button from the header"
+    );
+    assert.ok(
+        cleanerCss.includes(".bc-pattern-list-cards") &&
+            cleanerCss.includes(".bc-pattern-item-card") &&
+            cleanerCss.includes(".bc-rule-icon-btn"),
+        "cleaner.css must style compact Text Rules cards and icon-only inner buttons"
+    );
+    for (const key of ["bcTextRulesViewModeAria", "bcRulesViewList", "bcRulesViewCards"]) {
+        assert.ok(key in enMessages, `${key} must exist in EN messages.json`);
+        assert.ok(key in zhTwMessages, `${key} must exist in zh_TW messages.json`);
+    }
+});
+
+

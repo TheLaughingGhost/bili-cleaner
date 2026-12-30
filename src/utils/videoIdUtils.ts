@@ -1,9 +1,10 @@
 import { NewVideoID, BVID, CID } from "../types";
 
-export function parseBvidAndCidFromVideoId(videoId: NewVideoID): { bvId: BVID; cid: CID | null } {
+export function parseBvidAndCidFromVideoId(videoId: NewVideoID | null): { bvId: BVID; cid: CID | null } {
     if (!videoId) {
         return { bvId: null as unknown as BVID, cid: null };
     }
-    const [bvId, cid = null] = videoId.split("+") as [BVID, CID?];
+    const [bvId, rawCid = null] = videoId.split("+") as [BVID, CID?];
+    const cid = rawCid && rawCid.trim() !== "" ? rawCid : null;
     return { bvId, cid };
 }

@@ -2,6 +2,14 @@ import { readCidReplacementPage } from "./cidReplacementPage";
 import { AID, BVID, CID } from "../types";
 import { waitFor } from "../utils/";
 import { InjectedScriptMessageSend, sourceId } from "../utils/injectedScriptMessageUtils";
+import {
+    parseVideoResolutionCriteria,
+    resolveInitialStateChannelId,
+    resolveInitialStateDescription,
+    resolveInitialStateVideoId,
+    resolveManifestVideoId,
+    VideoResolutionCriteria,
+} from "../utils/videoTargetCore";
 import { getBvid } from "./aidMap";
 import { getCidFromBvIdPage, getCidMap } from "./cidListMap";
 import { getFrameRate } from "./frameRateUtils";
@@ -10,7 +18,7 @@ import { observeDynamicAuthors } from "./dynamicAuthors";
 
 type PlayerManifest = { aid: AID | null; cid: CID | null; bvid: BVID | null; p: number };
 
-const sendMessageToContent = (messageData: InjectedScriptMessageSend, payload): void => {
+const sendMessageToContent = (messageData: InjectedScriptMessageSend, payload: unknown): void => {
     window.postMessage(
         {
             source: sourceId,
@@ -25,41 +33,59 @@ const sendMessageToContent = (messageData: InjectedScriptMessageSend, payload): 
 function readPlayerManifest(): PlayerManifest | null {
     try {
         return window?.player?.getManifest?.() ?? null;
-    } catch (error) {
+    } catch {
         return null;
     }
 }
 
-function readInitialStateVideoInfo(): PlayerManifest | null {
+function readMatchingPlayerManifest(criteria: VideoResolutionCriteria): PlayerManifest | null {
+    const manifest = readPlayerManifest();
+    if (!manifest) {
+        return null;
+    }
+    if (resolveManifestVideoId(manifest, criteria) === null) {
+        return null;
+    }
+    return manifest;
+}
+
+function readInitialStateVideoInfo(criteria: VideoResolutionCriteria = {}): PlayerManifest | null {
     const initialState = window?.__INITIAL_STATE__;
-    if (!initialState?.cid || (!initialState.bvid && !initialState.aid)) {
+    if (resolveInitialStateVideoId(initialState, criteria) === null) {
         return null;
     }
 
     const page = Number(new URL(window.location.href).searchParams.get("p") ?? 1);
     return {
-        aid: initialState.aid ?? null,
-        cid: initialState.cid ?? null,
-        bvid: initialState.bvid ?? null,
+        aid: initialState?.aid ?? null,
+        cid: initialState?.cid ?? null,
+        bvid: initialState?.bvid ?? null,
         p: Number.isFinite(page) && page > 0 ? page : 1,
     };
 }
 
-async function getPlayerManifest(timeout = 2500): Promise<PlayerManifest | null> {
-    const existingManifest = readPlayerManifest();
+async function getPlayerManifest(timeout = 2500, criteria: VideoResolutionCriteria = {}): Promise<PlayerManifest | null> {
+    const existingManifest = readMatchingPlayerManifest(criteria);
     if (existingManifest) {
         return existingManifest;
     }
 
     try {
-        return await waitFor(() => readPlayerManifest(), timeout, 50);
-    } catch (error) {
-        const initialStateVideoInfo = readInitialStateVideoInfo();
+        return await waitFor(() => readMatchingPlayerManifest(criteria), timeout, 50);
+    } catch {
+        const initialStateVideoInfo = readInitialStateVideoInfo(criteria);
         if (initialStateVideoInfo) {
             return initialStateVideoInfo;
         }
         return null;
     }
+}
+
+function extractExpectedBvidFromPayload(payload: unknown): string | null {
+    if (typeof payload === "string") {
+        return payload.trim() || null;
+    }
+    return parseVideoResolutionCriteria(payload).expectedBvid ?? null;
 }
 
 let pageReadyDetails: Record<string, unknown> | null = null;
@@ -80,17 +106,22 @@ async function windowMessageListener(message: MessageEvent) {
     }
     if (data?.source === sourceId && data?.responseType) {
         if (data.type === "getBvID") {
-            if (window?.__INITIAL_STATE__?.bvid && window?.__INITIAL_STATE__?.cid) {
-                sendMessageToContent(data, `${window?.__INITIAL_STATE__?.bvid}+${window?.__INITIAL_STATE__?.cid}`);
-            } else {
-                sendMessageToContent(data, null);
+            const criteria = parseVideoResolutionCriteria(data.payload);
+            const liveManifestVideoId = resolveManifestVideoId(readPlayerManifest(), criteria);
+            if (liveManifestVideoId) {
+                sendMessageToContent(data, liveManifestVideoId);
+                return;
             }
+            const initialStateVideoId = resolveInitialStateVideoId(window?.__INITIAL_STATE__, criteria);
+            sendMessageToContent(data, initialStateVideoId);
         } else if (data.type === "getFrameRate") {
             sendMessageToContent(data, getFrameRate());
         } else if (data.type === "getChannelID") {
-            sendMessageToContent(data, window?.__INITIAL_STATE__?.upData?.mid);
+            const expectedBvid = extractExpectedBvidFromPayload(data.payload);
+            sendMessageToContent(data, resolveInitialStateChannelId(window?.__INITIAL_STATE__, expectedBvid));
         } else if (data.type === "getDescription") {
-            sendMessageToContent(data, window?.__INITIAL_STATE__?.videoData?.desc);
+            const expectedBvid = extractExpectedBvidFromPayload(data.payload);
+            sendMessageToContent(data, resolveInitialStateDescription(window?.__INITIAL_STATE__, expectedBvid));
         } else if (data.type === "convertAidToBvid") {
             sendMessageToContent(data, await getBvid(data.payload as string));
         } else if (data.type === "getCidFromBvid") {
@@ -101,9 +132,49 @@ async function windowMessageListener(message: MessageEvent) {
         } else if (data.type === "getCidReplacementPage") {
             sendMessageToContent(data, readCidReplacementPage(data.payload as string));
         } else if (data.type === "getVideoInfoOnplayer") {
-            sendMessageToContent(data, await getPlayerManifest());
+            const criteria = parseVideoResolutionCriteria(data.payload);
+            sendMessageToContent(data, await getPlayerManifest(2500, criteria));
         }
     }
+}
+
+function installHistoryNavigationHook(): void {
+    let lastNotifiedUrl = window.location.href;
+    const notifyIfUrlChanged = () => {
+        const nextUrl = window.location.href;
+        if (nextUrl === lastNotifiedUrl) {
+            return;
+        }
+        lastNotifiedUrl = nextUrl;
+        window.postMessage(
+            {
+                source: "sponsorblock",
+                type: "navigation",
+                url: nextUrl,
+            },
+            "/"
+        );
+    };
+
+    const rawPushState = window.history.pushState;
+    if (typeof rawPushState === "function") {
+        window.history.pushState = function (...args: Parameters<History["pushState"]>) {
+            const result = Reflect.apply(rawPushState, this, args);
+            notifyIfUrlChanged();
+            return result;
+        };
+    }
+
+    const rawReplaceState = window.history.replaceState;
+    if (typeof rawReplaceState === "function") {
+        window.history.replaceState = function (...args: Parameters<History["replaceState"]>) {
+            const result = Reflect.apply(rawReplaceState, this, args);
+            notifyIfUrlChanged();
+            return result;
+        };
+    }
+
+    window.addEventListener("popstate", notifyIfUrlChanged);
 }
 
 /**
@@ -130,7 +201,9 @@ function detectPageMountAndNotify(): void {
     };
 
     const tryDetectNow = (): boolean => {
-        if (pageReadyDetails) return true;
+        if (pageReadyDetails) {
+            return true;
+        }
         checkCount++;
         const state = readPageMountState();
         const elapsed = Math.round(performance.now() - t0);
@@ -151,10 +224,14 @@ function detectPageMountAndNotify(): void {
     checkPageMountNow = tryDetectNow;
 
     const check = () => {
-        if (tryDetectNow()) return;
+        if (tryDetectNow()) {
+            return;
+        }
 
         const elapsed = Math.round(performance.now() - t0);
-        if (elapsed >= 30000 && !document.querySelector("#app, #__next, #__NEXT_DATA__")) return;
+        if (elapsed >= 30000 && !document.querySelector("#app, #__next, #__NEXT_DATA__")) {
+            return;
+        }
 
         // Keep waiting on known framework roots: elapsed time cannot prove hydration.
         setTimeout(check, elapsed >= 30000 ? 250 : 100);
@@ -171,6 +248,7 @@ function init(): void {
     }
     Reflect.set(window, DOCUMENT_INIT_KEY, true);
     window.addEventListener("message", windowMessageListener);
+    installHistoryNavigationHook();
     window.postMessage({ source: sourceId, type: "pageReadyPending" }, "/");
     detectPageMountAndNotify();
 }
