@@ -3649,5 +3649,14 @@
     },
     "bcPopupChargingPaidEmpty": {
         "message": "No active paid creators detected."
+    },
+    "bcTextRulesViewModeAria": {
+        "message": "Text Rules View Mode"
+    },
+    "bcRulesViewList": {
+        "message": "List view"
+    },
+    "bcRulesViewCards": {
+        "message": "Compact cards view"
     }
 }

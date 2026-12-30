@@ -703,10 +703,58 @@
 	color: var(--server-node-unavailable);
 }
 
+.bc-rules-view-switcher {
+	display: inline-flex;
+	align-items: center;
+	gap: 2px;
+	padding: 2px;
+	border-radius: 8px;
+	background: var(--surface-solid);
+	border: 1px solid var(--border-color);
+}
+
+.bc-rules-view-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 26px;
+	height: 24px;
+	padding: 0;
+	border: none;
+	border-radius: 6px;
+	background: transparent;
+	color: var(--description);
+	cursor: pointer;
+	transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.bc-rules-view-btn svg {
+	width: 13.5px;
+	height: 13.5px;
+	flex-shrink: 0;
+}
+
+.bc-rules-view-btn:hover:not(:disabled):not([aria-checked="true"]) {
+	color: var(--white);
+}
+
+.bc-rules-view-btn[aria-checked="true"] {
+	background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 100%);
+	color: #ffffff;
+	box-shadow: 0 1px 3px rgba(0, 132, 199, 0.3);
+}
+
 .bc-pattern-list {
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
+}
+
+.bc-pattern-list-cards {
+	flex-direction: row;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 7px;
 }
 
 .bc-pattern-item {
@@ -730,11 +778,94 @@
 	word-break: break-all;
 }
 
+.bc-pattern-item-card {
+	display: inline-flex;
+	flex: 0 1 auto;
+	justify-content: flex-start;
+	gap: 6px;
+	padding: 4px 5px 4px 10px;
+	border-radius: 9px;
+	max-width: 100%;
+	transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.bc-pattern-item-card:hover {
+	border-color: var(--border-strong);
+}
+
+.bc-pattern-item-card code {
+	flex: 0 1 auto;
+	max-width: min(260px, 56vw);
+	font-size: 12px;
+	line-height: 1.35;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	word-break: normal;
+}
+
 .bc-pattern-actions {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
 	flex-shrink: 0;
+}
+
+.bc-pattern-actions-icons {
+	gap: 2px;
+	padding-left: 3px;
+	border-left: 1px solid var(--hairline);
+}
+
+.bc-rule-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 23px;
+	height: 23px;
+	padding: 0;
+	border-radius: 6px;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--description);
+	cursor: pointer;
+	transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.bc-rule-icon-btn svg {
+	width: 13px;
+	height: 13px;
+	flex-shrink: 0;
+}
+
+.bc-rule-icon-btn:hover:not(:disabled) {
+	background: var(--tab-hover-bg);
+	color: var(--white);
+}
+
+.bc-rule-icon-btn.bc-move-btn-open {
+	background: var(--tab-hover-bg);
+	border-color: var(--border-strong);
+	color: var(--white);
+}
+
+.bc-rule-icon-btn-copied {
+	color: var(--server-node-available);
+}
+
+.bc-rule-icon-btn-copied:hover:not(:disabled) {
+	color: var(--server-node-available);
+}
+
+.bc-rule-icon-btn-danger {
+	color: var(--server-node-unavailable);
+	opacity: 0.85;
+}
+
+.bc-rule-icon-btn-danger:hover:not(:disabled) {
+	background: rgba(239, 68, 68, 0.14);
+	color: var(--server-node-unavailable);
+	opacity: 1;
 }
 
 .bc-move-btn {
@@ -2752,6 +2883,8 @@
 .bc-add-btn:focus-visible,
 .bc-mini-btn:focus-visible,
 .bc-remove-btn:focus-visible,
+.bc-rules-view-btn:focus-visible,
+.bc-rule-icon-btn:focus-visible,
 .bc-merge-filter-btn:focus-visible,
 .bc-merge-close:focus-visible,
 .bc-sidebar-sync:focus-visible,

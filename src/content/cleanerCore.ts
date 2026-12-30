@@ -53,12 +53,24 @@ export interface CleanerFilterConfig {
     cleanerCustomCommentPatterns: string[];
     cleanerCustomVideoPatterns: string[];
     cleanerCustomUpPatterns: string[];
+    cleanerTextRulesViewMode?: TextRulesViewMode;
     cleanerFrameStepper: boolean;
     cleanerFrameStepFps: number;
     cleanerDebugLog: boolean;
 }
 
 export type PatternGroupKey = "common" | "status" | "comment" | "video" | "up";
+export type TextRulesViewMode = "list" | "cards";
+
+export function normalizeTextRulesViewMode(raw: unknown): TextRulesViewMode {
+    if (raw === "cards") {
+        return "cards";
+    }
+    if (raw === "list") {
+        return "list";
+    }
+    return "list";
+}
 
 export interface CompiledCleanerPatterns {
     common: RegExp[];

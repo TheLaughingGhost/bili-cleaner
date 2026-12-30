@@ -710,11 +710,13 @@ html[data-bc-hide-feed-cheese="on"] div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_
 html[data-bc-hide-feed-ad-creative="on"] div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40:has(.bili-video-card__info--ad-creative) {
     display: none;
 }
-html[data-bc-hide-video-ad-small="on"] div.video-card-ad-small {
-    display: none;
+html[data-bc-hide-video-ad-small="on"] div.video-card-ad-small,
+html[data-bc-hide-video-ad-small="on"] div.video-page-special-card-small,
+html[data-bc-hide-video-ad-small="on"] div.video-page-operator-card-small {
+    display: none !important;
 }
 html[data-bc-hide-video-game-small="on"] div.video-page-game-card-small {
-    display: none;
+    display: none !important;
 }
 
 /* Video Page Elements */
@@ -790,15 +792,22 @@ html[data-bc-space-expand-more="on"] .video .video-header__bottom:has(> .video-t
 
 /* Content Cleaner non-destructive filter hiding (safe for Vue/React SPA updates and live restore) */
 [data-bc-filtered="on"],
+html body [data-bc-filtered="on"][data-bc-filtered-kind],
+html body #app [data-bc-filtered="on"][data-bc-filtered-kind],
+html body #app .items > div.items__item[data-bc-filtered="on"],
+html body #app .video-list__content > div.video-list__item[data-bc-filtered="on"],
+html body #app .masterpiece-block > div.masterpiece-block__item[data-bc-filtered="on"],
 .radio-filter__item[data-bc-filtered="on"],
 .video-type-filter[data-bc-filtered="on"],
 .video-type-filter-switcher[data-bc-filtered="on"],
 div.items__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 div.video-list__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+div.masterpiece-block__item:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .items > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .video-list > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
-.video-list__content > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]) {
+.video-list__content > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.masterpiece-block > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]) {
     display: none !important;
 }
 

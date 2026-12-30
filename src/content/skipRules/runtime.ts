@@ -1,5 +1,5 @@
 import Config from '../../config';
-import { getChannelIDInfo, getCid, getVideo, getVideoID } from '../../utils/video';
+import { ensureVideoMatchesCurrentUrl, getChannelIDInfo, getCid, getVideo, getVideoID } from '../../utils/video';
 import { logDebug } from '../../utils/logger';
 import { CategorySkipOption, ChannelIDStatus, SponsorHideType, SponsorSourceType, SponsorTime } from '../../types';
 import { getContentApp } from '../app';
@@ -81,8 +81,18 @@ export class SkipRulesRuntime implements RuleRuntime {
         if (this.mode === 'legacy') {
             return;
         }
+        if (!ensureVideoMatchesCurrentUrl('skipRules.attach')) {
+            return;
+        }
+        const currentVideoId = getVideoID();
+        if (!currentVideoId) {
+            if (this.identity !== '' || this.video) {
+                this.reset();
+            }
+            return;
+        }
         const video = getVideo();
-        const identity = `${getVideoID()}:${getCid()}`;
+        const identity = `${currentVideoId}:${getCid() ?? ''}`;
         if (video === this.video && identity === this.identity) {
             return;
         }
@@ -258,8 +268,17 @@ export class SkipRulesRuntime implements RuleRuntime {
     }
 
     private run(event: RuleEvent): void {
-        if (!this.video || this.mode === 'legacy' || this.failed) return;
-        if (getVideo() !== this.video || `${getVideoID()}:${getCid()}` !== this.identity) { this.attach(); return; }
+        if (!this.video || this.mode === 'legacy' || this.failed) {
+            return;
+        }
+        if (!ensureVideoMatchesCurrentUrl('skipRules.run')) {
+            return;
+        }
+        const currentVideoId = getVideoID();
+        if (!currentVideoId || getVideo() !== this.video || `${currentVideoId}:${getCid() ?? ''}` !== this.identity) {
+            this.attach();
+            return;
+        }
         clearTimeout(this.timer);
         try {
             const input = this.snapshot();

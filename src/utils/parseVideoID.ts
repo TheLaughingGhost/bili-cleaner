@@ -8,54 +8,62 @@ import {
 } from "./injectedScriptMessageUtils";
 import { CalculateAvidToBvid } from "./bvidAvidUtils";
 import { stripBilibiliLocalePrefix } from "../content/cleanerCore";
+import {
+    extractVideoTargetFromUrl,
+    resolveManifestVideoId,
+    VideoResolutionCriteria,
+} from "./videoTargetCore";
 
 export { stripBilibiliLocalePrefix };
 
-export async function getBilibiliVideoID(url?: string): Promise<NewVideoID | null> {
+export async function getBilibiliVideoID(
+    url?: string,
+    options: VideoResolutionCriteria = {}
+): Promise<NewVideoID | null> {
     url ||= document?.URL;
-
-    let normalizedUrl = url;
-    try {
-        const parsed = new URL(url, window.location.origin);
-        normalizedUrl = `${parsed.host}${stripBilibiliLocalePrefix(parsed.pathname)}${parsed.search}`;
-    } catch {
-        // Keep raw URL string for regex fallback
+    if (!url) {
+        return null;
     }
 
-    if (
-        normalizedUrl.includes("www.bilibili.com/video/") ||
-        normalizedUrl.includes("www.bilibili.com/list/") ||
-        normalizedUrl.includes("www.bilibili.com/festival/") ||
-        normalizedUrl.includes("www.bilibili.com/bangumi/") ||
-        /www\.bilibili\.com.*((BV1[a-zA-Z0-9]{9})|(av\d+)|((ss\d+)|(ep\d+)))/.test(url)
-    ) {
-        const windowID = await getVideoIDFromWindow();
-        if (windowID) {
-            return windowID;
-        }
-
-        const videoInfoID = await getVideoIDFromPlayerManifest();
-        if (videoInfoID) {
-            return videoInfoID;
-        }
-
-        return await getVideoIDFromURL(url);
+    const target = extractVideoTargetFromUrl(url, window.location.origin);
+    if (!target.isPlaybackUrl) {
+        return null;
     }
 
-    return null;
+    const criteria: VideoResolutionCriteria = {
+        expectedBvid: options.expectedBvid ?? target.expectedBvid,
+        expectedPage: options.expectedPage ?? target.expectedPage,
+        excludeCid: options.excludeCid ?? null,
+    };
+
+    const windowID = await getVideoIDFromWindow(200, criteria);
+    if (windowID) {
+        return windowID;
+    }
+
+    const videoInfoID = await getVideoIDFromPlayerManifest(criteria);
+    if (videoInfoID) {
+        return videoInfoID;
+    }
+
+    return await getVideoIDFromURL(url, criteria.excludeCid);
 }
 
 /**
- * communicate with the injected script via messages
- * get video info from `window.__INITIAL_SXTATE__` object
+ * Communicate with the injected main-world script via messages,
+ * validating against target URL criteria so stale SSR state is rejected after SPA transitions.
  */
-export function getVideoIDFromWindow(timeout = 200): Promise<NewVideoID | null> {
+export function getVideoIDFromWindow(
+    timeout = 200,
+    criteria?: VideoResolutionCriteria
+): Promise<NewVideoID | null> {
     return getPropertyFromWindow<NewVideoID>(
         {
             sendType: "getBvID",
             responseType: "returnBvID",
         },
-        timeout,
+        criteria,
+        timeout
     );
 }
 
@@ -65,38 +73,30 @@ const BVID_REGEX = /^(BV1[a-zA-Z0-9]{9})$/;
 /**
  * Parse without side effects
  */
-// TODO get cid from cache
 export async function getBvIDFromURL(url: string): Promise<BVID | null> {
     url = url.trim();
-    // check if is bvid already
     if (BVID_REGEX.test(url)) {
         return url as BVID;
     }
 
-    //Attempt to parse url
     let urlObject: URL | null = null;
     try {
         urlObject = new URL(url, window.location.origin);
-    } catch (e) {
+    } catch {
         console.error("[BSB] Unable to parse URL: " + url);
         return null;
     }
 
-    // Check if valid hostname
     if (!BILI_DOMAINS.includes(urlObject.host)) {
         return null;
     }
 
-    // Get ID from url
-    // video page
     const normalizedPath = stripBilibiliLocalePrefix(urlObject.pathname);
-    if (urlObject.host == "www.bilibili.com" && normalizedPath.startsWith("/video/")) {
+    if (urlObject.host === "www.bilibili.com" && normalizedPath.startsWith("/video/")) {
         const idMatch = normalizedPath.match(BILIBILI_VIDEO_URL_REGEX);
         if (idMatch && idMatch[2]) {
-            // BV id
             return idMatch[2] as BVID;
         } else if (idMatch && idMatch[3]) {
-            // av id
             return await getBvidFromAidFromWindow(idMatch[3]);
         }
         return null;
@@ -106,56 +106,64 @@ export async function getBvIDFromURL(url: string): Promise<BVID | null> {
     }
 }
 
-export async function getVideoIDFromPlayerManifest(): Promise<NewVideoID | null> {
-    let bvid: BVID | null = null;
-    const videoInfo = await getVideoInfoFromWindowOnplayerManifest();
+export async function getVideoIDFromPlayerManifest(
+    criteria: VideoResolutionCriteria = {}
+): Promise<NewVideoID | null> {
+    const videoInfo = await getVideoInfoFromWindowOnplayerManifest(criteria);
     if (!videoInfo) {
         return null;
     }
 
+    const validated = resolveManifestVideoId(videoInfo, criteria);
+    if (validated) {
+        return validated as NewVideoID;
+    }
+
+    let bvid: BVID | null = null;
     if (!videoInfo.bvid) {
         bvid = videoInfo.aid ? CalculateAvidToBvid(videoInfo.aid) : null;
     } else {
         bvid = videoInfo.bvid;
     }
-    if (!bvid) return null;
+    if (!bvid) {
+        return null;
+    }
+    if (criteria.expectedBvid && bvid !== criteria.expectedBvid) {
+        return null;
+    }
 
     const cid = videoInfo.cid ?? "";
+    if (criteria.excludeCid && String(cid).trim() === String(criteria.excludeCid).trim()) {
+        return null;
+    }
     return (bvid + "+" + cid) as NewVideoID;
 }
 
-export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null> {
+export async function getVideoIDFromURL(url: string, excludeCid?: string | null): Promise<NewVideoID | null> {
     url = url.trim();
 
-    //Attempt to parse url
     let urlObject: URL | null = null;
     try {
         urlObject = new URL(url, window.location.origin);
-    } catch (e) {
+    } catch {
         console.error("[BSB] Unable to parse URL: " + url);
         return null;
     }
 
-    // Check if valid hostname
     if (!BILI_DOMAINS.includes(urlObject.host)) {
         return null;
     }
 
-    // Get ID from url
-    if (urlObject.host == "www.bilibili.com") {
-        // Extract common parameters
+    if (urlObject.host === "www.bilibili.com") {
         const page = Number(urlObject.searchParams.get("p") ?? 1);
         let bvid: BVID | null = null;
         const normalizedPath = stripBilibiliLocalePrefix(urlObject.pathname);
 
-        // Video page
         if (normalizedPath.startsWith("/video/")) {
             const idMatch = normalizedPath.match(BILIBILI_VIDEO_URL_REGEX);
             if (idMatch && idMatch[2]) {
-                // BV id
                 bvid = idMatch[2] as BVID;
             } else if (idMatch && idMatch[3]) {
-                // av id
                 bvid = await getBvidFromAidFromWindow(idMatch[3]);
                 if (!bvid) {
                     console.error("[BSB] Unable to convert av id to bv id: " + idMatch[3]);
@@ -163,13 +171,15 @@ export async function getVideoIDFromURL(url: string): Promise<NewVideoID | null>
                 }
             }
         } else {
-            // List video page
             bvid = urlObject.searchParams.get("bvid") as BVID;
         }
 
-        // Return combined ID if bvid was found
         if (bvid) {
-            const cid = (await getCidFromBvidAndPageFromWindow(bvid, page)) ?? "";
+            const resolvedCid = await getCidFromBvidAndPageFromWindow(bvid, page);
+            const cid =
+                resolvedCid && (!excludeCid || String(resolvedCid).trim() !== String(excludeCid).trim())
+                    ? resolvedCid
+                    : "";
             return (bvid + "+" + cid) as NewVideoID;
         }
     }

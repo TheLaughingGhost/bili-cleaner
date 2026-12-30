@@ -12,6 +12,7 @@ import { logUiLifecycle } from "./logger";
 import { getBilibiliVideoID, stripBilibiliLocalePrefix } from "./parseVideoID";
 import { injectScript } from "./scriptInjector";
 import { parseBvidAndCidFromVideoId } from "./videoIdUtils";
+import { extractVideoTargetFromUrl } from "./videoTargetCore";
 
 export type ChannelID = string & { __channelID: never };
 export enum ChannelIDStatus {
@@ -33,9 +34,16 @@ let videoMutationListenerElement: HTMLElement | null = null;
 let videoID: NewVideoID | null = null;
 let pageType: PageType = PageType.Unknown;
 let pageUrl = "";
-let channelIDInfo: ChannelIDInfo;
+let currentPlaybackRouteKey = "";
+let activeRouteChangeToken = 0;
+let inFlightRouteKey: string | null = null;
+let inFlightRoutePromise: Promise<boolean> | null = null;
+let channelIDInfo: ChannelIDInfo = {
+    status: ChannelIDStatus.Fetching,
+    id: null,
+};
 let waitingForChannelID = false;
-let frameRate: number = 30;
+let frameRate = 30;
 
 interface VideoIDChangeOptions {
     url?: string;
@@ -49,14 +57,60 @@ function pageTypeSupportsVideoID(type: PageType): boolean {
     return videoIDPageTypes.includes(type);
 }
 
+export function hasStaleVideoForCurrentUrl(url = document.URL): boolean {
+    if (!videoID) {
+        return false;
+    }
+    const nextPageType = getPageTypeFromUrl(url);
+    if (!pageTypeSupportsVideoID(nextPageType)) {
+        return true;
+    }
+    const target = extractVideoTargetFromUrl(url, window.location.origin);
+    const activeBvid = getBvID();
+    if (target.expectedBvid && activeBvid && target.expectedBvid !== activeBvid) {
+        return true;
+    }
+    if (currentPlaybackRouteKey !== "" && target.routeKey !== currentPlaybackRouteKey) {
+        return true;
+    }
+    return false;
+}
+
+export function ensureVideoMatchesCurrentUrl(source = "utils/video.ensureVideoMatchesCurrentUrl"): boolean {
+    if (!hasStaleVideoForCurrentUrl(document.URL)) {
+        return true;
+    }
+    void handleRouteChange(document.URL, source);
+    return false;
+}
+
 export function setupVideoModule() {
     const offMetadata = getContentApp().bus.on(CONTENT_EVENTS.PLAYER_VIDEO_READY, ({ video: readyVideo }) => {
-        // Navigation can precede the new manifest on Next pages reusing a video.
-        if (readyVideo === getVideo() && readyVideo.readyState >= HTMLMediaElement.HAVE_METADATA) {
+        if (readyVideo !== getVideo()) {
+            return;
+        }
+        if (
+            readyVideo.readyState >= HTMLMediaElement.HAVE_METADATA ||
+            !videoID ||
+            !getCid() ||
+            hasStaleVideoForCurrentUrl()
+        ) {
+            void checkIfNewVideoID();
+        }
+    });
+    const offDuration = getContentApp().bus.on(CONTENT_EVENTS.PLAYER_DURATION_CHANGED, ({ video: durationVideo }) => {
+        if (durationVideo === getVideo() && (!videoID || !getCid() || hasStaleVideoForCurrentUrl())) {
+            void checkIfNewVideoID();
+        }
+    });
+    const offPlaying = getContentApp().bus.on(CONTENT_EVENTS.PLAYER_PLAYING, ({ video: playingVideo }) => {
+        if (playingVideo === getVideo() && (!videoID || !getCid() || hasStaleVideoForCurrentUrl())) {
             void checkIfNewVideoID();
         }
     });
     addCleanupListener(offMetadata);
+    addCleanupListener(offDuration);
+    addCleanupListener(offPlaying);
     setupCleanupListener();
     logUiLifecycle("video", "state", {
         action: "setupModule",
@@ -65,26 +119,30 @@ export function setupVideoModule() {
 
     void handleRouteChange(document.URL, "utils/video.setupVideoModule");
 
-    // TODO: Add support for embed iframe videos
-
     addPageListeners();
+
+    const popstateListener = () => {
+        void handleRouteChange(document.URL, "utils/video.popstate");
+    };
+    window.addEventListener("popstate", popstateListener);
+    addCleanupListener(() => {
+        window.removeEventListener("popstate", popstateListener);
+    });
 
     // Register listener for URL change via Navigation API
     const navigationApiAvailable = "navigation" in window;
     if (navigationApiAvailable) {
-        // TODO: Remove type cast once type declarations are updated
-        const navigationListener = (e) =>
-            void handleRouteChange(
-                (e as unknown as Record<string, Record<string, string>>).destination.url,
-                "utils/video.navigation"
-            );
-        (window as unknown as { navigation: EventTarget }).navigation.addEventListener("navigate", navigationListener);
+        const navigationListener = (e: Event) => {
+            const destination = Reflect.get(e, "destination");
+            const destinationUrl =
+                typeof destination === "object" && destination !== null ? Reflect.get(destination, "url") : undefined;
+            const nextUrl = typeof destinationUrl === "string" && destinationUrl ? destinationUrl : document.URL;
+            void handleRouteChange(nextUrl, "utils/video.navigation");
+        };
+        window.navigation?.addEventListener("navigate", navigationListener);
 
         addCleanupListener(() => {
-            (window as unknown as { navigation: EventTarget }).navigation.removeEventListener(
-                "navigate",
-                navigationListener
-            );
+            window.navigation?.removeEventListener("navigate", navigationListener);
         });
     }
     // Record availability of Navigation API
@@ -105,13 +163,21 @@ export function setupVideoModule() {
 }
 
 export async function checkIfNewVideoID(): Promise<boolean> {
+    if (hasStaleVideoForCurrentUrl(document.URL)) {
+        return await handleRouteChange(document.URL, "utils/video.checkIfNewVideoID.routeMismatch");
+    }
     const id = await getBilibiliVideoID();
 
-    if (id === videoID) return false;
+    if (id === videoID) {
+        return false;
+    }
     return await videoIDChange(id, { source: "utils/video.checkIfNewVideoID" });
 }
 
 export async function checkVideoIDChange(): Promise<boolean> {
+    if (hasStaleVideoForCurrentUrl(document.URL)) {
+        return await handleRouteChange(document.URL, "utils/video.checkVideoIDChange.routeMismatch");
+    }
     const id = await getBilibiliVideoID();
 
     return await videoIDChange(id, { source: "utils/video.checkVideoIDChange" });
@@ -119,19 +185,63 @@ export async function checkVideoIDChange(): Promise<boolean> {
 
 async function handleRouteChange(url: string, source: string): Promise<boolean> {
     const nextPageType = updatePageContext(url, source);
+    const supportsVideo = pageTypeSupportsVideoID(nextPageType);
+    const target = extractVideoTargetFromUrl(url, window.location.origin);
+    const nextRouteKey = supportsVideo ? target.routeKey : "";
 
-    return await videoIDChange(
-        await getBilibiliVideoID(url),
-        {
-            url,
-            clearVideoOnNull: !pageTypeSupportsVideoID(nextPageType),
-            source,
+    if (inFlightRoutePromise !== null && inFlightRouteKey === nextRouteKey) {
+        return await inFlightRoutePromise;
+    }
+
+    const previousVideoId = videoID;
+    const previousCid = getCid();
+    const previousBvid = getBvID();
+    const routeChanged =
+        previousVideoId !== null &&
+        (!supportsVideo ||
+            Boolean(target.expectedBvid && previousBvid && target.expectedBvid !== previousBvid) ||
+            (currentPlaybackRouteKey !== "" && nextRouteKey !== currentPlaybackRouteKey));
+
+    const token = ++activeRouteChangeToken;
+    currentPlaybackRouteKey = nextRouteKey;
+
+    if (routeChanged) {
+        // Immediately disarm previous video's fragments before awaiting async CID/manifest resolution.
+        resetValues();
+    }
+
+    const run = async (): Promise<boolean> => {
+        const resolvedId = supportsVideo
+            ? await getBilibiliVideoID(url, {
+                  excludeCid: routeChanged && !target.expectedBvid ? previousCid : null,
+              })
+            : null;
+
+        if (token !== activeRouteChangeToken) {
+            return false;
         }
-    );
+
+        return await videoIDChange(resolvedId, {
+            url,
+            clearVideoOnNull: !supportsVideo,
+            source,
+        });
+    };
+
+    inFlightRouteKey = nextRouteKey;
+    const pending = run().finally(() => {
+        if (inFlightRoutePromise === pending) {
+            inFlightRoutePromise = null;
+            inFlightRouteKey = null;
+        }
+    });
+    inFlightRoutePromise = pending;
+    return await pending;
 }
 
 async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOptions = {}): Promise<boolean> {
-    const nextPageType = updatePageContext(options.url ?? document.URL, options.source ?? "utils/video.videoIDChange");
+    const targetUrl = options.url ?? document.URL;
+    const nextPageType = updatePageContext(targetUrl, options.source ?? "utils/video.videoIDChange");
     const clearVideoOnNull = options.clearVideoOnNull ?? !pageTypeSupportsVideoID(nextPageType);
     logUiLifecycle("video", "state", {
         action: "videoIDChangeIncoming",
@@ -182,12 +292,20 @@ async function videoIDChange(id: NewVideoID | null, options: VideoIDChangeOption
     resetValues();
     videoID = id;
 
-    //id is not valid
-    if (!id) return true;
+    if (!id) {
+        if (clearVideoOnNull) {
+            currentPlaybackRouteKey = "";
+        }
+        return true;
+    }
+
+    currentPlaybackRouteKey = extractVideoTargetFromUrl(targetUrl, window.location.origin).routeKey;
 
     // Wait for options to be ready
     await Config.ready;
-    if (videoID !== id) return true;
+    if (videoID !== id) {
+        return true;
+    }
 
     // Update whitelist data when the video data is loaded
     void whitelistCheck();
@@ -221,46 +339,57 @@ function resetValues() {
     );
 }
 
-//checks if this channel is whitelisted, should be done only after the channelID has been loaded
+// Checks if this channel is whitelisted, validated against the active video's BVID
 export async function whitelistCheck() {
+    const checkForVideoId = videoID;
+    const expectedBvid = getBvID();
     waitingForChannelID = true;
 
-    const channelID = await getPropertyFromWindow<ChannelID>({
-        sendType: "getChannelID",
-        responseType: "returnChannelID",
-    });
+    const channelID = await getPropertyFromWindow<ChannelID>(
+        {
+            sendType: "getChannelID",
+            responseType: "returnChannelID",
+        },
+        expectedBvid ? { expectedBvid } : undefined
+    );
 
+    if (videoID !== checkForVideoId) {
+        return;
+    }
+
+    let nextChannelInfo: ChannelIDInfo;
     if (channelID) {
-        channelIDInfo = {
+        nextChannelInfo = {
             id: channelID,
             status: ChannelIDStatus.Found,
         };
     } else {
-        // Try fallback
-        // Bilibili watch page
+        // Fallback to watch-page UP card link
         const channelNameCard = await Promise.race([
-            waitForElement("div.membersinfo-upcard > a.avatar"), // collab video with multiple up
+            waitForElement("div.membersinfo-upcard > a.avatar"),
             waitForElement("a.up-name"),
         ]);
+        if (videoID !== checkForVideoId) {
+            return;
+        }
         const channelIDFallback = channelNameCard
-            // TODO: support more types of pages
             ?.getAttribute("href")
             ?.match(/(?:space\.bilibili\.com\/)([1-9][0-9]{0,11})/)?.[1];
 
         if (channelIDFallback) {
-            channelIDInfo = {
+            nextChannelInfo = {
                 status: ChannelIDStatus.Found,
-                // id: (pageMangerChannelID ?? channelIDFallback) as ChannelID
                 id: channelIDFallback as ChannelID,
             };
         } else {
-            channelIDInfo = {
+            nextChannelInfo = {
                 status: ChannelIDStatus.Failed,
                 id: null,
             };
         }
     }
 
+    channelIDInfo = nextChannelInfo;
     waitingForChannelID = false;
     getContentApp().bus.emit(
         CONTENT_EVENTS.VIDEO_CHANNEL_RESOLVED,
@@ -452,35 +581,42 @@ async function refreshVideoAttachments(trigger = "unknown"): Promise<void> {
 
 function windowListenerHandler(event: MessageEvent): void {
     const data = event.data;
+    if (!data || typeof data !== "object") {
+        return;
+    }
     const dataType = data.type;
 
-    if (data.source !== "sponsorblock") return;
+    if (data.source !== "sponsorblock") {
+        return;
+    }
 
     if (dataType === "navigation") {
-        const routeUrl = typeof data.url === "string" ? data.url : document.URL;
+        const routeUrl = typeof data.url === "string" && data.url ? data.url : document.URL;
         if (data.pageType && Object.values(PageType).includes(data.pageType)) {
             setPageContext(data.pageType, routeUrl, "utils/video.windowNavigation");
         } else {
             updatePageContext(routeUrl, "utils/video.windowNavigation");
         }
-    }
 
-    if (dataType === "navigation" && data.videoID) {
-        if (data.channelID) {
-            channelIDInfo = {
-                id: data.channelID,
-                status: ChannelIDStatus.Found,
-            };
+        if (data.videoID) {
+            if (data.channelID) {
+                channelIDInfo = {
+                    id: data.channelID,
+                    status: ChannelIDStatus.Found,
+                };
 
-            if (!waitingForChannelID) {
-                void whitelistCheck();
+                if (!waitingForChannelID) {
+                    void whitelistCheck();
+                }
             }
-        }
 
-        void videoIDChange(data.videoID, {
-            url: typeof data.url === "string" ? data.url : document.URL,
-            source: "utils/video.windowNavigation",
-        });
+            void videoIDChange(data.videoID, {
+                url: routeUrl,
+                source: "utils/video.windowNavigation",
+            });
+        } else {
+            void handleRouteChange(routeUrl, "utils/video.windowNavigation");
+        }
     } else if (dataType === "data" && data.videoID) {
         void videoIDChange(data.videoID, { source: "utils/video.windowData" });
     } else if (dataType === "newElement") {

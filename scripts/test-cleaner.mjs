@@ -34,6 +34,7 @@ import {
     normalizeHiddenPageItems,
     normalizeOriginSvgIcon,
     normalizePaidChargingUpList,
+    normalizeTextRulesViewMode,
     parseDurationSeconds,
     parseManualChargingEntry,
     shouldHideChargingForUploader,
@@ -54,6 +55,15 @@ import {
     partitionPaidChargingEntries,
     shouldAutoSyncPaidCharging,
 } from "../src/utils/paidChargingCore.ts";
+import {
+    avToBvPure,
+    extractVideoTargetFromUrl,
+    parseVideoResolutionCriteria,
+    resolveInitialStateChannelId,
+    resolveInitialStateDescription,
+    resolveInitialStateVideoId,
+    resolveManifestVideoId,
+} from "../src/utils/videoTargetCore.ts";
 
 test("parseDurationSeconds handles MM:SS, HH:MM:SS, and rejects non-durations", () => {
     assert.equal(parseDurationSeconds("0:25"), 25);
@@ -1593,5 +1603,121 @@ test("paidChargingCore parses Bilibili getChargeRecord API responses, merges pag
     const justExpiredEntry = [{ id: "1", name: "JustExpired", expiresAt: nowMs - 5_000 }];
     assert.equal(shouldAutoSyncPaidCharging(recentState, justExpiredEntry, nowMs), true);
 });
+
+test("videoTargetCore rejects stale SSR __INITIAL_STATE__ and prior player manifests during right-sidebar SPA navigation", () => {
+    assert.equal(normalizeTextRulesViewMode("cards"), "cards");
+    assert.equal(normalizeTextRulesViewMode("list"), "list");
+    assert.equal(normalizeTextRulesViewMode("invalid"), "list");
+    assert.equal(normalizeTextRulesViewMode(undefined), "list");
+
+    // Pure av -> BV conversion matches Bilibili's canonical av170001 -> BV17x411w7KC mapping
+    assert.equal(avToBvPure(170001), "BV17x411w7KC");
+    assert.equal(avToBvPure("av170001"), "BV17x411w7KC");
+    assert.equal(avToBvPure(0), null);
+    assert.equal(avToBvPure(-42), null);
+    assert.equal(avToBvPure("invalid"), null);
+
+    // Watch URL target extraction ignores tracking query params while distinguishing BVID, multi-part p, and episodes
+    const initialWatch = extractVideoTargetFromUrl(
+        "https://www.bilibili.com/video/BV1ab411c7DE/?spm_id_from=333.1387.homepage.video_card.click"
+    );
+    assert.equal(initialWatch.isPlaybackUrl, true);
+    assert.equal(initialWatch.expectedBvid, "BV1ab411c7DE");
+    assert.equal(initialWatch.expectedPage, 1);
+    assert.equal(initialWatch.routeKey, "video:BV1ab411c7DE:p=1");
+
+    const sameVideoTrackingCleanup = extractVideoTargetFromUrl(
+        "https://www.bilibili.com/en/video/BV1ab411c7DE?vd_source=abcdef"
+    );
+    assert.equal(sameVideoTrackingCleanup.routeKey, initialWatch.routeKey);
+
+    const sidebarClickedVideo = extractVideoTargetFromUrl(
+        "https://www.bilibili.com/en/video/BV1xy411z7FG/?spm_id_from=333.788.recommend_more_video.0"
+    );
+    assert.equal(sidebarClickedVideo.isPlaybackUrl, true);
+    assert.equal(sidebarClickedVideo.expectedBvid, "BV1xy411z7FG");
+    assert.equal(sidebarClickedVideo.expectedPage, 1);
+    assert.notEqual(sidebarClickedVideo.routeKey, initialWatch.routeKey);
+
+    const multiPartPage2 = extractVideoTargetFromUrl("https://www.bilibili.com/video/BV1ab411c7DE/?p=2");
+    assert.equal(multiPartPage2.expectedBvid, "BV1ab411c7DE");
+    assert.equal(multiPartPage2.expectedPage, 2);
+    assert.notEqual(multiPartPage2.routeKey, initialWatch.routeKey);
+
+    const avWatch = extractVideoTargetFromUrl("https://www.bilibili.com/video/av170001?p=3");
+    assert.equal(avWatch.expectedBvid, "BV17x411w7KC");
+    assert.equal(avWatch.expectedPage, 3);
+
+    const bangumiEp1 = extractVideoTargetFromUrl("https://www.bilibili.com/bangumi/play/ep1001");
+    const bangumiEp2 = extractVideoTargetFromUrl("https://www.bilibili.com/bangumi/play/ep1002");
+    assert.equal(bangumiEp1.isPlaybackUrl, true);
+    assert.equal(bangumiEp2.isPlaybackUrl, true);
+    assert.notEqual(bangumiEp1.routeKey, bangumiEp2.routeKey);
+
+    const spaceHome = extractVideoTargetFromUrl("https://space.bilibili.com/100001");
+    assert.equal(spaceHome.isPlaybackUrl, false);
+
+    // Stale SSR window.__INITIAL_STATE__ from initial video MUST be rejected after clicking right-sidebar video
+    const ssrStateVideoA = {
+        bvid: "BV1ab411c7DE",
+        cid: "111111",
+        p: 1,
+        upData: { mid: "100001" },
+        videoData: {
+            bvid: "BV1ab411c7DE",
+            cid: "111111",
+            desc: "Initial video description",
+            pages: [
+                { page: 1, cid: "111111" },
+                { page: 2, cid: "222222" },
+            ],
+        },
+    };
+
+    // Matches on initial load
+    assert.equal(
+        resolveInitialStateVideoId(ssrStateVideoA, { expectedBvid: "BV1ab411c7DE", expectedPage: 1 }),
+        "BV1ab411c7DE+111111"
+    );
+    // Multi-part ?p=2 resolves page 2's CID from videoData.pages instead of stale top-level cid
+    assert.equal(
+        resolveInitialStateVideoId(ssrStateVideoA, { expectedBvid: "BV1ab411c7DE", expectedPage: 2 }),
+        "BV1ab411c7DE+222222"
+    );
+    // Rejects stale __INITIAL_STATE__ when URL navigated to right-sidebar video BV1xy411z7FG
+    assert.equal(
+        resolveInitialStateVideoId(ssrStateVideoA, { expectedBvid: "BV1xy411z7FG", expectedPage: 1 }),
+        null
+    );
+    assert.equal(resolveInitialStateChannelId(ssrStateVideoA, "BV1ab411c7DE"), "100001");
+    assert.equal(resolveInitialStateChannelId(ssrStateVideoA, "BV1xy411z7FG"), null);
+    assert.equal(resolveInitialStateDescription(ssrStateVideoA, "BV1ab411c7DE"), "Initial video description");
+    assert.equal(resolveInitialStateDescription(ssrStateVideoA, "BV1xy411z7FG"), null);
+
+    // Player manifest validation rejects old video's manifest until player switches to new video
+    const manifestVideoA = { bvid: "BV1ab411c7DE", aid: 999, cid: "111111", p: 1 };
+    const manifestVideoB = { bvid: "BV1xy411z7FG", aid: 1000, cid: "333333", p: 1 };
+    assert.equal(
+        resolveManifestVideoId(manifestVideoA, { expectedBvid: "BV1xy411z7FG", expectedPage: 1 }),
+        null
+    );
+    assert.equal(
+        resolveManifestVideoId(manifestVideoB, { expectedBvid: "BV1xy411z7FG", expectedPage: 1 }),
+        "BV1xy411z7FG+333333"
+    );
+    assert.equal(
+        resolveManifestVideoId(manifestVideoA, { expectedBvid: "BV1ab411c7DE", expectedPage: 2 }),
+        null
+    );
+    assert.equal(
+        resolveManifestVideoId(manifestVideoA, { excludeCid: "111111" }),
+        null
+    );
+    assert.deepEqual(
+        parseVideoResolutionCriteria({ expectedBvid: "BV1xy411z7FG", expectedPage: 2, excludeCid: 111111 }),
+        { expectedBvid: "BV1xy411z7FG", expectedPage: 2, excludeCid: "111111" }
+    );
+});
+
 
 

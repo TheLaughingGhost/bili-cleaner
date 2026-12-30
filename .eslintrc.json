@@ -47,7 +47,8 @@
                 "src/utils/scriptInjector.ts",
                 "src/utils/settingsBackupCore.ts",
                 "src/utils/settingsCloudStorage.ts",
-                "src/utils/syncStatusCore.ts"
+                "src/utils/syncStatusCore.ts",
+                "src/utils/videoTargetCore.ts"
             ],
             "rules": {
                 "@typescript-eslint/consistent-type-assertions": [
@@ -69,7 +70,8 @@
                 "src/utils/paidChargingSync.ts",
                 "src/utils/settingsBackupCore.ts",
                 "src/utils/settingsCloudStorage.ts",
-                "src/utils/syncStatusCore.ts"
+                "src/utils/syncStatusCore.ts",
+                "src/utils/videoTargetCore.ts"
             ],
             "rules": {
                 "curly": ["error", "all"]

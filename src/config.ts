@@ -91,6 +91,7 @@ interface SBConfig {
     cleanerCustomCommentPatterns: string[];
     cleanerCustomVideoPatterns: string[];
     cleanerCustomUpPatterns: string[];
+    cleanerTextRulesViewMode: "list" | "cards";
     cleanerFrameStepper: boolean;
     cleanerFrameStepFps: number;
     cleanerDebugLog: boolean;
@@ -519,6 +520,7 @@ const syncDefaults: SBConfig = {
     cleanerCustomCommentPatterns: [],
     cleanerCustomVideoPatterns: [],
     cleanerCustomUpPatterns: [],
+    cleanerTextRulesViewMode: "list",
     cleanerFrameStepper: true,
     cleanerFrameStepFps: 60,
     cleanerDebugLog: false,

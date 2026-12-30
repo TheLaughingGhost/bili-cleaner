@@ -177,6 +177,11 @@ function formatScalarPreview(entry: MergeDiffEntry, value: unknown): string {
                     ? t("bcChargingModeAllowlist", "Allowlist")
                     : t("bcChargingModeBlocklist", "Blocklist");
             }
+            if (entry.key === "cleanerTextRulesViewMode") {
+                return str === "cards"
+                    ? t("bcRulesViewCards", "Compact cards view")
+                    : t("bcRulesViewList", "List view");
+            }
             if (entry.key === "themeMode") {
                 if (str === "light") {
                     return t("themeLight", "Light");
