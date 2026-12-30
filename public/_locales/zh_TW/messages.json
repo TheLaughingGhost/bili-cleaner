@@ -2881,6 +2881,21 @@
     "whatsNewActionOpenCloudSync": {
         "message": "前往雲端同步與合併"
     },
+    "whatsNewV141Summary": {
+        "message": "對齊彈出視窗中「充電專屬清理」與其他清理模組的版面配置、為每個清理模組新增獨立設定圖示按鈕，並從彈出視窗移除容易誤觸的充電名單模式切換器。"
+    },
+    "whatsNewV141PopupAlignTitle": {
+        "message": "對齊彈出視窗清理卡片版面與獨立設定捷徑"
+    },
+    "whatsNewV141PopupAlignDesc": {
+        "message": "讓充電專屬清理與介面、內容、影片片段清理共用一致的標題列對齊、間距與點擊標題展開本頁隱藏項目抽屜，並在每張清理卡片右側新增設定齒輪圖示，一鍵直達對應選項分頁。"
+    },
+    "whatsNewV141ModeSafetyTitle": {
+        "message": "移除彈出視窗的充電名單模式切換器"
+    },
+    "whatsNewV141ModeSafetyDesc": {
+        "message": "從擴充套件彈出視窗移除封鎖名單／允許名單模式切換器以避免誤切；完整且附有確認防護的模式切換保留在「選項 → 充電專屬清理 → 創作者規則」中，彈出視窗仍即時同步目前模式標籤。"
+    },
     "whatsNewV140Summary": {
         "message": "右側欄內建片段提交編輯器（支援 ±3 秒跳過預覽與長按秒／幀微調）、自動偵測已充電創作者與模式切換確認，以及全面移除舊版浮動介面。"
     },

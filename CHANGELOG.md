@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-30
+
+### Changed
+- **Aligned Charge-Only Cleaner Layout & Added Per-Cleaner Settings Icons in Popover**: Unified all four cleaner cards (**UI Cleaner**, **Content Cleaner**, **Video Fragments Cleaner**, and **Charge-Only Cleaner**) on a shared `CleanerCardHeader` layout with uniform `8px` card spacing, matching switch/icon/title/count/caret column alignment, direct header-click expansion for Charge-Only hidden items (removing the separate `Hidden on this page` sub-row and paused banner), and a right-aligned **Settings** gear icon button on every cleaner card jumping directly to its Options section (`#ui-header`, `#text-rules`, `#behavior`, `#charging-rules`) with instant hover tooltips.
+- **Removed Charge-Only List Mode Toggler from Extension Popover**: Removed the `Blocklist | Allowlist` mode switcher and its inline confirmation panel from the toolbar popover (`ChargingFilterBox`) to prevent accidental mode switches, while preserving the guarded mode switcher in **Options → Charge-Only Cleaner → Creator Rules** (`#charging-rules`) and keeping popover labels (`Blocklist` / `Allowlist`) live-synced.
+
 ## [1.4.0] - 2026-12-24
 
 ### Added

@@ -2881,6 +2881,21 @@
     "whatsNewActionOpenCloudSync": {
         "message": "Open Cloud Sync & Merge"
     },
+    "whatsNewV141Summary": {
+        "message": "Aligned Charge-Only Cleaner with the other cleaner cards in the toolbar popover, added direct Settings icon buttons for every cleaner, and removed the popover list mode toggler to prevent accidental switches."
+    },
+    "whatsNewV141PopupAlignTitle": {
+        "message": "Aligned Popover Cleaner Cards & Per-Cleaner Settings Icons"
+    },
+    "whatsNewV141PopupAlignDesc": {
+        "message": "Charge-Only Cleaner now shares the exact header layout, 8px card rhythm, and direct header-click hidden-items drawer with UI, Content, and Video Fragments Cleaners—each with a right-aligned Settings gear icon opening its Options tab."
+    },
+    "whatsNewV141ModeSafetyTitle": {
+        "message": "Removed Popover Charge-Only List Mode Toggler"
+    },
+    "whatsNewV141ModeSafetyDesc": {
+        "message": "Removed the Blocklist/Allowlist mode switcher from the extension popover to avoid accidental changes; the guarded mode switcher stays in Options → Charge-Only Cleaner → Creator Rules while popover labels stay live-synced."
+    },
     "whatsNewV140Summary": {
         "message": "Built-in sidebar fragment submission editor with ±3s skip-test preview and long-press frame/second steppers, auto-detected paid creators with mode-switch confirmation, and full legacy UI removal."
     },
