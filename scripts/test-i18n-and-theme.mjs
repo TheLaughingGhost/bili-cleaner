@@ -392,3 +392,115 @@ test("decodeBarColors preserves default colors on null slots and resolveCategory
         "SkipToastComponent must resolve accent colors via resolveCategoryBarColor"
     );
 });
+
+test("extension popup aligns Charge-Only Cleaner with other cleaners, adds settings icons for every cleaner, and keeps mode switcher in Options only", () => {
+    const popupAppTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/app.tsx"), "utf8");
+    const popupHiddenTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/HiddenItemsBox.tsx"), "utf8");
+    const popupChargingTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ChargingFilterBox.tsx"), "utf8");
+    const popupCss = fs.readFileSync(path.join(REPO_ROOT, "public/popup.css"), "utf8");
+    const optionsChargingTsx = fs.readFileSync(
+        path.join(REPO_ROOT, "src/options/cleaner/ChargingListControl.tsx"),
+        "utf8"
+    );
+    const enMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
+    const zhTwMessages = JSON.parse(
+        fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8")
+    );
+
+    assert.equal(
+        popupChargingTsx.includes("data-popup-charging-mode"),
+        false,
+        "ChargingFilterBox must not render the Blocklist/Allowlist mode toggler in the popup"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingMode"),
+        false,
+        "ChargingFilterBox must not reference removed .sbChargingMode markup"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingConfirm"),
+        false,
+        "ChargingFilterBox must not render the removed popup mode-switch confirmation panel"
+    );
+    assert.equal(
+        /cleanerChargingListMode\s*=/.test(popupChargingTsx),
+        false,
+        "ChargingFilterBox must never mutate cleanerChargingListMode from the popup"
+    );
+    assert.ok(
+        popupChargingTsx.includes("normalizeChargingListMode(Config.config?.cleanerChargingListMode)"),
+        "ChargingFilterBox must still read cleanerChargingListMode for accurate list and action labels"
+    );
+
+    // Unified header layout & per-cleaner settings icons across all 4 cleaners
+    assert.ok(
+        popupAppTsx.includes("openOptionsAt={openOptionsAt}"),
+        "Popup App must wire openOptionsAt to HiddenItemsBox and ChargingFilterBox"
+    );
+    assert.ok(
+        popupHiddenTsx.includes("export const CleanerCardHeader") &&
+            popupHiddenTsx.includes("data-cleaner-settings={group}") &&
+            popupHiddenTsx.includes("export function getCleanerGroupOptionsHash"),
+        "HiddenItemsBox must export shared CleanerCardHeader with per-cleaner settings icon and route mapping"
+    );
+    for (const targetHash of ['"ui-header"', '"text-rules"', '"charging-rules"', '"behavior"']) {
+        assert.ok(
+            popupHiddenTsx.includes(targetHash),
+            `getCleanerGroupOptionsHash must map a cleaner group to Options hash ${targetHash}`
+        );
+    }
+    assert.ok(
+        popupChargingTsx.includes("<CleanerCardHeader") &&
+            popupChargingTsx.includes('getCleanerGroupOptionsHash("charging")'),
+        "ChargingFilterBox must render the shared CleanerCardHeader aligned with other cleaners"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingBox-manageBtn"),
+        false,
+        "ChargingFilterBox must replace the text Settings link with the shared settings icon button"
+    );
+    assert.equal(
+        popupChargingTsx.includes("data-charging-hidden-toggle"),
+        false,
+        "ChargingFilterBox must expand hidden items directly from the card header like other cleaners"
+    );
+    assert.equal(
+        popupChargingTsx.includes("sbChargingPausedNote"),
+        false,
+        "ChargingFilterBox must use the unified is-module-off header state instead of a separate paused banner"
+    );
+
+    assert.equal(popupCss.includes(".sbChargingMode"), false, "unused .sbChargingMode CSS must be removed");
+    assert.equal(popupCss.includes(".sbChargingConfirm"), false, "unused .sbChargingConfirm CSS must be removed");
+    assert.equal(popupCss.includes(".sbChargingBox-manageBtn"), false, "unused .sbChargingBox-manageBtn CSS must be removed");
+    assert.equal(popupCss.includes(".sbChargingBox-header"), false, "unused .sbChargingBox-header CSS must be removed");
+    assert.ok(popupCss.includes(".sbCleanerSettingsBtn"), "popup.css must style per-cleaner settings icon buttons");
+
+    assert.ok(
+        optionsChargingTsx.includes('data-charging-mode-btn="blocklist"') &&
+            optionsChargingTsx.includes('data-charging-mode-btn="allowlist"'),
+        "Options ChargingListControl must keep the Blocklist/Allowlist mode switcher"
+    );
+    assert.ok(
+        optionsChargingTsx.includes("bcChargingModeConfirmTitle"),
+        "Options ChargingListControl must keep the guarded mode-switch confirmation modal"
+    );
+
+    assert.ok("bcPopupOpenModuleSettings" in enMessages, "bcPopupOpenModuleSettings must exist in EN");
+    assert.ok("bcPopupOpenModuleSettings" in zhTwMessages, "bcPopupOpenModuleSettings must exist in zh_TW");
+
+    for (const removedKey of [
+        "bcManageRules",
+        "bcPopupChargingConfirmAllowTitle",
+        "bcPopupChargingConfirmAllowWithList",
+        "bcPopupChargingConfirmAllowEmpty",
+        "bcPopupChargingConfirmBlockTitle",
+        "bcPopupChargingConfirmBlockWithList",
+        "bcPopupChargingConfirmBlockEmpty",
+        "bcPopupChargingConfirmAck",
+    ]) {
+        assert.equal(removedKey in enMessages, false, `removed popup key ${removedKey} must be absent from EN`);
+        assert.equal(removedKey in zhTwMessages, false, `removed popup key ${removedKey} must be absent from zh_TW`);
+    }
+});
+

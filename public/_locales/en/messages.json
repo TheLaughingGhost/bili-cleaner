@@ -2411,9 +2411,6 @@
     "bcClearAll": {
         "message": "Clear All"
     },
-    "bcManageRules": {
-        "message": "Settings"
-    },
     "remove": {
         "message": "Remove"
     },
@@ -2799,6 +2796,9 @@
     },
     "bcPopupToggleModule": {
         "message": "Toggle $1"
+    },
+    "bcPopupOpenModuleSettings": {
+        "message": "$1 Settings"
     },
     "bcPopupModulePausedNotice": {
         "message": "$1 is turned off."
@@ -3500,33 +3500,6 @@
     },
     "bcChargingModeConfirmAck": {
         "message": "I understand this immediately changes how charge-only content is hidden across Bilibili."
-    },
-    "bcPopupChargingConfirmAllowTitle": {
-        "message": "Switch to Allowlist mode?"
-    },
-    "bcPopupChargingConfirmAllowWithList": {
-        "message": "Hides charge-only content for ALL creators except your $COUNT$ listed creator(s) (currently treated as Blocklist).",
-        "placeholders": {
-            "count": { "content": "$1" }
-        }
-    },
-    "bcPopupChargingConfirmAllowEmpty": {
-        "message": "Hides charge-only content for ALL creators across Bilibili unless added to your Allowlist."
-    },
-    "bcPopupChargingConfirmBlockTitle": {
-        "message": "Switch to Blocklist mode?"
-    },
-    "bcPopupChargingConfirmBlockWithList": {
-        "message": "Stops global hiding and treats your $COUNT$ listed creator(s) as BLOCKED instead of allowed.",
-        "placeholders": {
-            "count": { "content": "$1" }
-        }
-    },
-    "bcPopupChargingConfirmBlockEmpty": {
-        "message": "Stops global hiding. Charge-only content will only be hidden for creators explicitly added to your Blocklist."
-    },
-    "bcPopupChargingConfirmAck": {
-        "message": "I understand this changes filtering immediately"
     },
     "bcChargingPaidTitle": {
         "message": "Auto-Detected Paid Creators"

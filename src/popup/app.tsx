@@ -180,6 +180,7 @@ function App(): JSX.Element {
                 <HiddenItemsBox
                     ref={hiddenItemsRef}
                     sendTabMessage={sendTabMessage}
+                    openOptionsAt={openOptionsAt}
                     onChargingItemsChange={setChargingHidden}
                 />
 
