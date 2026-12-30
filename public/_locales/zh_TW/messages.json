@@ -2881,6 +2881,33 @@
     "whatsNewActionOpenCloudSync": {
         "message": "前往雲端同步與合併"
     },
+    "whatsNewV142Summary": {
+        "message": "修正創作者主頁充電專屬影片未隱藏與右側欄切換影片沿用舊片段的問題、清理播放頁內部特別推薦廣告卡片，並為文字規則新增精簡小卡片檢視模式。"
+    },
+    "whatsNewV142SpaSwitchTitle": {
+        "message": "修正右側欄切換影片仍沿用前一部影片片段的問題"
+    },
+    "whatsNewV142SpaSwitchDesc": {
+        "message": "在同分頁路由切換時即時清空前一部影片的片段並驗證播放器資訊是否符合目標網址，確保從右側欄點擊新影片不會再誤跳舊影片的片段區間。"
+    },
+    "whatsNewV142SpaceChargingTitle": {
+        "message": "修正創作者主頁充電專屬影片未隱藏"
+    },
+    "whatsNewV142SpaceChargingDesc": {
+        "message": "提高 #app 內已過濾卡片的樣式權重並加入可還原的行內隱藏回退機制，確保創作者主頁上的充電專屬影片卡片能被穩定隱藏。"
+    },
+    "whatsNewV142SpecialAdTitle": {
+        "message": "清理播放頁右側欄內部特別推薦廣告"
+    },
+    "whatsNewV142SpecialAdDesc": {
+        "message": "擴充影片頁面右側欄廣告清理規則以隱藏 Bilibili 內部特別與營運推薦卡片，並在彈出視窗的隱藏項目總覽顯示其簡介內容。"
+    },
+    "whatsNewV142CompactRulesTitle": {
+        "message": "文字規則新增精簡小卡片模式與介面精簡"
+    },
+    "whatsNewV142CompactRulesDesc": {
+        "message": "在文字規則新增可同步的清單／小卡片檢視切換，將每條規則收斂為精簡卡片與純圖示移動、複製、移除按鈕（附即時提示），並移除「清空分組」與全域「重設預設值」按鈕。"
+    },
     "whatsNewV141Summary": {
         "message": "對齊彈出視窗中「充電專屬清理」與其他清理模組的版面配置、為每個清理模組新增獨立設定圖示按鈕，並從彈出視窗移除容易誤觸的充電名單模式切換器。"
     },

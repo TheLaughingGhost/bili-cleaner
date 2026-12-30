@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-30
+
+### Fixed
+- **Creator Space Main-Page Charge-Only Video Hiding**: Boosted `[data-bc-filtered="on"]` specificity under `#app` (`.items > div.items__item`, `.video-list__content > div.video-list__item`, and `.masterpiece-block > div.masterpiece-block__item`), expanded `masterpiece-block` card discovery and localized charge-only text matchers, and added a 2-pass computed-style inline `!important` fallback with reversible display restoration so Vue scoped display rules on Creator Space Home can never keep filtered charge-only cards visible.
+- **Right-Sidebar SPA Video Switch Fragment Reset**: Added URL-validated video target resolution (`videoTargetCore.ts`), `history.pushState`/`replaceState` navigation hooks in MAIN world (`document.ts`), synchronous `t = 0ms` active-segment resets when leaving a video route, and stale-ID guards across `SkipRulesRuntime`, `skipScheduler`, and `danmakuSkip` so clicking recommended or collection videos in the watch-page right sidebar never triggers skips from the previous video's fragments.
+- **Watch-Page Right-Sidebar Internal Special Ad Card Cleaning**: Hid Bilibili's internal special/operator promo cards (`div.video-page-special-card-small`, `div.video-page-operator-card-small`) under `cleanerHideVideoAdSmall` and surfaced their card descriptions in the extension popover's hidden-items overview.
+
+### Changed
+- **Text Rules Compact Small-Card View Mode & Button Cleanup**: Added a synced **List / Compact Cards** view mode switcher (`cleanerTextRulesViewMode`, integrated into JSON/Chrome Cloud backup & 3-way merge) in **Options → Content Cleaner → Text Rules** rendering each rule as a compact small card with icon-only **Move**, **Copy**, and **Remove** buttons plus instant hover tooltips, and removed both the per-group **Clear Group** button and the global **Reset Defaults** header button.
+
 ## [1.4.1] - 2026-12-30
 
 ### Changed

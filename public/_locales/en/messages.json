@@ -2881,6 +2881,33 @@
     "whatsNewActionOpenCloudSync": {
         "message": "Open Cloud Sync & Merge"
     },
+    "whatsNewV142Summary": {
+        "message": "Fixed Creator Space main-page charge-only video hiding and right-sidebar SPA video switch skipping, cleaned watch-page internal special ad cards, and added a compact small-card view mode for Text Rules."
+    },
+    "whatsNewV142SpaSwitchTitle": {
+        "message": "Fixed Right-Sidebar SPA Video Switch Skipping"
+    },
+    "whatsNewV142SpaSwitchDesc": {
+        "message": "Synchronously clears previous video segments on in-tab navigation and validates player manifests against the navigated URL so clicking a right-sidebar video never jumps over the previous video's fragments."
+    },
+    "whatsNewV142SpaceChargingTitle": {
+        "message": "Fixed Charge-Only Videos on Creator Space Main Pages"
+    },
+    "whatsNewV142SpaceChargingDesc": {
+        "message": "Raised filtered-card CSS specificity under #app and added a reversible computed-style inline fallback so filtered charge-only video cards are reliably hidden on creator homepages."
+    },
+    "whatsNewV142SpecialAdTitle": {
+        "message": "Cleaned Watch-Page Internal Special Sidebar Ads"
+    },
+    "whatsNewV142SpecialAdDesc": {
+        "message": "Extended the Video Page sidebar ad cleaner to hide Bilibili's internal special and operator promo cards and report their descriptions in the popup hidden-items overview."
+    },
+    "whatsNewV142CompactRulesTitle": {
+        "message": "Compact Small-Card View Mode for Text Rules"
+    },
+    "whatsNewV142CompactRulesDesc": {
+        "message": "Added a synced List / Compact Cards view switcher in Text Rules with icon-only Move, Copy, and Remove buttons plus instant tooltips, and removed the Clear Group and global Reset Defaults buttons."
+    },
     "whatsNewV141Summary": {
         "message": "Aligned Charge-Only Cleaner with the other cleaner cards in the toolbar popover, added direct Settings icon buttons for every cleaner, and removed the popover list mode toggler to prevent accidental switches."
     },

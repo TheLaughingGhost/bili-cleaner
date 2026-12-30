@@ -98,15 +98,18 @@ test("resolvePendingWhatsNewVersion and computeNextLastSeenVersion preserve ackn
 });
 
 test("release catalog lookup, fallback history, and GitHub Release URLs are valid", () => {
+    assert.equal(getReleasePageUrl("1.4.2"), `${GITHUB_RELEASES_BASE_URL}/tag/v1.4.2`);
     assert.equal(getReleasePageUrl("1.4.1"), `${GITHUB_RELEASES_BASE_URL}/tag/v1.4.1`);
     assert.equal(getReleasePageUrl("1.4.0"), `${GITHUB_RELEASES_BASE_URL}/tag/v1.4.0`);
     assert.equal(getReleasePageUrl("invalid"), GITHUB_RELEASES_BASE_URL);
 
+    const v142 = getWhatsNewReleaseEntry("1.4.2");
+    assert.ok(v142 && v142.version === "1.4.2");
     const v141 = getWhatsNewReleaseEntry("1.4.1");
     assert.ok(v141 && v141.version === "1.4.1");
     const v140 = getWhatsNewReleaseEntry("1.4.0");
     assert.ok(v140 && v140.version === "1.4.0");
-    assert.equal(getWhatsNewReleaseEntry("1.4.2")?.version, "1.4.0", "unauthored patch release falls back to minor release entry");
+    assert.equal(getWhatsNewReleaseEntry("1.4.3")?.version, "1.4.0", "unauthored patch release falls back to minor release entry");
 
     const v130 = getWhatsNewReleaseEntry("1.3.0");
     assert.ok(v130 && v130.version === "1.3.0");
@@ -119,14 +122,16 @@ test("release catalog lookup, fallback history, and GitHub Release URLs are vali
     // Unauthored future version 1.5.0 returns null featured (renders localized fallback card) and lists prior releases
     const futureHistory = getWhatsNewReleaseHistory("1.5.0");
     assert.equal(futureHistory.featured, null);
+    assert.ok(futureHistory.previous.some((r) => r.version === "1.4.2"));
     assert.ok(futureHistory.previous.some((r) => r.version === "1.4.1"));
     assert.ok(futureHistory.previous.some((r) => r.version === "1.4.0"));
     assert.ok(futureHistory.previous.some((r) => r.version === "1.3.0"));
     assert.ok(futureHistory.previous.some((r) => r.version === "1.2.0"));
 
-    const currentHistory = getWhatsNewReleaseHistory("1.4.1");
-    assert.equal(currentHistory.featured?.version, "1.4.1");
-    assert.equal(currentHistory.previous.some((r) => r.version === "1.4.1"), false);
+    const currentHistory = getWhatsNewReleaseHistory("1.4.2");
+    assert.equal(currentHistory.featured?.version, "1.4.2");
+    assert.equal(currentHistory.previous.some((r) => r.version === "1.4.2"), false);
+    assert.ok(currentHistory.previous.some((r) => r.version === "1.4.1"));
     assert.ok(currentHistory.previous.some((r) => r.version === "1.4.0"));
     assert.ok(currentHistory.previous.some((r) => r.version === "1.3.0"));
     assert.ok(currentHistory.previous.some((r) => r.version === "1.2.0"));
