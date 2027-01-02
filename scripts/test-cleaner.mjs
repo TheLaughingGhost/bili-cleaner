@@ -7,6 +7,7 @@ import {
     compileAllCleanerPatterns,
     evaluateStatusCard,
     evaluateVideoCard,
+    extractCanonicalCoverKey,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
     findActivePaidChargingEntry,
@@ -31,6 +32,7 @@ import {
     normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
     normalizeChargingUpList,
+    normalizeComparableTitle,
     normalizeHiddenPageItems,
     normalizeOriginSvgIcon,
     normalizePaidChargingUpList,
@@ -1740,5 +1742,35 @@ test("videoTargetCore rejects stale SSR __INITIAL_STATE__ and prior player manif
     );
 });
 
+test("extractCanonicalCoverKey and normalizeComparableTitle match ending-related cards across CDN shards", async () => {
+    const endingBg =
+        'background-image: url("//i1.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@336w_190h_!web-video-rcmd-cover.avif")';
+    const sidebarImg =
+        "https://i2.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@672w_378h_1c.webp";
+    const srcsetVal =
+        "//i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@336w_190h.avif 1x, //i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@672w_378h.avif 2x";
 
+    const expectedKey = "/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg";
+    assert.equal(extractCanonicalCoverKey(endingBg), expectedKey);
+    assert.equal(extractCanonicalCoverKey(sidebarImg), expectedKey);
+    assert.equal(extractCanonicalCoverKey(srcsetVal), expectedKey);
+    assert.equal(extractCanonicalCoverKey("none"), null);
+    assert.equal(extractCanonicalCoverKey("data:image/gif;base64,R0lGODlhAQABAAAAACw="), null);
+    assert.equal(extractCanonicalCoverKey(""), null);
 
+    assert.equal(normalizeComparableTitle("  Demo   Video\tTitle  "), "demo video title");
+    assert.equal(normalizeComparableTitle(null), "");
+
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const uiCleanerSrc = fs.readFileSync(path.join(repoRoot, "src/content/uiCleaner.ts"), "utf8");
+    const contentCss = fs.readFileSync(path.join(repoRoot, "public/content.css"), "utf8");
+
+    assert.ok(uiCleanerSrc.includes("a.bpx-player-ending-related-item"));
+    assert.ok(uiCleanerSrc.includes(".bpx-player-ending-related-item-title"));
+    assert.ok(uiCleanerSrc.includes("buildEndingRelatedFallbackIndex"));
+    assert.ok(uiCleanerSrc.includes(".bpx-player-ending-related-item-countdown"));
+    assert.ok(contentCss.includes('.bpx-player-ending-related-item[data-bc-filtered="on"]'));
+});

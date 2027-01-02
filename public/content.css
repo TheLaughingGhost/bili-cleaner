@@ -807,7 +807,9 @@ div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .items > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .video-list > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .video-list__content > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
-.masterpiece-block > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]) {
+.masterpiece-block > div:has(> [data-bc-filtered="on"][data-bc-filtered-kind="video"]),
+.bpx-player-ending-related .bpx-player-ending-related-item[data-bc-filtered="on"],
+html body .bpx-player-ending-related > a.bpx-player-ending-related-item[data-bc-filtered="on"] {
     display: none !important;
 }
 
@@ -930,4 +932,16 @@ div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
 .bc-creator-type-badges--header .bc-creator-type-pill {
     font-size: 11.5px;
     padding: 2px 8px;
+}
+
+.bpx-player-ending-related-item .bc-creator-type-badges {
+    display: flex;
+    margin-left: 0;
+    margin-top: 4px;
+}
+
+.bpx-player-ending-related-item .bc-creator-type-pill {
+    font-size: 10px;
+    padding: 1px 5px;
+    background: color-mix(in srgb, var(--bc-ct-color, #00aeec) 22%, rgba(12, 15, 22, 0.86));
 }

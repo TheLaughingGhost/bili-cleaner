@@ -7,6 +7,7 @@ import {
     compileAllCleanerPatterns,
     evaluateStatusCard,
     evaluateVideoCard,
+    extractCanonicalCoverKey,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
     FilterDecision,
@@ -19,6 +20,7 @@ import {
     normalizeBilibiliStatusUrl,
     normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
+    normalizeComparableTitle,
     normalizeOriginSvgIcon,
     normalizePaidChargingUpList,
     OriginSvgIcon,
@@ -45,11 +47,19 @@ const CREATOR_BADGE_CONTAINER_ATTR = "data-bc-creator-badges";
 const CREATOR_BADGE_SIG_ATTR = "data-bc-badge-sig";
 const CREATOR_BADGE_SCOPE_ATTR = "data-bc-badge-scope";
 
+const ENDING_RELATED_ITEM_SELECTOR = "a.bpx-player-ending-related-item, .bpx-player-ending-related-item";
+const ENDING_RELATED_IMG_SELECTOR = ".bpx-player-ending-related-item-img";
+const ENDING_RELATED_TITLE_SELECTOR = ".bpx-player-ending-related-item-title";
+const PLAYER_NOISE_WRAPPER_SELECTOR =
+    ".bpx-player-dm-wrap, .bpx-player-row-dm-wrap, .bpx-player-control-wrap, .bpx-player-progress-wrap, .bpx-player-subtitle-wrap, .bpx-player-ending-related-item-countdown";
+const PLAYER_ENDING_CONTEXT_SELECTOR =
+    ".bpx-player-ending-related, .bpx-player-ending-related-item, .bpx-player-ending-panel, .bpx-player-ending-wrap";
+
 const OUTER_VIDEO_CARD_SELECTOR =
-    "div.upload-video-card, div.items__item, div.video-list__item, div.masterpiece-block__item, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
+    "div.upload-video-card, div.items__item, div.video-list__item, div.masterpiece-block__item, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item, a.bpx-player-ending-related-item, div.bpx-player-ending-related-item";
 const STANDALONE_VIDEO_CARD_SELECTOR = "div.bili-video-card, div.video-card";
 const CARD_GRID_CONTAINER_SELECTOR =
-    ".video-list, .video-list__content, .video-list-box, .items, .masterpiece-block, .container, .bili-grid, .feed-list, .video-body, .section-wrap__content, .lists-content, main, section";
+    ".video-list, .video-list__content, .video-list-box, .items, .masterpiece-block, .container, .bili-grid, .feed-list, .video-body, .section-wrap__content, .lists-content, .bpx-player-ending-related, main, section";
 const KNOWN_CARD_WRAPPER_SELECTOR =
     ".items__item, .video-list__item, .masterpiece-block__item, .feed-card, .bili-feed-card";
 
@@ -62,7 +72,7 @@ const VIEW_STAT_SELECTOR =
 const PUBLISH_DATE_SELECTOR =
     ".bili-video-card__info--date, .bili-video-card__subtitle, .bili-dyn-time, span.time, .pubdate";
 const TITLE_SELECTOR =
-    ".bili-video-card__title, .bili-video-card__info--tit, .bili-dyn-card-video__title, p.title, a.title, .title";
+    ".bili-video-card__title, .bili-video-card__info--tit, .bili-dyn-card-video__title, .bpx-player-ending-related-item-title, p.title, a.title, .title";
 const TAG_SELECTOR = ".bili-cover-card__tag, .bili-video-card__info--icon-text, .charge-tag";
 const CHARGING_CARD_SELECTOR =
     '.charge-tag, .sic-BDC-battery_charge_simple_fill, [class*="battery_charge"], [class*="charge-tag"], .upower-tag, .charging-tag';
@@ -1642,6 +1652,88 @@ interface PendingVideoBadgeUpdate {
     marks: EffectiveCreatorTypeMark[];
 }
 
+interface EndingRelatedFallbackMeta {
+    durationStr: string | null;
+    tagsText: string | null;
+    upId: string | null;
+    upName: string | null;
+    isCharging: boolean;
+    videoUrl?: string;
+    viewsText?: string;
+    publishText?: string;
+}
+
+function extractCardCoverKey(card: Element): string | null {
+    const endingImg = card.querySelector(ENDING_RELATED_IMG_SELECTOR);
+    if (endingImg) {
+        const inlineBg = endingImg instanceof HTMLElement ? endingImg.style.backgroundImage : "";
+        const keyFromBg = extractCanonicalCoverKey(inlineBg || endingImg.getAttribute("style"));
+        if (keyFromBg) {
+            return keyFromBg;
+        }
+    }
+
+    const img = card.querySelector("img.b-img__inner, img[src], img[data-src]");
+    if (img) {
+        const keyFromImg =
+            extractCanonicalCoverKey(img.getAttribute("src")) ??
+            extractCanonicalCoverKey(img.getAttribute("data-src"));
+        if (keyFromImg) {
+            return keyFromImg;
+        }
+    }
+
+    const source = card.querySelector("source[srcset]");
+    if (source) {
+        const keyFromSource = extractCanonicalCoverKey(source.getAttribute("srcset"));
+        if (keyFromSource) {
+            return keyFromSource;
+        }
+    }
+
+    return null;
+}
+
+function buildEndingRelatedFallbackIndex(
+    cards: readonly Element[],
+    spaceOwner: { id: string | null; name: string | null }
+): { byCover: Map<string, EndingRelatedFallbackMeta>; byTitle: Map<string, EndingRelatedFallbackMeta> } {
+    const byCover = new Map<string, EndingRelatedFallbackMeta>();
+    const byTitle = new Map<string, EndingRelatedFallbackMeta>();
+
+    for (let i = 0; i < cards.length; i++) {
+        const card = cards[i];
+        if (card.matches(ENDING_RELATED_ITEM_SELECTOR)) {
+            continue;
+        }
+        const coverKey = extractCardCoverKey(card);
+        const rawTitle = extractCardTitle(card);
+        const titleKey = normalizeComparableTitle(rawTitle);
+        if (!coverKey && !titleKey) {
+            continue;
+        }
+        const upName = extractCardUploader(card, spaceOwner.name);
+        const meta: EndingRelatedFallbackMeta = {
+            durationStr: extractCardDuration(card),
+            tagsText: extractCardTags(card),
+            upId: extractCardUploaderId(card, spaceOwner.id),
+            upName,
+            isCharging: isCardCharging(card),
+            videoUrl: extractCardVideoUrl(card),
+            viewsText: extractCardViews(card),
+            publishText: extractCardPublishDate(card, upName),
+        };
+        if (coverKey && !byCover.has(coverKey)) {
+            byCover.set(coverKey, meta);
+        }
+        if (titleKey && !byTitle.has(titleKey)) {
+            byTitle.set(titleKey, meta);
+        }
+    }
+
+    return { byCover, byTitle };
+}
+
 function removeVideos(): void {
     const cfg = Config.config;
     if (!cfg) {
@@ -1666,6 +1758,14 @@ function removeVideos(): void {
 
     const spaceOwner = getSpaceOwnerInfo();
     const cards = collectVideoCards();
+    let hasEndingRelatedItems = false;
+    for (let i = 0; i < cards.length; i++) {
+        if (cards[i].matches(ENDING_RELATED_ITEM_SELECTOR)) {
+            hasEndingRelatedItems = true;
+            break;
+        }
+    }
+    const endingFallbackIndex = hasEndingRelatedItems ? buildEndingRelatedFallbackIndex(cards, spaceOwner) : null;
     const displayCache = new Map<Element, string>();
     const pendingMutations: PendingVideoMutation[] = [];
     const pendingBadgeUpdates: PendingVideoBadgeUpdate[] = [];
@@ -1673,12 +1773,30 @@ function removeVideos(): void {
     // Phase 1: Read DOM metadata & computed styles cleanly before applying writes (avoids layout thrashing).
     for (let i = 0; i < cards.length; i++) {
         const card = cards[i];
-        const durationStr = needDuration ? extractCardDuration(card) : null;
-        const title = needTitleAndTags ? extractCardTitle(card) : null;
-        const tagsText = needTitleAndTags ? extractCardTags(card) : null;
-        const upId = needUploader ? extractCardUploaderId(card, spaceOwner.id) : null;
-        const upName = needUploader ? extractCardUploader(card, spaceOwner.name) : null;
-        const isCharging = needCharging ? isCardCharging(card) : false;
+        const isEndingItem = hasEndingRelatedItems && card.matches(ENDING_RELATED_ITEM_SELECTOR);
+        const rawTitle = needTitleAndTags || isEndingItem ? extractCardTitle(card) : null;
+        let endingMeta: EndingRelatedFallbackMeta | undefined;
+        if (isEndingItem && endingFallbackIndex) {
+            const coverKey = extractCardCoverKey(card);
+            if (coverKey) {
+                endingMeta = endingFallbackIndex.byCover.get(coverKey);
+            }
+            if (!endingMeta && rawTitle) {
+                const titleKey = normalizeComparableTitle(rawTitle);
+                if (titleKey) {
+                    endingMeta = endingFallbackIndex.byTitle.get(titleKey);
+                }
+            }
+        }
+
+        const durationStr = needDuration ? (extractCardDuration(card) ?? endingMeta?.durationStr ?? null) : null;
+        const title = needTitleAndTags ? rawTitle : null;
+        const tagsText = needTitleAndTags ? (extractCardTags(card) ?? endingMeta?.tagsText ?? null) : null;
+        const fallbackSpaceId = isEndingItem ? null : spaceOwner.id;
+        const fallbackSpaceName = isEndingItem ? null : spaceOwner.name;
+        const upId = needUploader ? (extractCardUploaderId(card, fallbackSpaceId) ?? endingMeta?.upId ?? null) : null;
+        const upName = needUploader ? (extractCardUploader(card, fallbackSpaceName) ?? endingMeta?.upName ?? null) : null;
+        const isCharging = needCharging ? (isCardCharging(card) || Boolean(endingMeta?.isCharging)) : false;
 
         if (creatorTypesEnabled && upId) {
             enqueueCreatorTypesLookup(upId);
@@ -1711,11 +1829,11 @@ function removeVideos(): void {
         if (decision.shouldRemove) {
             const hideTarget = resolveCardHideTarget(card, displayCache);
             cardHideTargets.set(card, hideTarget);
-            const resolvedTitle = title ?? extractCardTitle(card);
-            const resolvedUpName = upName ?? extractCardUploader(card, spaceOwner.name);
-            const resolvedUpId = upId ?? extractCardUploaderId(card, spaceOwner.id);
-            const resolvedDurationStr = durationStr ?? extractCardDuration(card);
-            const videoUrl = extractCardVideoUrl(card);
+            const resolvedTitle = title ?? rawTitle ?? extractCardTitle(card);
+            const resolvedUpName = upName ?? extractCardUploader(card, fallbackSpaceName) ?? endingMeta?.upName ?? null;
+            const resolvedUpId = upId ?? extractCardUploaderId(card, fallbackSpaceId) ?? endingMeta?.upId ?? null;
+            const resolvedDurationStr = durationStr ?? extractCardDuration(card) ?? endingMeta?.durationStr ?? null;
+            const videoUrl = extractCardVideoUrl(card) ?? endingMeta?.videoUrl;
 
             debugLog(`filtered video (${decision.reason})`, { detail: decision.detail, title: resolvedTitle, tagsText });
             const reason = decision.reason ? mapDecisionToHiddenReason(decision.reason) : "content-title";
@@ -1736,8 +1854,8 @@ function removeVideos(): void {
                 decision.reason === "duration" && decision.minDurationSeconds !== undefined
                     ? formatClockDuration(decision.minDurationSeconds)
                     : undefined;
-            const viewsText = extractCardViews(card);
-            const publishText = extractCardPublishDate(card, resolvedUpName);
+            const viewsText = extractCardViews(card) ?? endingMeta?.viewsText;
+            const publishText = extractCardPublishDate(card, resolvedUpName) ?? endingMeta?.publishText;
             pendingMutations.push({
                 card,
                 hideTarget,
@@ -1770,13 +1888,13 @@ function removeVideos(): void {
             if (ctEval.shouldHide && ctEval.hideMark) {
                 const hideTarget = resolveCardHideTarget(card, displayCache);
                 cardHideTargets.set(card, hideTarget);
-                const resolvedTitle = title ?? extractCardTitle(card);
-                const resolvedUpName = upName ?? extractCardUploader(card, spaceOwner.name);
-                const resolvedDurationStr = durationStr ?? extractCardDuration(card);
-                const videoUrl = extractCardVideoUrl(card);
+                const resolvedTitle = title ?? rawTitle ?? extractCardTitle(card);
+                const resolvedUpName = upName ?? extractCardUploader(card, fallbackSpaceName) ?? endingMeta?.upName ?? null;
+                const resolvedDurationStr = durationStr ?? extractCardDuration(card) ?? endingMeta?.durationStr ?? null;
+                const videoUrl = extractCardVideoUrl(card) ?? endingMeta?.videoUrl;
                 const durationText = normalizeClockDurationText(resolvedDurationStr);
-                const viewsText = extractCardViews(card);
-                const publishText = extractCardPublishDate(card, resolvedUpName);
+                const viewsText = extractCardViews(card) ?? endingMeta?.viewsText;
+                const publishText = extractCardPublishDate(card, resolvedUpName) ?? endingMeta?.publishText;
 
                 pendingMutations.push({
                     card,
@@ -1810,7 +1928,7 @@ function removeVideos(): void {
                     hidden: false,
                 });
             }
-            // Only attach per-card inline badges when the card itself shows an uploader element (Space page uses page header).
+            // Only attach per-card inline badges when the card itself shows an uploader element (or ending-related title).
             pendingBadgeUpdates.push({ card, marks: ctEval.badgeMarks });
             continue;
         }
@@ -1850,7 +1968,12 @@ function removeVideos(): void {
         if (update.marks.length === 0) {
             clearCreatorTypeBadgesInScope(update.card, "video-card");
         } else {
-            const upAnchor = update.card.querySelector(UPLOADER_SELECTOR) ?? update.card.querySelector(UPLOADER_LINK_SELECTOR);
+            const upAnchor =
+                update.card.querySelector(UPLOADER_SELECTOR) ??
+                update.card.querySelector(UPLOADER_LINK_SELECTOR) ??
+                (update.card.matches(ENDING_RELATED_ITEM_SELECTOR)
+                    ? update.card.querySelector(ENDING_RELATED_TITLE_SELECTOR)
+                    : null);
             if (upAnchor) {
                 syncCreatorTypeBadgesOnHost(upAnchor, "video-card", update.marks);
             } else {
@@ -3097,7 +3220,30 @@ function setupFrameStepper(): void {
 function isPlayerInternalMutation(record: MutationRecord): boolean {
     const target = record.target;
     const el = target instanceof Element ? target : target.parentElement;
-    return Boolean(el?.closest("#bilibili-player, .bpx-player-container"));
+    if (!el || !el.closest("#bilibili-player, .bpx-player-container")) {
+        return false;
+    }
+    if (el.closest(PLAYER_NOISE_WRAPPER_SELECTOR)) {
+        return true;
+    }
+    if (el.closest(PLAYER_ENDING_CONTEXT_SELECTOR)) {
+        return false;
+    }
+    if (record.type === "childList") {
+        for (let i = 0; i < record.addedNodes.length; i++) {
+            const node = record.addedNodes[i];
+            if (!(node instanceof Element)) {
+                continue;
+            }
+            if (
+                node.matches(PLAYER_ENDING_CONTEXT_SELECTOR) ||
+                (node.childElementCount > 0 && Boolean(node.querySelector(ENDING_RELATED_ITEM_SELECTOR)))
+            ) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 function isSearchMutationRecord(record: MutationRecord): boolean {

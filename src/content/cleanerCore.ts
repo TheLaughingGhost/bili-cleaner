@@ -1602,3 +1602,42 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
     return items;
 }
 
+const COVER_CSS_URL_RE = /url\(\s*["']?([^"')]+)["']?\s*\)/i;
+const BILIBILI_COVER_PATH_RE = /\/bfs\/(?:archive|face|new_dyn|bangumi|article|activity)\/[^\s@?#"'()]+/i;
+
+export function extractCanonicalCoverKey(rawUrlOrCss: string | null | undefined): string | null {
+    if (!rawUrlOrCss || typeof rawUrlOrCss !== "string") {
+        return null;
+    }
+    const trimmed = rawUrlOrCss.trim();
+    if (!trimmed) {
+        return null;
+    }
+    const cssMatch = COVER_CSS_URL_RE.exec(trimmed);
+    const candidate = (cssMatch ? cssMatch[1] : trimmed).trim();
+    const firstToken = candidate.split(/[\s,]+/)[0]?.trim() ?? "";
+    if (!firstToken || /^(?:data|blob|javascript):/i.test(firstToken)) {
+        return null;
+    }
+    const bfsMatch = BILIBILI_COVER_PATH_RE.exec(firstToken);
+    if (bfsMatch) {
+        return bfsMatch[0].toLowerCase();
+    }
+    const stripped = firstToken
+        .replace(/^https?:/i, "")
+        .replace(/^\/\/[^/]+/, "")
+        .split(/[?#@]/)[0]
+        .trim()
+        .toLowerCase();
+    if (!stripped || stripped.length < 4 || !stripped.startsWith("/")) {
+        return null;
+    }
+    return stripped;
+}
+
+export function normalizeComparableTitle(raw: string | null | undefined): string {
+    if (!raw || typeof raw !== "string") {
+        return "";
+    }
+    return raw.replace(/\s+/g, " ").trim().toLowerCase();
+}
