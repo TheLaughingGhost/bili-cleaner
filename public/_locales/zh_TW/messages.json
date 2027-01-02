@@ -2204,7 +2204,13 @@
         "message": "English"
     },
     "languageZhTW": {
-        "message": "繁體中文"
+        "message": "繁體中文（台灣）"
+    },
+    "languageZhHK": {
+        "message": "繁體中文（香港）"
+    },
+    "languageJa": {
+        "message": "日本語"
     },
     "builtinFragmentsTitle": {
         "message": "標記內建章節片段"
@@ -2227,8 +2233,8 @@
     "optionsGroupContentCleaner": {
         "message": "內容清理"
     },
-    "optionsGroupChargingCleaner": {
-        "message": "充電專屬清理"
+    "optionsGroupCreatorCleaner": {
+        "message": "創作者清理"
     },
     "optionsGroupVideoCleaner": {
         "message": "影片片段清理"
@@ -2242,8 +2248,8 @@
     "bcToggleContentCleaner": {
         "message": "切換內容清理開關"
     },
-    "bcToggleChargingCleaner": {
-        "message": "切換充電專屬清理開關"
+    "bcToggleCreatorCleaner": {
+        "message": "切換創作者清理開關"
     },
     "bcToggleVideoCleaner": {
         "message": "切換影片片段清理開關"
@@ -2496,7 +2502,7 @@
         "message": "屬性規則"
     },
     "bcTabChargingRules": {
-        "message": "創作者規則"
+        "message": "充電專屬規則"
     },
     "bcSubtitleTextRules": {
         "message": "使用關鍵字或正規表示式過濾留言、動態貼文、影片標題與創作者。"
@@ -2770,8 +2776,8 @@
     "bcPopupHiddenContentEmpty": {
         "message": "本頁目前沒有隱藏內容項目。"
     },
-    "bcPopupHiddenChargingEmpty": {
-        "message": "本頁目前沒有隱藏充電專屬項目。"
+    "bcPopupHiddenCreatorEmpty": {
+        "message": "本頁目前沒有因創作者清理被隱藏的項目。"
     },
     "bcPopupHiddenVideoEmpty": {
         "message": "本頁目前沒有生效的影片片段。"
@@ -3204,9 +3210,6 @@
     },
     "bcSyncWorking": {
         "message": "套用中..."
-    },
-    "bcSyncSectionAttributeCharging": {
-        "message": "屬性與充電專屬規則"
     },
     "bcSyncSectionAppearanceServer": {
         "message": "外觀、伺服器與資料"
@@ -3686,20 +3689,17 @@
     "bcRulesViewCards": {
         "message": "精簡小卡檢視"
     },
-    "optionsGroupCreatorTypesCleaner": {
-        "message": "創作者類型清理"
+    "bcToggleCreatorTypesFeature": {
+        "message": "啟用創作者類型"
     },
-    "bcToggleCreatorTypesCleaner": {
-        "message": "切換創作者類型清理"
+    "bcToggleChargingFeature": {
+        "message": "啟用充電專屬規則"
     },
     "bcTabCreatorTypes": {
         "message": "創作者類型"
     },
     "bcSubtitleCreatorTypes": {
         "message": "標記創作者類型、對社群共享標籤投票，並在 Bilibili 各頁面加上標記或隱藏符合類型的創作者。"
-    },
-    "bcPopupHiddenCreatorTypesEmpty": {
-        "message": "此頁面沒有因創作者類型被隱藏的項目。"
     },
     "bcHiddenReasonCreatorType": {
         "message": "創作者類型"

@@ -77,7 +77,7 @@ if (isMain) {
             console.log(
                 `\n[What's New] Feature/major release v${nextVersion} detected:\n` +
                     `  - Add release highlights for "${nextVersion}" in src/utils/whatsNewCore.ts\n` +
-                    `  - Add matching en & zh_TW keys in public/_locales/{en,zh_TW}/messages.json\n` +
+                    `  - Add matching en, zh_TW, zh_HK & ja keys in public/_locales/{en,zh_TW,zh_HK,ja}/messages.json\n` +
                     `  - Update CHANGELOG.md before tagging v${nextVersion}`
             );
         }

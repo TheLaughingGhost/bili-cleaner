@@ -59,6 +59,7 @@ export interface EffectiveCreatorTypeMark {
 }
 
 export interface CreatorTypesEvalConfig {
+    enableCreatorCleaner?: boolean;
     cleanerEnableCreatorTypes?: boolean;
     cleanerCreatorTypeActions?: Partial<Record<CreatorTypeId, CreatorTypeAction>>;
     cleanerCreatorTypeMinVotes?: number;
@@ -496,7 +497,7 @@ export function evaluateCreatorTypesForUploader(
     cfg: CreatorTypesEvalConfig
 ): CreatorTypesEvaluation {
     const cleanId = normalizeCreatorUid(creatorId);
-    if (!cleanId || cfg.cleanerEnableCreatorTypes === false) {
+    if (!cleanId || cfg.enableCreatorCleaner === false || cfg.cleanerEnableCreatorTypes === false) {
         return { shouldHide: false, isExempt: false, hideMark: null, badgeMarks: [], activeMarks: [] };
     }
 
@@ -543,7 +544,7 @@ export function evaluateCreatorTypesForUploader(
 }
 
 export function hasAnyCreatorTypeActionEnabled(cfg: CreatorTypesEvalConfig | null | undefined): boolean {
-    if (!cfg || cfg.cleanerEnableCreatorTypes === false) {
+    if (!cfg || cfg.enableCreatorCleaner === false || cfg.cleanerEnableCreatorTypes === false) {
         return false;
     }
     const actions = normalizeCreatorTypeActions(cfg.cleanerCreatorTypeActions);

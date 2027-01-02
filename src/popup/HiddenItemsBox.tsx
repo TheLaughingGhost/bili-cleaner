@@ -23,7 +23,7 @@ import { getCreatorTypeMeta, isCreatorTypeId } from "../content/creatorTypesCore
 import type { Message } from "../messageTypes";
 import { translate as t } from "../utils/i18n";
 
-export interface ChargingHiddenState {
+export interface CreatorHiddenState {
     supported: boolean;
     items: HiddenPageItem[];
 }
@@ -31,8 +31,7 @@ export interface ChargingHiddenState {
 interface HiddenItemsBoxProps {
     sendTabMessage: (data: Message, callback?: (response: unknown) => void) => void;
     openOptionsAt: (section: string) => void;
-    onChargingItemsChange?: (state: ChargingHiddenState) => void;
-    onCreatorTypesItemsChange?: (state: ChargingHiddenState) => void;
+    onCreatorItemsChange?: (state: CreatorHiddenState) => void;
 }
 
 export interface HiddenItemsBoxHandle {
@@ -44,6 +43,7 @@ const TOP_POPUP_CLEANER_GROUPS: readonly HiddenCleanerGroup[] = ["ui", "content"
 const WATCHED_CONFIG_KEYS = new Set<string>([
     "enableUiCleaner",
     "enableContentCleaner",
+    "enableCreatorCleaner",
     "disableSkipping",
     "categorySelections",
     "muteSegments",
@@ -96,9 +96,7 @@ export function getCleanerGroupOptionsHash(group: HiddenCleanerGroup): string {
             return "ui-header";
         case "content":
             return "text-rules";
-        case "charging":
-            return "charging-rules";
-        case "creator-types":
+        case "creator":
             return "creator-types";
         case "video":
             return "behavior";
@@ -113,10 +111,8 @@ function getCleanerGroupLabel(group: HiddenCleanerGroup): string {
             return t("optionsGroupUiCleaner", "UI Cleaner");
         case "content":
             return t("optionsGroupContentCleaner", "Content Cleaner");
-        case "charging":
-            return t("optionsGroupChargingCleaner", "Charge-Only Cleaner");
-        case "creator-types":
-            return t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner");
+        case "creator":
+            return t("optionsGroupCreatorCleaner", "Creator Cleaner");
         case "video":
             return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         default:
@@ -130,10 +126,8 @@ function getCleanerGroupEmptyText(group: HiddenCleanerGroup): string {
             return t("bcPopupHiddenUiEmpty", "No UI elements hidden on this page.");
         case "content":
             return t("bcPopupHiddenContentEmpty", "No content items hidden on this page.");
-        case "charging":
-            return t("bcPopupHiddenChargingEmpty", "No charge-only items hidden on this page.");
-        case "creator-types":
-            return t("bcPopupHiddenCreatorTypesEmpty", "No creator-type items hidden on this page.");
+        case "creator":
+            return t("bcPopupHiddenCreatorEmpty", "No creator-filtered items hidden on this page.");
         case "video":
             return t("bcPopupHiddenVideoEmpty", "No video segments active on this page.");
         default:
@@ -143,16 +137,16 @@ function getCleanerGroupEmptyText(group: HiddenCleanerGroup): string {
 
 function isCleanerGroupEnabled(group: HiddenCleanerGroup): boolean {
     const cfg = Config.config;
-    if (!cfg) return true;
+    if (!cfg) {
+        return true;
+    }
     switch (group) {
         case "ui":
             return cfg.enableUiCleaner !== false;
         case "content":
             return cfg.enableContentCleaner !== false;
-        case "charging":
-            return cfg.cleanerHideChargingVideos !== false;
-        case "creator-types":
-            return cfg.cleanerEnableCreatorTypes !== false;
+        case "creator":
+            return cfg.enableCreatorCleaner !== false;
         case "video":
             return !cfg.disableSkipping;
         default:
@@ -164,14 +158,15 @@ function readAllModuleEnabledStates(): Record<HiddenCleanerGroup, boolean> {
     return {
         ui: isCleanerGroupEnabled("ui"),
         content: isCleanerGroupEnabled("content"),
-        charging: isCleanerGroupEnabled("charging"),
-        "creator-types": isCleanerGroupEnabled("creator-types"),
+        creator: isCleanerGroupEnabled("creator"),
         video: isCleanerGroupEnabled("video"),
     };
 }
 
 function setCleanerGroupEnabled(group: HiddenCleanerGroup, enabled: boolean): void {
-    if (!Config.config) return;
+    if (!Config.config) {
+        return;
+    }
     switch (group) {
         case "ui":
             Config.config.enableUiCleaner = enabled;
@@ -179,11 +174,8 @@ function setCleanerGroupEnabled(group: HiddenCleanerGroup, enabled: boolean): vo
         case "content":
             Config.config.enableContentCleaner = enabled;
             break;
-        case "charging":
-            Config.config.cleanerHideChargingVideos = enabled;
-            break;
-        case "creator-types":
-            Config.config.cleanerEnableCreatorTypes = enabled;
+        case "creator":
+            Config.config.enableCreatorCleaner = enabled;
             break;
         case "video":
             Config.config.disableSkipping = !enabled;
@@ -210,27 +202,22 @@ function renderCleanerGroupIcon(group: HiddenCleanerGroup): JSX.Element {
                     <path d="M3.5 5.5h13M5.5 10h9M7.8 14.5h4.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
                 </svg>
             );
-        case "charging":
+        case "creator":
             return (
                 <svg className="sbHiddenBox-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+                    <circle cx="8.5" cy="7" r="3" stroke="currentColor" strokeWidth="1.6" />
                     <path
-                        d="M11.2 2.5L4.8 11h4.8l-.8 6.5L15.2 9h-4.8l.8-6.5Z"
+                        d="M3.2 16c.7-2.8 2.8-4.2 5.3-4.2 1.6 0 3 .5 4 1.5"
                         stroke="currentColor"
                         strokeWidth="1.6"
-                        strokeLinejoin="round"
+                        strokeLinecap="round"
                     />
-                </svg>
-            );
-        case "creator-types":
-            return (
-                <svg className="sbHiddenBox-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
                     <path
-                        d="M3.2 9.4V4.5A1.3 1.3 0 0 1 4.5 3.2h4.9a1.3 1.3 0 0 1 .92.38l6.1 6.1a1.3 1.3 0 0 1 0 1.84l-4.9 4.9a1.3 1.3 0 0 1-1.84 0l-6.1-6.1a1.3 1.3 0 0 1-.38-.92Z"
+                        d="M15.4 10.6l-2.4 3.4h2.1l-.4 2.8 2.4-3.4H15l.4-2.8Z"
                         stroke="currentColor"
-                        strokeWidth="1.55"
+                        strokeWidth="1.35"
                         strokeLinejoin="round"
                     />
-                    <circle cx="7" cy="7" r="1.1" fill="currentColor" />
                 </svg>
             );
         case "video":
@@ -859,7 +846,7 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
                 isIconRow: false,
                 kindLabel,
                 primaryText: item.label || creator || baseReason,
-                reasonTitle: `${baseReason} \u00b7 ${t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner")}`,
+                reasonTitle: `${baseReason} \u00b7 ${t("bcTabCreatorTypes", "Creator Types")}`,
                 ruleChip: `${typeLabel}${votesSuffix}`,
                 reasonDetail: detailParts.length > 0 ? detailParts.join(" \u00b7 ") : undefined,
             };
@@ -1430,10 +1417,7 @@ export const CleanerCardHeader: React.FC<CleanerCardHeaderProps> = ({
 };
 
 export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItemsBoxProps>(
-    function HiddenItemsBox(
-        { sendTabMessage, openOptionsAt, onChargingItemsChange, onCreatorTypesItemsChange },
-        ref
-    ) {
+    function HiddenItemsBox({ sendTabMessage, openOptionsAt, onCreatorItemsChange }, ref) {
         const [items, setItems] = React.useState<HiddenPageItem[]>([]);
         const [supported, setSupported] = React.useState<boolean>(false);
         const [moduleEnabled, setModuleEnabled] = React.useState<Record<HiddenCleanerGroup, boolean>>(() =>
@@ -1442,8 +1426,7 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
         const [expandedGroups, setExpandedGroups] = React.useState<Record<HiddenCleanerGroup, boolean>>({
             ui: false,
             content: false,
-            charging: false,
-            "creator-types": false,
+            creator: false,
             video: false,
         });
         const [refreshNonce, setRefreshNonce] = React.useState<number>(0);
@@ -1500,8 +1483,7 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                     !changes ||
                     "enableUiCleaner" in changes ||
                     "enableContentCleaner" in changes ||
-                    "cleanerHideChargingVideos" in changes ||
-                    "cleanerEnableCreatorTypes" in changes ||
+                    "enableCreatorCleaner" in changes ||
                     "disableSkipping" in changes
                 ) {
                     setModuleEnabled(readAllModuleEnabledStates());
@@ -1528,18 +1510,11 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
         const groupedItems = React.useMemo(() => groupHiddenPageItems(items), [items]);
 
         React.useEffect(() => {
-            onChargingItemsChange?.({
+            onCreatorItemsChange?.({
                 supported,
-                items: groupedItems.charging,
+                items: groupedItems.creator,
             });
-        }, [supported, groupedItems.charging, onChargingItemsChange]);
-
-        React.useEffect(() => {
-            onCreatorTypesItemsChange?.({
-                supported,
-                items: groupedItems["creator-types"],
-            });
-        }, [supported, groupedItems["creator-types"], onCreatorTypesItemsChange]);
+        }, [supported, groupedItems.creator, onCreatorItemsChange]);
 
         const toggleGroup = React.useCallback((group: HiddenCleanerGroup) => {
             setExpandedGroups((prev) => ({

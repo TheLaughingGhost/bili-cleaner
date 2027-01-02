@@ -54,7 +54,12 @@ function getActionLabel(action: CreatorTypeAction): string {
 }
 
 export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.Element {
-    const [enabled, setEnabled] = React.useState<boolean>(() => Config.config?.cleanerEnableCreatorTypes !== false);
+    const [masterEnabled, setMasterEnabled] = React.useState<boolean>(
+        () => Config.config?.enableCreatorCleaner !== false
+    );
+    const [subEnabled, setSubEnabled] = React.useState<boolean>(
+        () => Config.config?.cleanerEnableCreatorTypes !== false
+    );
     const [actions, setActions] = React.useState<CreatorTypeActionsMap>(() =>
         normalizeCreatorTypeActions(Config.config?.cleanerCreatorTypeActions)
     );
@@ -80,10 +85,13 @@ export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.
     const [savingUsername, setSavingUsername] = React.useState<boolean>(false);
     const [exemptDraft, setExemptDraft] = React.useState<string>("");
 
+    const enabled = masterEnabled && subEnabled;
+
     React.useEffect(() => {
         const syncFromConfig = (changes?: StorageChangesObject) => {
             if (
                 changes &&
+                !("enableCreatorCleaner" in changes) &&
                 !("cleanerEnableCreatorTypes" in changes) &&
                 !("cleanerCreatorTypeActions" in changes) &&
                 !("cleanerCreatorTypeMinVotes" in changes) &&
@@ -95,7 +103,8 @@ export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.
             if (!Config.config) {
                 return;
             }
-            setEnabled(Config.config.cleanerEnableCreatorTypes !== false);
+            setMasterEnabled(Config.config.enableCreatorCleaner !== false);
+            setSubEnabled(Config.config.cleanerEnableCreatorTypes !== false);
             setActions(normalizeCreatorTypeActions(Config.config.cleanerCreatorTypeActions));
             setMinVotes(normalizeCreatorTypeMinVotes(Config.config.cleanerCreatorTypeMinVotes));
             setLocalMarks(normalizeCreatorLocalMarks(Config.config.cleanerCreatorTypeLocalMarks));
@@ -499,6 +508,17 @@ export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.
     const hideCount = CREATOR_TYPE_IDS.filter((id) => actions[id] === "hide").length;
     const badgeCount = CREATOR_TYPE_IDS.filter((id) => actions[id] === "badge").length;
 
+    const handleToggleSubEnabled = React.useCallback(
+        (checked: boolean) => {
+            setSubEnabled(checked);
+            if (Config.config) {
+                Config.config.cleanerEnableCreatorTypes = checked;
+            }
+            onToast(t("bcToastSaved", "Settings saved"));
+        },
+        [onToast]
+    );
+
     return (
         <div className={`bc-card-list bc-ct-stack ${!enabled ? "bc-ct-disabled" : ""}`}>
             <div className="bc-card bc-ct-card" data-cleaner-key="cleanerCreatorTypeActions">
@@ -527,6 +547,7 @@ export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.
                         <button
                             type="button"
                             className="bc-ghost-btn"
+                            disabled={!enabled}
                             onClick={() => handleSetAllActions("badge")}
                         >
                             {t("bcCreatorTypesAllBadge", "All Badge")}
@@ -534,10 +555,21 @@ export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.
                         <button
                             type="button"
                             className="bc-ghost-btn"
+                            disabled={!enabled}
                             onClick={() => handleSetAllActions("off")}
                         >
                             {t("bcCreatorTypesAllOff", "All Off")}
                         </button>
+                        <label className="switch bc-switch">
+                            <input
+                                type="checkbox"
+                                aria-label={t("bcToggleCreatorTypesFeature", "Enable Creator Types")}
+                                checked={subEnabled}
+                                disabled={!masterEnabled}
+                                onChange={(e) => handleToggleSubEnabled(e.target.checked)}
+                            />
+                            <span className="slider round" />
+                        </label>
                     </div>
                 </div>
 
@@ -997,7 +1029,7 @@ export function CreatorTypesControl({ onToast }: CreatorTypesControlProps): JSX.
                         <div className="bc-card-desc">
                             {t(
                                 "bcCreatorTypeExemptListDesc",
-                                "Creators in this list will never have their videos or dynamic posts hidden by Creator Types Cleaner (inline badges can still show)."
+                                "Creators in this list will never have their videos or dynamic posts hidden by Creator Types (inline badges can still show)."
                             )}
                         </div>
                     </div>

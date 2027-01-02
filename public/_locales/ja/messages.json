@@ -1,0 +1,3988 @@
+{
+    "0": {
+        "message": "接続がタイムアウトしました。インターネット接続を確認してください。接続に問題がない場合は、サーバーが過負荷または停止している可能性があります。"
+    },
+    "400": {
+        "message": "サーバーから無効なリクエストと判断されました"
+    },
+    "409": {
+        "message": "このセグメントはすでに送信されています"
+    },
+    "502": {
+        "message": "サーバーが過負荷の状態です。数秒後にもう一度お試しください。"
+    },
+    "submissionUnavailableInPip": {
+        "message": "セグメントを編集・送信するにはメインプレーヤーに戻ってください。下書きは保持されています。"
+    },
+    "officialPrimaryServer": {
+        "message": "プライマリノード"
+    },
+    "customMirrorServer": {
+        "message": "カスタムノード"
+    },
+    "serverSourceOfficial": {
+        "message": "デフォルト"
+    },
+    "serverSourceManual": {
+        "message": "カスタム"
+    },
+    "officialAliasServer": {
+        "message": "エイリアスノード"
+    },
+    "skipResumeAction": {
+        "message": "一時停止後の再開動作"
+    },
+    "resumeFollowPolicy": {
+        "message": "セグメント設定に従う"
+    },
+    "resumeManual": {
+        "message": "手動スキップに切り替え"
+    },
+    "speedUpResumeAction": {
+        "message": "倍速再生の再開動作"
+    },
+    "resumeSpeedContinue": {
+        "message": "倍速再生を続行"
+    },
+    "resumeSpeedManual": {
+        "message": "倍速再生を解除"
+    },
+    "expandSkipNotices": {
+        "message": "重なった通知を展開"
+    },
+    "fullName": {
+        "message": "Bili-Cleaner"
+    },
+    "shortName": {
+        "message": "Bili-Cleaner"
+    },
+    "Description": {
+        "message": "Bilibili 動画のスポンサー、イントロ、アウトロをスキップし、ページの不要な UI 要素を整理します。"
+    },
+    "confirm": {
+        "message": "確認"
+    },
+    "close": {
+        "message": "閉じる"
+    },
+    "channelWhitelisted": {
+        "message": "チャンネルをホワイトリストに追加しました！"
+    },
+    "Segment": {
+        "message": "セグメント"
+    },
+    "Segments": {
+        "message": "件のセグメント"
+    },
+    "SegmentsCap": {
+        "message": "セグメント"
+    },
+    "upvoteButtonInfo": {
+        "message": "この送信を高評価"
+    },
+    "reportButtonTitle": {
+        "message": "報告"
+    },
+    "reportButtonInfo": {
+        "message": "この送信に誤りがあるとして報告します。"
+    },
+    "Dismiss": {
+        "message": "閉じる"
+    },
+    "Loading": {
+        "message": "読み込み中..."
+    },
+    "Hide": {
+        "message": "今後表示しない"
+    },
+    "hitGoBack": {
+        "message": "元の位置に戻るには「スキップ取消」をクリックしてください。"
+    },
+    "unskip": {
+        "message": "スキップ取消"
+    },
+    "reskip": {
+        "message": "再スキップ"
+    },
+    "unmute": {
+        "message": "ミュート解除"
+    },
+    "paused": {
+        "message": "一時停止中"
+    },
+    "manualPaused": {
+        "message": "タイマー停止中"
+    },
+    "confirmMSG": {
+        "message": "個別のセグメントを編集・削除するには、情報ボタンをクリックするか、右上の拡張機能アイコンからポップアップを開いてください。"
+    },
+    "clearThis": {
+        "message": "本当にクリアしますか？"
+    },
+    "Unknown": {
+        "message": "セグメントの送信中にエラーが発生しました。しばらくしてからもう一度お試しください。"
+    },
+    "sponsorFound": {
+        "message": "この動画には登録済みセグメントがあります！"
+    },
+    "sponsor404": {
+        "message": "セグメントが見つかりません"
+    },
+    "sponsorStart": {
+        "message": "セグメント開始をマーク"
+    },
+    "sponsorEnd": {
+        "message": "セグメント終了をマーク"
+    },
+    "sponsorCancel": {
+        "message": "セグメント作成をキャンセル"
+    },
+    "noVideoID": {
+        "message": "Bilibili 動画が見つかりません。\n誤検出の場合はタブを再読み込みしてください。"
+    },
+    "refreshSegments": {
+        "message": "セグメントを再読み込み"
+    },
+    "success": {
+        "message": "成功しました！"
+    },
+    "voted": {
+        "message": "投票しました！"
+    },
+    "serverDown": {
+        "message": "サーバーに接続できないようです。しばらくしてからもう一度お試しください。"
+    },
+    "connectionError": {
+        "message": "接続エラーが発生しました。エラーコード:"
+    },
+    "segmentsStillLoading": {
+        "message": "セグメントを読み込み中..."
+    },
+    "clearTimes": {
+        "message": "セグメントをクリア"
+    },
+    "openPopup": {
+        "message": "Bili-Cleaner ポップアップを開く"
+    },
+    "closePopup": {
+        "message": "ポップアップを閉じる"
+    },
+    "closeIcon": {
+        "message": "閉じるアイコン"
+    },
+    "OpenSubmissionMenu": {
+        "message": "送信メニューを開く"
+    },
+    "sortSegments": {
+        "message": "セグメントを並べ替え"
+    },
+    "submitCheck": {
+        "message": "本当にこれを送信しますか？"
+    },
+    "whitelistChannel": {
+        "message": "チャンネルをホワイトリストに追加"
+    },
+    "removeFromWhitelist": {
+        "message": "ホワイトリストから削除"
+    },
+    "voteOnTime": {
+        "message": "セグメントに投票"
+    },
+    "Submissions": {
+        "message": "送信済み"
+    },
+    "savedPeopleFrom": {
+        "message": "他のユーザーをスキップで支援："
+    },
+    "viewLeaderboard": {
+        "message": "ランキング"
+    },
+    "recordTimesDescription": {
+        "message": "送信"
+    },
+    "submissionEditHint": {
+        "message": "送信をクリックするとセグメント編集画面が表示されます"
+    },
+    "popupHint": {
+        "message": "ヒント：送信用のショートカットは設定画面でカスタマイズできます"
+    },
+    "clearTimesButton": {
+        "message": "時間をクリア"
+    },
+    "Username": {
+        "message": "ユーザー名"
+    },
+    "setUsername": {
+        "message": "ユーザー名を設定"
+    },
+    "copyPublicID": {
+        "message": "公開ユーザー ID をコピー"
+    },
+    "copySegmentID": {
+        "message": "セグメント ID をコピー"
+    },
+    "hideThis": {
+        "message": "非表示にする"
+    },
+    "myContributions": {
+        "message": "自分の貢献"
+    },
+    "pageNavigation": {
+        "message": "ナビゲーション"
+    },
+    "Options": {
+        "message": "設定"
+    },
+    "showButtons": {
+        "message": "右サイドバーに動画フラグメントパネルを表示"
+    },
+    "hideButtons": {
+        "message": "右サイドバーの動画フラグメントパネルを非表示"
+    },
+    "hideButtonsDescription": {
+        "message": "Bilibili 視聴ページの右サイドバー上部に表示される動画フラグメント管理パネルの表示／非表示を切り替えます。"
+    },
+    "showSkipButton": {
+        "message": "プレーヤーにハイライトへスキップボタンを常時表示"
+    },
+    "showInfoButton": {
+        "message": "Bilibili プレーヤーに情報ボタンを表示"
+    },
+    "hideInfoButton": {
+        "message": "Bilibili プレーヤーの情報ボタンを非表示"
+    },
+    "autoHideInfoButton": {
+        "message": "情報ボタンを自動で隠す"
+    },
+    "showUploadButton": {
+        "message": "アップロードボタンを表示"
+    },
+    "hideDeleteButton": {
+        "message": "Bilibili プレーヤーの削除ボタンを非表示"
+    },
+    "showDeleteButton": {
+        "message": "Bilibili プレーヤーに削除ボタンを表示"
+    },
+    "enableViewTracking": {
+        "message": "スキップ回数の計測を有効にする"
+    },
+    "whatViewTracking": {
+        "message": "この機能は、スキップしたセグメントを記録し、送信者の貢献度を可視化するとともに、高評価数と合わせてスパムをデータベースから排除する指標として使用します。セグメントをスキップするたびにサーバーへ通知が送信されます。正確な統計のため、なるべく有効のままにしていただけると幸いです。"
+    },
+    "enableViewTrackingInPrivate": {
+        "message": "シークレット／プライベートタブでもスキップ回数を計測する"
+    },
+    "enableTrackDownvotes": {
+        "message": "セグメントの低評価を保存する"
+    },
+    "whatTrackDownvotes": {
+        "message": "低評価したセグメントは、ページを再読み込みしても非表示のままになります"
+    },
+    "trackDownvotesWarning": {
+        "message": "警告：これを無効にすると、これまで保存された低評価データがすべて削除されます"
+    },
+    "enableTrackDownvotesInPrivate": {
+        "message": "シークレット／プライベートタブでもセグメントの低評価を保存する"
+    },
+    "enableQueryByHashPrefix": {
+        "message": "ハッシュプレフィックスで検索"
+    },
+    "whatQueryByHashPrefix": {
+        "message": "動画 ID をそのまま送信する代わりに、動画 ID のハッシュ値の先頭 4 文字をサーバーへ送信します。サーバーは同じハッシュ先頭を持つすべての動画のデータを返します。"
+    },
+    "enableShowCategoryWithoutPermission": {
+        "message": "送信権限がないカテゴリも送信メニューに表示する"
+    },
+    "whatShowCategoryWithoutPermission": {
+        "message": "一部のカテゴリでは、最低限の信頼スコアを満たさないと送信できない場合があります"
+    },
+    "showNotice": {
+        "message": "通知を再表示"
+    },
+    "showSkipNotice": {
+        "message": "セグメントのスキップ後に通知を表示"
+    },
+    "showCategoryGuidelines": {
+        "message": "カテゴリのヘルプを表示"
+    },
+    "noticeVisibilityMode0": {
+        "message": "標準サイズのスキップ通知"
+    },
+    "noticeVisibilityMode1": {
+        "message": "自動スキップ時はコンパクト通知"
+    },
+    "noticeVisibilityMode2": {
+        "message": "常にコンパクト通知"
+    },
+    "noticeVisibilityMode3": {
+        "message": "自動スキップ時は半透明通知"
+    },
+    "noticeVisibilityMode4": {
+        "message": "常に半透明通知"
+    },
+    "longDescription": {
+        "message": "Bili-Cleaner は、Bilibili 動画のスポンサー、イントロ、アウトロ、高評価・登録のお願いを自動スキップし、広告カードの非表示、スパムコメントやショート動画のフィルタリング、コマ送り操作もサポートします。"
+    },
+    "website": {
+        "message": "ウェブサイト"
+    },
+    "sourceCode": {
+        "message": "ソースコード"
+    },
+    "setSkipShortcut": {
+        "message": "セグメントをスキップ"
+    },
+    "setSkipToPoiShortcut": {
+        "message": "ハイライトへスキップ"
+    },
+    "setStartSponsorShortcut": {
+        "message": "セグメント開始／終了"
+    },
+    "setOpenSubmissionMenuKeybind": {
+        "message": "送信メニューを開く"
+    },
+    "setSubmitKeybind": {
+        "message": "セグメントを送信"
+    },
+    "setPreviewKeybind": {
+        "message": "セグメントをプレビュー"
+    },
+    "setCloseSkipNoticeKeybind": {
+        "message": "スキップ通知を閉じる"
+    },
+    "nextFrameKeybind": {
+        "message": "次のフレーム"
+    },
+    "previousFrameKeybind": {
+        "message": "前のフレーム"
+    },
+    "keybindDescription": {
+        "message": "使用するキーを入力し、必要に応じて修飾キーを選択してください。"
+    },
+    "disableSkipping": {
+        "message": "スキップ機能は有効です"
+    },
+    "enableSkipping": {
+        "message": "スキップ機能は無効です"
+    },
+    "yourWork": {
+        "message": "あなたの貢献"
+    },
+    "errorCode": {
+        "message": "エラーコード:"
+    },
+    "skip": {
+        "message": "スキップ"
+    },
+    "pauseSpeedUp": {
+        "message": "倍速を一時停止"
+    },
+    "resumeSpeedUp": {
+        "message": "倍速を再開"
+    },
+    "mute": {
+        "message": "ミュート"
+    },
+    "full": {
+        "message": "動画全体"
+    },
+    "skip_category": {
+        "message": "{0}をスキップ？"
+    },
+    "mute_category": {
+        "message": "{0}をミュート？"
+    },
+    "skip_to_category": {
+        "message": "{0}へスキップ？"
+    },
+    "autoSkipped": {
+        "message": "{0}をまもなくスキップ"
+    },
+    "autoMuted": {
+        "message": "{0}をまもなくミュート"
+    },
+    "skipped": {
+        "message": "{0}をスキップしました"
+    },
+    "muted": {
+        "message": "{0}をミュートしました"
+    },
+    "skipped_to_category": {
+        "message": "{0}へスキップしました"
+    },
+    "disableAutoSkip": {
+        "message": "自動スキップを無効にする"
+    },
+    "enableAutoSkip": {
+        "message": "自動スキップを有効にする"
+    },
+    "audioNotification": {
+        "message": "スキップ時に通知音を再生"
+    },
+    "audioNotificationDescription": {
+        "message": "セグメントがスキップされるたびに通知音を再生します。無効の場合（または自動スキップが無効の場合）は再生されません。"
+    },
+    "skipSoundVolume": {
+        "message": "通知音の音量"
+    },
+    "skipSoundVolumeDescription": {
+        "message": "スキップ通知音の再生音量です。プレビューでも実際のスキップ時と同じ音量で再生されます。"
+    },
+    "skipSoundFade": {
+        "message": "通知音のフェードアウト"
+    },
+    "skipSoundFadeDescription": {
+        "message": "再生が指定した進行度に達すると、通知音を徐々に無音へフェードアウトします（例：75% で最後の 1/4 をフェードアウト）。100% でフェードアウトを無効にします。"
+    },
+    "showTimeWithSkips": {
+        "message": "スキップ除外後の再生時間を表示"
+    },
+    "showTimeWithSkipsDescription": {
+        "message": "シークバー下の再生時間の横に括弧付きで表示されます。すべてのセグメントを除いた動画の実質再生時間を示します（「シークバーにのみ表示」に設定されたセグメントも含まれます）。"
+    },
+    "youHaveSkipped": {
+        "message": "これまでのスキップ："
+    },
+    "minLower": {
+        "message": "分"
+    },
+    "minsLower": {
+        "message": "分"
+    },
+    "hourLower": {
+        "message": "時間"
+    },
+    "hoursLower": {
+        "message": "時間"
+    },
+    "youHaveSavedTime": {
+        "message": "他のユーザーの時間を"
+    },
+    "youHaveSavedTimeEnd": {
+        "message": "節約しました"
+    },
+    "serverStatus": {
+        "message": "サーバーステータス"
+    },
+    "projectRepo": {
+        "message": "ソースコード"
+    },
+    "statusReminder": {
+        "message": "サーバーステータスは bili-cleaner.thelaughingghost.workers.dev/health で確認できます。"
+    },
+    "changeUserID": {
+        "message": "プライベートユーザー ID のインポート／エクスポート"
+    },
+    "whatChangeUserID": {
+        "message": "この ID はパスワードと同様に秘密情報として管理し、他人と共有しないでください。他人に知られると本人になりすまされる恐れがあります。公開ユーザー ID を確認したい場合は、ポップアップのクリップボードアイコンをクリックしてください。"
+    },
+    "setUserID": {
+        "message": "プライベートユーザー ID を設定"
+    },
+    "userIDChangeWarning": {
+        "message": "警告：プライベートユーザー ID の変更は元に戻せません。本当に変更しますか？念のため古い ID をバックアップしておいてください。"
+    },
+    "createdBy": {
+        "message": "開発者"
+    },
+    "minDuration": {
+        "message": "最小セグメント長（秒）："
+    },
+    "minDurationDescription": {
+        "message": "設定値より短いセグメントはスキップされず、プレーヤーにも表示されません。"
+    },
+    "enableManualSkipOnFullVideo": {
+        "message": "動画全体ラベルがある場合は手動スキップを使用"
+    },
+    "whatManualSkipOnFullVideo": {
+        "message": "動画全体がスポンサー案件や自己宣伝であっても、途中で中断されずに視聴したい方向けの設定です。"
+    },
+    "enableSkipOnSeekToSegment": {
+        "message": "セグメント内にシークしたときもスキップする"
+    },
+    "whatSkipOnSeekToSegment": {
+        "message": "シークバーを操作してセグメントの途中に移動した場合でも、自動的にスキップします。"
+    },
+    "optionSectionSkipNotice": {
+        "message": "スキップ通知"
+    },
+    "optionSectionPlayerAndButtons": {
+        "message": "プレーヤーとポップアップ"
+    },
+    "showNewIcon": {
+        "message": "新しいアイコンを使用"
+    },
+    "optionSectionExtensionRelated": {
+        "message": "拡張機能関連"
+    },
+    "advanceSkipNotice": {
+        "message": "セグメント開始前にスキップ通知を表示"
+    },
+    "skipNoticeDurationBefore": {
+        "message": "事前通知のタイミング（秒）："
+    },
+    "skipNoticeDurationBeforeDescription": {
+        "message": "セグメントに入る何秒前からスキップ通知を表示するかを指定します。"
+    },
+    "skipNoticeDuration": {
+        "message": "スキップ通知の表示時間（秒）："
+    },
+    "skipNoticeDurationDescription": {
+        "message": "スキップ通知が画面に表示され続ける最小秒数です。手動スキップの場合はさらに長く表示されることがあります。"
+    },
+    "shortCheck": {
+        "message": "以下の送信は設定された最小セグメント長より短いです。すでに送信済みであり、この設定によって非表示になっているだけの可能性があります。本当に送信しますか？"
+    },
+    "customServerAddress": {
+        "message": "プライマリサーバーアドレス"
+    },
+    "customServerAddressDescription": {
+        "message": "スキップセグメントの取得と送信に使用するサーバーアドレスです。独自の Bili-Cleaner ノードを運用していない限り、デフォルトのままにしてください。"
+    },
+    "mirrorServerAddresses": {
+        "message": "フォールバックサーバー"
+    },
+    "officialMirrorServer": {
+        "message": "ミラーノード"
+    },
+    "communityMirrorServer": {
+        "message": "コミュニティミラー"
+    },
+    "expandMirrorServers": {
+        "message": "展開"
+    },
+    "collapseMirrorServers": {
+        "message": "折りたたむ"
+    },
+    "mirrorServerAddressesDescription": {
+        "message": "プライマリサーバーに接続できない場合に自動で使用される予備ノードです。"
+    },
+    "serverNodeStatus": {
+        "message": "サーバー接続"
+    },
+    "serverNodeStatusDescription": {
+        "message": "通常はプライマリサーバーを使用し、到達不能な場合は自動的にフォールバックします。接続状態は自動でチェックされます。"
+    },
+    "refreshServerStatus": {
+        "message": "状態を更新"
+    },
+    "checkServerStatus": {
+        "message": "サーバー状態を確認"
+    },
+    "addAndCheckServer": {
+        "message": "サーバーを追加"
+    },
+    "removeServer": {
+        "message": "削除"
+    },
+    "mirrorServerAddressPlaceholder": {
+        "message": "https://your-node.example.com"
+    },
+    "serverNodeCount": {
+        "message": "$COUNT$件設定済み",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "serverNodeEmpty": {
+        "message": "フォールバックサーバーは設定されていません。"
+    },
+    "serverNodePreferred": {
+        "message": "プライマリ"
+    },
+    "serverNodeFallback": {
+        "message": "フォールバック"
+    },
+    "serverNodeAvailable": {
+        "message": "オンライン"
+    },
+    "serverNodeOpen": {
+        "message": "オフライン"
+    },
+    "serverNodeRecovering": {
+        "message": "復旧中"
+    },
+    "serverNodeChecking": {
+        "message": "確認中..."
+    },
+    "serverNodeUnknown": {
+        "message": "不明"
+    },
+    "serverNodeRetryAt": {
+        "message": "$TIME$ に再試行",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "cacheManagement": {
+        "message": "キャッシュ管理"
+    },
+    "segmentResponseCache": {
+        "message": "セグメント応答キャッシュ"
+    },
+    "videoLabelsCache": {
+        "message": "動画ラベルキャッシュ"
+    },
+    "totalCacheSize": {
+        "message": "合計キャッシュサイズ"
+    },
+    "refreshCacheStats": {
+        "message": "キャッシュ統計を更新"
+    },
+    "clearAllCache": {
+        "message": "キャッシュをクリア"
+    },
+    "confirmClearAllCache": {
+        "message": "ローカルにキャッシュされたすべてのセグメントと動画ラベルをクリアしますか？"
+    },
+    "clearAllCacheSuccess": {
+        "message": "キャッシュをクリアしました。"
+    },
+    "clearAllCacheFailed": {
+        "message": "キャッシュのクリアに失敗しました"
+    },
+    "cacheManagementDescription": {
+        "message": "キャッシュされたセグメントデータは自動的に期限切れになります。最新のデータを今すぐ取得するにはキャッシュをクリアしてください。"
+    },
+    "enableCache": {
+        "message": "ローカルセグメントキャッシュを有効にする"
+    },
+    "enableCacheDescription": {
+        "message": "取得したセグメント一覧をローカルにキャッシュし、再視聴時の読み込みを高速化します。"
+    },
+    "cacheType": {
+        "message": "キャッシュ種別"
+    },
+    "cacheSize": {
+        "message": "サイズ"
+    },
+    "cacheEntries": {
+        "message": "件数"
+    },
+    "dailyHits": {
+        "message": "本日のヒット数"
+    },
+    "dailyDataRetrieved": {
+        "message": "本日の取得データ量"
+    },
+    "save": {
+        "message": "保存"
+    },
+    "reset": {
+        "message": "リセット"
+    },
+    "customAddressError": {
+        "message": "アドレスの形式が正しくありません。先頭に http:// または https:// を付け、末尾のスラッシュを除いて入力してください。"
+    },
+    "areYouSureReset": {
+        "message": "本当にデフォルトにリセットしますか？"
+    },
+    "exportOtherData": {
+        "message": "その他のデータをインポート／エクスポート"
+    },
+    "whatExportOptions": {
+        "message": "すべての設定を JSON 形式で表示します。プライベートユーザー ID が含まれるため、共有する際は十分ご注意ください。"
+    },
+    "setOptions": {
+        "message": "設定を適用"
+    },
+    "incorrectlyFormattedOptions": {
+        "message": "JSON の形式が正しくありません。設定は変更されていません。"
+    },
+    "confirmNoticeTitle": {
+        "message": "セグメントを送信"
+    },
+    "submit": {
+        "message": "送信"
+    },
+    "cancel": {
+        "message": "キャンセル"
+    },
+    "delete": {
+        "message": "削除"
+    },
+    "preview": {
+        "message": "プレビュー"
+    },
+    "unsubmitted": {
+        "message": "未送信"
+    },
+    "inspect": {
+        "message": "詳細"
+    },
+    "edit": {
+        "message": "編集"
+    },
+    "copyDebugInformation": {
+        "message": "デバッグ情報をクリップボードにコピー"
+    },
+    "copyDebugInformationFailed": {
+        "message": "クリップボードへのコピーに失敗しました"
+    },
+    "copyDebugInformationOptions": {
+        "message": "不具合の報告時や開発者から求められた際に提供するための情報をクリップボードにコピーします。ユーザー ID、ホワイトリスト登録済みチャンネル、カスタムサーバーアドレスなどの機密情報は除外されますが、ユーザーエージェント、ブラウザー、OS、拡張機能のバージョンなどの情報が含まれます。"
+    },
+    "copyDebugInformationComplete": {
+        "message": "デバッグ情報をクリップボードにコピーしました。共有したくない情報があれば削除したうえで、テキストファイルに保存するか不具合報告に貼り付けてください。"
+    },
+    "keyAlreadyUsed": {
+        "message": "このショートカットは別の操作に割り当てられています。別のキーを選択してください。"
+    },
+    "to": {
+        "message": "〜"
+    },
+    "CopiedExclamation": {
+        "message": "コピーしました！"
+    },
+    "generic_guideline1": {
+        "message": "前後のつなぎ・導入部分も含める"
+    },
+    "generic_guideline2": {
+        "message": "スキップ後も最初から無かったかのように自然に再生されること"
+    },
+    "category_sponsor": {
+        "message": "スポンサー"
+    },
+    "category_sponsor_description": {
+        "message": "有料のプロモーション、紹介案件、直接的な広告。自己宣伝や、投稿者が気に入った活動・クリエイター・サイト・製品の無償紹介には使用しません。"
+    },
+    "category_sponsor_guideline1": {
+        "message": "有料プロモーション・案件広告"
+    },
+    "category_sponsor_guideline2": {
+        "message": "寄付やオリジナルグッズの宣伝は対象外"
+    },
+    "category_selfpromo": {
+        "message": "無償・自己宣伝"
+    },
+    "category_selfpromo_description": {
+        "message": "「スポンサー」に似ていますが、無償の告知や自己宣伝が対象です。グッズ販売、支援・寄付の案内、コラボ相手の紹介などが含まれます。"
+    },
+    "category_selfpromo_guideline1": {
+        "message": "寄付・メンバーシップ・オリジナルグッズ"
+    },
+    "category_selfpromo_guideline2": {
+        "message": "本編に無関係な無償の宣伝・紹介"
+    },
+    "category_selfpromo_guideline3": {
+        "message": "企業企画の製品や公式グッズは対象外"
+    },
+    "category_exclusive_access": {
+        "message": "提供・優待アクセス"
+    },
+    "category_exclusive_access_description": {
+        "message": "動画全体のラベル付け専用です。企業などから無料または優待で提供された製品・サービス・場所を紹介している動画に使用します。"
+    },
+    "category_exclusive_access_pill": {
+        "message": "この動画は、無料または優待で提供された製品・サービス・場所を紹介しています"
+    },
+    "category_exclusive_access_guideline1": {
+        "message": "動画全体で無料提供または優待を受けた対象を紹介していること"
+    },
+    "category_interaction": {
+        "message": "高評価・登録のお願い"
+    },
+    "category_interaction_description": {
+        "message": "動画の途中で高評価・登録・フォローなどを短く促す部分です。長い場合や特定の案内を含む場合は「無償・自己宣伝」に分類してください。"
+    },
+    "category_interaction_guideline1": {
+        "message": "高評価・登録・フォローを促す短い呼びかけ"
+    },
+    "category_interaction_guideline2": {
+        "message": "コメントを間接的に促す表現も含む"
+    },
+    "category_interaction_guideline3": {
+        "message": "一般的な宣伝ではなく、アクションの呼びかけのみ対象"
+    },
+    "category_interaction_short": {
+        "message": "高評価・登録のお願い"
+    },
+    "category_intro": {
+        "message": "イントロ・休憩"
+    },
+    "category_intro_description": {
+        "message": "実質的な内容がない区間（無音の間、静止画、繰り返しアニメーションなど）。情報を含むトランジションには使用しないでください。"
+    },
+    "category_intro_short": {
+        "message": "イントロ"
+    },
+    "category_intro_guideline1": {
+        "message": "実質的な内容のないイントロや間"
+    },
+    "category_intro_guideline2": {
+        "message": "情報を含む場面転換は対象外"
+    },
+    "category_outro": {
+        "message": "エンドカード・クレジット"
+    },
+    "category_outro_description": {
+        "message": "動画末尾のクレジットや終了画面カードです。実質的なまとめや結論を話している部分には使用しません。"
+    },
+    "category_outro_guideline1": {
+        "message": "エンドカードが表示されていても、本編内容が続く場合は含めない"
+    },
+    "category_preview": {
+        "message": "予告・振り返り"
+    },
+    "category_preview_description": {
+        "message": "この動画やシリーズ作品の映像を使った振り返りや予告編です。"
+    },
+    "category_preview_guideline1": {
+        "message": "後半や次回動画で登場する予告クリップ"
+    },
+    "category_preview_guideline2": {
+        "message": "前回動画の振り返り・あらすじ"
+    },
+    "category_preview_guideline3": {
+        "message": "新しい情報を補足する区間は対象外"
+    },
+    "category_filler": {
+        "message": "雑談・本編外"
+    },
+    "category_filler_description": {
+        "message": "本編の理解に不要な、尺稼ぎや冗談のためだけの脱線シーンです。背景説明や文脈を補う区間には使用しないでください。余談を省いて本題だけ見たい方向けの積極的なカテゴリです。"
+    },
+    "category_filler_short": {
+        "message": "雑談・本編外"
+    },
+    "category_filler_guideline1": {
+        "message": "尺稼ぎや冗談だけのための脱線シーン"
+    },
+    "category_filler_guideline2": {
+        "message": "脱線、NG 集、繰り返しリプレイ"
+    },
+    "category_filler_guideline3": {
+        "message": "主題の理解に必要なシーンは対象外"
+    },
+    "category_music_offtopic": {
+        "message": "音楽：非音楽パート"
+    },
+    "category_music_offtopic_description": {
+        "message": "ミュージックビデオ専用です。他のカテゴリに該当しない、音楽以外のパートに使用します。"
+    },
+    "category_music_offtopic_short": {
+        "message": "非音楽"
+    },
+    "category_music_offtopic_guideline1": {
+        "message": "公式音源に含まれないパート"
+    },
+    "category_music_offtopic_guideline2": {
+        "message": "ライブ映像中のトークなど非音楽部分"
+    },
+    "category_poi_highlight": {
+        "message": "ハイライト"
+    },
+    "category_poi_highlight_description": {
+        "message": "多くの視聴者が一番見たい本編の開始位置です。「本編は X:XX から」といったコメントに相当します。"
+    },
+    "category_poi_highlight_guideline1": {
+        "message": "多くの視聴者が求めている中心パート"
+    },
+    "category_poi_highlight_guideline2": {
+        "message": "前置きを飛ばしても問題ない"
+    },
+    "category_poi_highlight_guideline3": {
+        "message": "タイトルやサムネイルの場面へ直接スキップ可能"
+    },
+    "category_padding": {
+        "message": "空白区間"
+    },
+    "category_padding_description": {
+        "message": "動画の冒頭や末尾にある空白または静止画の余白フレームです。"
+    },
+    "category_padding_short": {
+        "message": "空白"
+    },
+    "category_padding_guideline1": {
+        "message": "内容のない余分な冒頭・末尾の空白部分"
+    },
+    "category_padding_guideline2": {
+        "message": "本編前後の無音または静止画の余白"
+    },
+    "category_livestream_messages": {
+        "message": "ライブ配信：投げ銭・コメント読み上げ"
+    },
+    "category_livestream_messages_short": {
+        "message": "コメント読み上げ"
+    },
+    "autoSkip": {
+        "message": "自動スキップ"
+    },
+    "manualSkip": {
+        "message": "手動スキップ"
+    },
+    "showOverlay": {
+        "message": "シークバーにのみ表示"
+    },
+    "disable": {
+        "message": "無効"
+    },
+    "autoSkip_POI": {
+        "message": "ハイライトへ自動スキップ"
+    },
+    "manualSkip_POI": {
+        "message": "動画読み込み時に確認"
+    },
+    "showOverlay_POI": {
+        "message": "シークバーに表示"
+    },
+    "showOverlay_full": {
+        "message": "ラベルを表示"
+    },
+    "autoSkipOnMusicVideos": {
+        "message": "非音楽セグメントがある場合は全セグメントを自動スキップ"
+    },
+    "clickableTimeDanmaku": {
+        "message": "クリック可能なタイムスタンプ弾幕"
+    },
+    "danmakuSkip": {
+        "message": "弾幕からスキップ先タイムスタンプを検出"
+    },
+    "autoSkipDanmakuSkip": {
+        "message": "弾幕のタイムスタンプ検出後に自動スキップ"
+    },
+    "menuDanmakuSkip": {
+        "message": "検出成功後に送信ウィンドウを開く"
+    },
+    "checkTimeDanmakuSkip": {
+        "message": "付近に送信済みのスキップ情報がある場合はこの機能を無効にする"
+    },
+    "danmakuOffsetMatchingRegexPattern": {
+        "message": "弾幕タイムスタンプオフセットの一致パターン"
+    },
+    "danmakuOffsetRegexPatternPlaceholder": {
+        "message": "弾幕オフセットの正規表現パターンを入力"
+    },
+    "danmakuOffsetRegexTitle": {
+        "message": "弾幕オフセット正規表現"
+    },
+    "danmakuOffsetRegexPatternDescription": {
+        "message": "弾幕内の相対スキップ時間を検出するための正規表現パターンを設定します。"
+    },
+    "muteSegments": {
+        "message": "スキップの代わりに音声をミュートするセグメントを許可"
+    },
+    "fullVideoSegments": {
+        "message": "動画全体が広告の場合にアイコンを表示"
+    },
+    "fullVideoLabelsOnThumbnailsMode": {
+        "message": "動画全体カテゴリのサムネイルラベル表示"
+    },
+    "fullVideoLabelsOnThumbnailsMode0": {
+        "message": "無効"
+    },
+    "fullVideoLabelsOnThumbnailsMode1": {
+        "message": "バッジのみ表示"
+    },
+    "fullVideoLabelsOnThumbnailsMode2": {
+        "message": "バッジを表示してサムネイルを暗くする"
+    },
+    "fullVideoLabelsOnThumbnailsMode2_Warning": {
+        "message": "警告：サムネイルを暗くすると、一部の Bilibili ページで視認性に影響が出る場合があります。"
+    },
+    "fullVideoLabelsOnThumbnailsMode3": {
+        "message": "ラベル付き動画を非表示"
+    },
+    "fullVideoLabelsOnThumbnailsMode4": {
+        "message": "ラベル付きサムネイルをぼかす"
+    },
+    "fullVideoLabelsOnThumbnailsMode5": {
+        "message": "枠線で強調表示"
+    },
+    "fullVideoBlock": {
+        "message": "動画全体のブロック"
+    },
+    "previewColor": {
+        "message": "未送信カラー"
+    },
+    "seekBarColor": {
+        "message": "シークバーカラー"
+    },
+    "category": {
+        "message": "カテゴリ"
+    },
+    "skipOption": {
+        "message": "スキップ設定"
+    },
+    "enableTestingServer": {
+        "message": "ベータテストサーバーを有効化"
+    },
+    "whatEnableTestingServer": {
+        "message": "ここでの送信や投票はメインサーバーには反映されません。テスト目的でのみ使用してください。"
+    },
+    "bracketNow": {
+        "message": "（現在）"
+    },
+    "moreCategories": {
+        "message": "その他のカテゴリ"
+    },
+    "chooseACategory": {
+        "message": "カテゴリを選択"
+    },
+    "enableThisCategoryFirst": {
+        "message": "「{0}」カテゴリのセグメントを送信するには、先に設定でこのカテゴリを有効にする必要があります。設定ページに移動します。"
+    },
+    "poiOnlyOneSegment": {
+        "message": "警告：このタイプのセグメントは同時に1つのみ有効になります。複数送信するとランダムに1つが表示されます。"
+    },
+    "youMustSelectACategory": {
+        "message": "送信するすべてのセグメントにカテゴリを選択してください！"
+    },
+    "bracketStart": {
+        "message": "（開始）"
+    },
+    "bracketEnd": {
+        "message": "（終了）"
+    },
+    "End": {
+        "message": "終了"
+    },
+    "hiddenDueToDownvote": {
+        "message": "非表示：低評価"
+    },
+    "hiddenDueToDuration": {
+        "message": "非表示：短すぎるため"
+    },
+    "manuallyHidden": {
+        "message": "手動で非表示"
+    },
+    "channelDataNotFound": {
+        "message": "チャンネル ID がまだ読み込まれていません。埋め込み動画の場合は Bilibili の動画ページでお試しください。Bilibili のレイアウト変更が原因の可能性もあります。"
+    },
+    "invidiousPermissionRefresh": {
+        "message": "ブラウザによって追加のホスト権限が取り消されました。下のボタンをクリックして再度許可してください。"
+    },
+    "acceptPermission": {
+        "message": "権限を許可"
+    },
+    "permissionRequestSuccess": {
+        "message": "権限を許可しました！"
+    },
+    "permissionRequestFailed": {
+        "message": "権限の取得に失敗しました。「拒否」をクリックしていませんか？"
+    },
+    "forceChannelCheck": {
+        "message": "スキップ前にチャンネルを必ず確認"
+    },
+    "whatForceChannelCheck": {
+        "message": "デフォルトではチャンネル情報の取得を待たずに即座にセグメントをスキップするため、ホワイトリスト登録済みチャンネルでも動画冒頭のセグメントがスキップされる場合があります。このオプションを有効にするとこれを防げますが、チャンネル ID の取得に時間がかかるためスキップにわずかな遅延が生じます（高速回線ではほとんど気になりません）。"
+    },
+    "forceChannelCheckPopup": {
+        "message": "「スキップ前にチャンネルを必ず確認」の有効化をご検討ください"
+    },
+    "enableSpeedUp": {
+        "message": "スキップの代わりにセグメントを倍速再生"
+    },
+    "whatEnableSpeedUp": {
+        "message": "一致したセグメントを直接スキップする代わりに、高い再生速度で早送りします。"
+    },
+    "speedUpPlaybackRate": {
+        "message": "早送り速度"
+    },
+    "speedUpPlaybackRateDescription": {
+        "message": "セグメントを早送りする際に適用される再生速度です。"
+    },
+    "downvoteDescription": {
+        "message": "不正確／タイミングの誤り"
+    },
+    "incorrectVote": {
+        "message": "不正確"
+    },
+    "harmfulVote": {
+        "message": "悪質・有害"
+    },
+    "incorrectCategory": {
+        "message": "カテゴリを変更"
+    },
+    "nonMusicCategoryOnMusic": {
+        "message": "この動画は音楽カテゴリに分類されています。本当にスポンサーが含まれていますか？実際は「非音楽セグメント」である場合は、拡張機能の設定でそのカテゴリを有効にし、スポンサーではなく「非音楽」として送信してください。迷った場合はガイドラインをご確認ください。"
+    },
+    "multipleSegments": {
+        "message": "複数セグメント"
+    },
+    "guidelines": {
+        "message": "ガイドライン"
+    },
+    "readTheGuidelines": {
+        "message": "ガイドラインをお読みください！"
+    },
+    "skipFrameShortcutPopupLine1": {
+        "message": "コマ送りショートカットでセグメントの境界を微調整できます"
+    },
+    "skipFrameShortcutPopupLine2": {
+        "message": "{0} を押して1フレームずつ移動"
+    },
+    "optionsPage": {
+        "message": "設定ページ"
+    },
+    "categoryUpdate1": {
+        "message": "カテゴリ機能が追加されました！"
+    },
+    "categoryUpdate2": {
+        "message": "設定を開いて、イントロ・アウトロ・グッズ宣伝などのスキップを設定できます。"
+    },
+    "help": {
+        "message": "ヘルプ"
+    },
+    "GotIt": {
+        "message": "了解"
+    },
+    "fullVideoTooltipWarning": {
+        "message": "このセグメントは非常に長いです。動画全体が1つのテーマである場合は、「スキップ」から「動画全体」に変更してください。詳しくはガイドラインをご覧ください。"
+    },
+    "categoryPillTitleText": {
+        "message": "この動画全体がこのカテゴリとしてラベル付けされており、本編と密接に結びついているため個別に分離できません"
+    },
+    "chapterNameTooltipWarning": {
+        "message": "チャプター名の1つがカテゴリ名と似ています。可能な限りチャプターではなくカテゴリを使用してください。"
+    },
+    "experimentOptOut": {
+        "message": "実験機能をオプトアウト"
+    },
+    "hideForever": {
+        "message": "今後表示しない"
+    },
+    "warningChatInfo": {
+        "message": "送信内容にいくつかのよくある誤りが見受けられました。これまでのご協力に感謝いたしますが、高品質なデータベースを維持するため、細部にもご注意いただけますと幸いです。"
+    },
+    "questionButton": {
+        "message": "質問があります"
+    },
+    "askAQuestion": {
+        "message": "質問する"
+    },
+    "warningConfirmButton": {
+        "message": "理由を理解しました"
+    },
+    "warningError": {
+        "message": "警告の確認中にエラーが発生しました："
+    },
+    "deArrowMessageReceived": {
+        "message": "カスタムタイトルとサムネイルのデータを受信しました"
+    },
+    "Donate": {
+        "message": "寄付"
+    },
+    "considerDonating": {
+        "message": "開発を支援する"
+    },
+    "hideDonationLink": {
+        "message": "寄付リンクを非表示"
+    },
+    "darkModeOptionsPage": {
+        "message": "設定ページのダークモード"
+    },
+    "LearnMore": {
+        "message": "詳細を見る"
+    },
+    "FullDetails": {
+        "message": "詳細情報"
+    },
+    "CopyDownvoteButtonInfo": {
+        "message": "低評価を付け、再送信用のローカルコピーを作成します"
+    },
+    "OpenCategoryWikiPage": {
+        "message": "このカテゴリの解説ページを開きます。"
+    },
+    "CopyAndDownvote": {
+        "message": "コピーして低評価"
+    },
+    "ContinueVoting": {
+        "message": "投票を続ける"
+    },
+    "ChangeCategoryTooltip": {
+        "message": "あなたのセグメントに即座に適用されます"
+    },
+    "downvote": {
+        "message": "低評価"
+    },
+    "upvote": {
+        "message": "高評価"
+    },
+    "hideSegment": {
+        "message": "セグメントを非表示"
+    },
+    "skipSegment": {
+        "message": "セグメントをスキップ"
+    },
+    "playChapter": {
+        "message": "チャプターを再生"
+    },
+    "SponsorTimeEditScrollNewFeature": {
+        "message": "時間入力欄にカーソルを合わせてマウスホイールを回すと、素早く時間を調整できます。Ctrl または Shift キーと組み合わせると微調整できます。"
+    },
+    "categoryPillNewFeature": {
+        "message": "新機能！動画全体がスポンサーまたは自己宣伝の場合に表示されます"
+    },
+    "yearAbbreviation": {
+        "message": "年"
+    },
+    "dayAbbreviation": {
+        "message": "日"
+    },
+    "hourAbbreviation": {
+        "message": "時間"
+    },
+    "optionsTabBehavior": {
+        "message": "動画スキップ"
+    },
+    "optionsTabInterface": {
+        "message": "インターフェース"
+    },
+    "optionsTabKeyBinds": {
+        "message": "ショートカット"
+    },
+    "optionsTabBackup": {
+        "message": "バックアップ・復元"
+    },
+    "optionsTabAdvanced": {
+        "message": "サーバーとキャッシュ"
+    },
+    "optionsTabExperiment": {
+        "message": "実験機能"
+    },
+    "noticeCollapseLabel": {
+        "message": "通知の折りたたみ"
+    },
+    "noticeCollapseNever": {
+        "message": "折りたたまない"
+    },
+    "noticeFadeLabel": {
+        "message": "通知のフェードアウト"
+    },
+    "noticeFadeNever": {
+        "message": "フェードアウトしない"
+    },
+    "noticeAppearanceHandled": {
+        "message": "処理済みセグメントのみ表示"
+    },
+    "noticeAppearanceAll": {
+        "message": "すべての通知を表示"
+    },
+    "noticeVisibilityLabel": {
+        "message": "スキップ通知の表示"
+    },
+    "unbind": {
+        "message": "解除"
+    },
+    "notSet": {
+        "message": "未設定"
+    },
+    "change": {
+        "message": "変更"
+    },
+    "bilibiliKeybindWarning": {
+        "message": "このショートカットは Bilibili の組み込みショートカットと競合する可能性があります。"
+    },
+    "betaServerWarning": {
+        "message": "ベータサーバーが有効になっています！"
+    },
+    "openOptionsPage": {
+        "message": "設定ページを開く"
+    },
+    "resetToDefault": {
+        "message": "設定をデフォルトに戻す"
+    },
+    "confirmResetToDefault": {
+        "message": "すべての設定をデフォルト値にリセットしてもよろしいですか？この操作は元に戻せません。"
+    },
+    "exportSegments": {
+        "message": "セグメントをエクスポート"
+    },
+    "importSegments": {
+        "message": "セグメントをインポート"
+    },
+    "Import": {
+        "message": "インポート"
+    },
+    "disclaimer": {
+        "message": "免責事項"
+    },
+    "hideNewFeatureUpdates": {
+        "message": "新機能の案内を非表示"
+    },
+    "unsubmittedSegmentCounts": {
+        "message": "現在、{1}に {0} があります"
+    },
+    "unsubmittedSegmentCountsZero": {
+        "message": "現在、未送信のセグメントはありません"
+    },
+    "unsubmittedSegmentsSingular": {
+        "message": "件の未送信セグメント"
+    },
+    "unsubmittedSegmentsPlural": {
+        "message": "件の未送信セグメント"
+    },
+    "videosSingular": {
+        "message": "件の動画"
+    },
+    "videosPlural": {
+        "message": "件の動画"
+    },
+    "clearUnsubmittedSegments": {
+        "message": "未送信セグメントをすべて削除"
+    },
+    "clearUnsubmittedSegmentsConfirm": {
+        "message": "未送信のセグメントをすべて削除してもよろしいですか？"
+    },
+    "showUnsubmittedSegments": {
+        "message": "セグメントを表示"
+    },
+    "hideUnsubmittedSegments": {
+        "message": "セグメントを非表示"
+    },
+    "videoID": {
+        "message": "動画 ID"
+    },
+    "segmentCount": {
+        "message": "セグメント数"
+    },
+    "actions": {
+        "message": "操作"
+    },
+    "exportSegmentsAsURL": {
+        "message": "URL として共有"
+    },
+    "segmentFetchFailureWarning": {
+        "message": "警告：サーバーからセグメント情報がまだ返されていません。この動画には送信済みのセグメントが存在する可能性がありますが、サーバーの問題により取得できていません。"
+    },
+    "allowScrollingToEdit": {
+        "message": "マウスホイールでの時間編集を許可"
+    },
+    "showPreviewYoutubeButton": {
+        "message": "YouTube プレビューボタンを表示"
+    },
+    "NoticeTimeAfterSkip": {
+        "message": "{seconds}秒"
+    },
+    "FillerWarning": {
+        "message": "警告：このカテゴリは非常に広範囲をスキップします。スキップを解除したり、一時的に無効にしたりする必要が生じる場合があり、動画の 50% 以上がスキップされることも珍しくありません。なお、送信時には所定のガイドラインに従う必要があります。"
+    },
+    "cleanPopup": {
+        "message": "コンパクトポップアップ"
+    },
+    "syncDisabledWarning": {
+        "message": "警告：ブラウザで拡張機能のストレージが無効になっているため、設定を保存しても反映されません。"
+    },
+    "syncDisabledWarningDeArrow": {
+        "message": "ストレージが無効の場合、DeArrow は機能しません。"
+    },
+    "syncDisabledFirefoxSuggestions": {
+        "message": "about:config を開き、「webextensions.storage.sync.enabled」を true に設定すると有効にできます。"
+    },
+    "storageFull": {
+        "message": "拡張機能のストレージ容量がいっぱいです。設定から未送信のセグメントをいくつか削除してください。"
+    },
+    "storageWriteFailed": {
+        "message": "ローカルの拡張機能データを保存できませんでした。変更が保存されていない可能性があります。ブラウザエラー："
+    },
+    "previewSegmentRequired": {
+        "message": "送信前にセグメントをプレビューしてください。プレビューボタンをクリックするか、次のショートカットを使用します："
+    },
+    "previewYoutubeVideoButton": {
+        "message": "YouTube 動画をプレビュー"
+    },
+    "refreshPortedSegments": {
+        "message": "移植されたセグメントを更新"
+    },
+    "refreshSuccess": {
+        "message": "更新しました"
+    },
+    "refreshFailed": {
+        "message": "更新に失敗しました"
+    },
+    "dynamicAndCommentSponsorBlocker": {
+        "message": "ダイナミック投稿・コメントのスポンサーブロック"
+    },
+    "dynamicAndCommentSponsorBlockerDescription": {
+        "message": "ダイナミック投稿やコメント欄に含まれるスポンサー・宣伝コンテンツを検出してブロックします。"
+    },
+    "dynamicSpaceSponsorBlocker": {
+        "message": "スペース内ダイナミック投稿のスポンサーブロック"
+    },
+    "dynamicSpaceSponsorBlockerDescription": {
+        "message": "クリエイターのスペースページ内のダイナミック投稿でもスポンサー検出を有効にします。"
+    },
+    "dynamicAndCommentSponsorWhitelistedChannels": {
+        "message": "スポンサーブロックのホワイトリストチャンネル"
+    },
+    "dynamicAndCommentSponsorWhitelistedChannelsDescription": {
+        "message": "チャンネルホワイトリストに登録されたクリエイターにもスポンサーブロックを適用するかどうかを設定します。"
+    },
+    "dynamicSponsorShow": {
+        "message": "スポンサーコンテンツを表示"
+    },
+    "dynamicSponsorHide": {
+        "message": "スポンサーコンテンツを非表示"
+    },
+    "dynamicAndCommentSponsorRegexPattern": {
+        "message": "スポンサー一致パターン"
+    },
+    "dynamicAndCommentSponsorRegexPatternDescription": {
+        "message": "ダイナミック投稿やコメント内のスポンサーコンテンツを検出する正規表現パターンを設定します。"
+    },
+    "dynamicAndCommentSponsorRegexFlags": {
+        "message": "スポンサー一致フラグ"
+    },
+    "dynamicAndCommentSponsorRegexFlagsDescription": {
+        "message": "スポンサー一致の正規表現に使用するフラグ（例：gi）を設定します。"
+    },
+    "dynamicSponsorRuleName_legacyCustom": {
+        "message": "カスタムルール"
+    },
+    "category_dynamicSponsor_sponsor": {
+        "message": "スポンサー投稿"
+    },
+    "category_dynamicSponsor_sponsor_description": {
+        "message": "スポンサーや宣伝リンクを含むダイナミック投稿・コメントです。"
+    },
+    "category_dynamicSponsor_forward_sponsor": {
+        "message": "リポストされたスポンサー"
+    },
+    "category_dynamicSponsor_forward_sponsor_description": {
+        "message": "リポストまたは転送された宣伝コンテンツです。"
+    },
+    "category_dynamicSponsor_suspicion_sponsor": {
+        "message": "スポンサーの疑い"
+    },
+    "category_dynamicSponsor_suspicion_sponsor_description": {
+        "message": "宣伝を含む疑いのあるダイナミック投稿やコメントです。"
+    },
+    "DynamicSponsorMatch": {
+        "message": "スポンサーコンテンツを検出しました"
+    },
+    "dynamicSponsorBlockerDebug": {
+        "message": "スポンサーブロックのデバッグモード"
+    },
+    "dynamicSponsorBlockerDebugDescription": {
+        "message": "ダイナミック投稿・コメントのスポンサー検出に関するデバッグ情報を表示します。"
+    },
+    "commentSponsorBlock": {
+        "message": "コメントのスポンサーブロック"
+    },
+    "commentSponsorBlockDescription": {
+        "message": "コメント欄のスポンサー・宣伝コメントを検出してブロックします。"
+    },
+    "dynamicSponsorBlock": {
+        "message": "ダイナミック投稿のスポンサーブロック"
+    },
+    "dynamicSponsorBlockDescription": {
+        "message": "ダイナミックフィード内のスポンサー投稿を検出してブロックします。"
+    },
+    "commentSponsorReplyBlock": {
+        "message": "コメント返信のスポンサーブロック"
+    },
+    "commentSponsorReplyBlockDescription": {
+        "message": "コメントへの返信に含まれるスポンサー・宣伝コンテンツを検出してブロックします。"
+    },
+    "requestVote": {
+        "message": "投票"
+    },
+    "whitelistManagement": {
+        "message": "チャンネルホワイトリスト"
+    },
+    "whitelistCount": {
+        "message": "ホワイトリスト登録済みチャンネル：{0} 件"
+    },
+    "whitelistCountZero": {
+        "message": "ホワイトリストに登録されたチャンネルはまだありません。"
+    },
+    "showWhitelist": {
+        "message": "ホワイトリストを表示"
+    },
+    "hideWhitelist": {
+        "message": "ホワイトリストを非表示"
+    },
+    "clearWhitelist": {
+        "message": "ホワイトリストをクリア"
+    },
+    "clearWhitelistConfirm": {
+        "message": "ホワイトリストのチャンネルをすべて削除しますか？"
+    },
+    "removeFromWhitelistConfirm": {
+        "message": "このチャンネルをホワイトリストから削除してもよろしいですか？"
+    },
+    "whitelistUploaderName": {
+        "message": "チャンネル名"
+    },
+    "whitelistUploaderId": {
+        "message": "UID"
+    },
+    "whitelistActions": {
+        "message": "操作"
+    },
+    "whitelistRemove": {
+        "message": "削除"
+    },
+    "whitelistEmptyHint": {
+        "message": "Bilibili の動画ページで拡張機能のポップアップを開き、クリエイターをホワイトリストに追加してください。"
+    },
+    "whitelistUnknownUploader": {
+        "message": "不明なチャンネル"
+    },
+    "danmakuMatchingTitle": {
+        "message": "弾幕マッチング"
+    },
+    "cacheManagementTitle": {
+        "message": "キャッシュ管理"
+    },
+    "dynamicAndCommentSponsorRegexPatternKeywordNumber": {
+        "message": "スポンサー正規表現のキーワード一致数しきい値"
+    },
+    "dynamicAndCommentSponsorRegexPatternKeywordNumberDescription": {
+        "message": "スポンサーとして判定するために必要な正規表現キーワードの最小一致数を設定します。"
+    },
+    "lifecycleDebug": {
+        "message": "ライフサイクルデバッグ"
+    },
+    "lifecycleDebugDescription": {
+        "message": "拡張機能のライフサイクルイベントに関する詳細なデバッグログを出力します。"
+    },
+    "copyPageLogs": {
+        "message": "ページログをコピー"
+    },
+    "copyPageLogsSuccess": {
+        "message": "ページログをコピーしました"
+    },
+    "copyPageLogsFailed": {
+        "message": "ページログのコピーに失敗しました"
+    },
+    "previewIncludeOtherSegments": {
+        "message": "プレビュー時に他のセグメントも含める"
+    },
+    "rules_categoryDescription": {
+        "message": "説明"
+    },
+    "category_jumpscare": {
+        "message": "ジャンプスケア"
+    },
+    "category_jumpscare_short": {
+        "message": "ジャンプスケア"
+    },
+    "category_jumpscare_description": {
+        "message": "突然の大きな音や激しい点滅・驚かせる演出です。"
+    },
+    "category_jumpscare_guideline1": {
+        "message": "突然の大きな音や人を驚かせる映像演出"
+    },
+    "category_jumpscare_guideline2": {
+        "message": "驚かせるシーンの警告やスキップのためにマーク"
+    },
+    "addServer": {
+        "message": "サーバーを追加"
+    },
+    "serverKindOfficial": {
+        "message": "公式"
+    },
+    "serverKindAlias": {
+        "message": "エイリアス"
+    },
+    "serverKindMirror": {
+        "message": "ミラー"
+    },
+    "serverKindCommunity": {
+        "message": "カスタム"
+    },
+    "optionsTabCleaner": {
+        "message": "クリーナーとフィルター"
+    },
+    "themeAriaLabel": {
+        "message": "外観テーマ"
+    },
+    "themeLight": {
+        "message": "ライト"
+    },
+    "themeDark": {
+        "message": "ダーク"
+    },
+    "themeAuto": {
+        "message": "自動"
+    },
+    "themeLightTitle": {
+        "message": "ライトモード"
+    },
+    "themeDarkTitle": {
+        "message": "ダークモード"
+    },
+    "themeAutoTitle": {
+        "message": "システムテーマに合わせる"
+    },
+    "bcHeaderTitle": {
+        "message": "Bili-Cleaner 設定"
+    },
+    "bcHeaderSubtitle": {
+        "message": "ページの不要な要素を非表示にし、不要なコンテンツをフィルタリングし、ブロックルールや再生動作をカスタマイズできます。変更は開いている Bilibili タブに即座に反映されます。"
+    },
+    "bcActiveCount": {
+        "message": "$ACTIVE$ / $TOTAL$ 件有効",
+        "placeholders": {
+            "active": {
+                "content": "$1"
+            },
+            "total": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcEnginePausedPill": {
+        "message": "クリーナー一時停止中"
+    },
+    "bcResetDefaults": {
+        "message": "デフォルトに戻す"
+    },
+    "bcConfirmReset": {
+        "message": "リセットを確認"
+    },
+    "bcEngineTitle": {
+        "message": "ページ・コンテンツクリーナー"
+    },
+    "bcTagActive": {
+        "message": "有効"
+    },
+    "bcTagPaused": {
+        "message": "一時停止中"
+    },
+    "bcEngineActiveDesc": {
+        "message": "開いている Bilibili タブでページクリーンアップとコンテンツフィルターが有効になっています。"
+    },
+    "bcEnginePausedDesc": {
+        "message": "一時停止中 — ページクリーンアップとコンテンツフィルターは一時的にオフになっています。"
+    },
+    "bcStateOn": {
+        "message": "オン"
+    },
+    "bcStateOff": {
+        "message": "オフ"
+    },
+    "bcToastSaved": {
+        "message": "保存して適用しました"
+    },
+    "bcAllEnabled": {
+        "message": "すべて有効にしました"
+    },
+    "bcAllDisabled": {
+        "message": "すべて無効にしました"
+    },
+    "bcToastMinDuration": {
+        "message": "最小動画時間：$VAL$",
+        "placeholders": {
+            "val": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastFps": {
+        "message": "コマ送りフレームレート：$FPS$ FPS",
+        "placeholders": {
+            "fps": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastReset": {
+        "message": "クリーナー設定をデフォルトに戻しました"
+    },
+    "bcTabUi": {
+        "message": "UI クリーナー"
+    },
+    "bcTabFilters": {
+        "message": "コンテンツフィルター"
+    },
+    "bcTabPatterns": {
+        "message": "ブロックルール"
+    },
+    "bcTabPlayer": {
+        "message": "コマ送り"
+    },
+    "bcUiSummary": {
+        "message": "Bilibili のページを開くと同時に、バナーや宣伝アイコン、不要な要素を非表示にします。"
+    },
+    "bcFiltersSummary": {
+        "message": "閲覧中に不要なコメント、ダイナミック投稿、おすすめ動画を自動で非表示にします。"
+    },
+    "bcPlayerSummary": {
+        "message": "Bilibili の動画ページでカンマ（,）またはピリオド（.）を押すと、1フレームずつコマ送りできます。"
+    },
+    "bcEnableAll": {
+        "message": "すべて有効"
+    },
+    "bcDisableAll": {
+        "message": "すべて無効"
+    },
+    "bcUiGroupNavTitle": {
+        "message": "上部ナビゲーションバーのアイコン"
+    },
+    "bcUiGroupNavDesc": {
+        "message": "Bilibili ヘッダーバー内の宣伝アイコンや検索欄のトレンド候補を個別に非表示にします。"
+    },
+    "bcHideNavAppTitle": {
+        "message": "アプリダウンロードアイコン"
+    },
+    "bcHideNavAppDesc": {
+        "message": "アプリダウンロードアイコンと QR コードのポップアップを非表示にします。"
+    },
+    "bcHideNavMatchTitle": {
+        "message": "eスポーツ大会アイコン"
+    },
+    "bcHideNavMatchDesc": {
+        "message": "ナビゲーションバーの eスポーツ大会アイコンを非表示にします。"
+    },
+    "bcHideNavShowTitle": {
+        "message": "会員ショップ・イベントアイコン"
+    },
+    "bcHideNavShowDesc": {
+        "message": "ナビゲーションバーの会員ショップ・イベントアイコンを非表示にします。"
+    },
+    "bcHideNavGameTitle": {
+        "message": "ゲームセンターアイコン"
+    },
+    "bcHideNavGameDesc": {
+        "message": "ナビゲーションバーのゲームセンターアイコンを非表示にします。"
+    },
+    "bcHideNavLocationTitle": {
+        "message": "イベント・キャンペーンアイコン"
+    },
+    "bcHideNavLocationDesc": {
+        "message": "期間限定キャンペーンやイベントへの入口アイコンを非表示にします。"
+    },
+    "bcHideSearchPlaceholderTitle": {
+        "message": "検索欄のプレースホルダー"
+    },
+    "bcHideSearchPlaceholderDesc": {
+        "message": "検索ボックス内に表示されるトレンド宣伝テキストを非表示にします。"
+    },
+    "bcHideSearchTrendingTitle": {
+        "message": "検索ポップアップのトレンド検索"
+    },
+    "bcHideSearchTrendingDesc": {
+        "message": "検索履歴と入力候補を残したまま、検索欄のポップアップ内にあるトレンド検索セクションを非表示にします。"
+    },
+    "bcUiGroupAdsTitle": {
+        "message": "フィード広告・宣伝カード"
+    },
+    "bcUiGroupAdsDesc": {
+        "message": "スポンサー広告、有料講座、プロモーション、サイドバーの広告カードを個別に非表示にします。"
+    },
+    "bcHideFeedAdTitle": {
+        "message": "スポンサー広告カード"
+    },
+    "bcHideFeedAdDesc": {
+        "message": "ホームフィード内のスポンサー広告カードを非表示にします。"
+    },
+    "bcHideFeedCheeseTitle": {
+        "message": "有料講座カード"
+    },
+    "bcHideFeedCheeseDesc": {
+        "message": "ホームフィード内の有料講座プロモーションカードを非表示にします。"
+    },
+    "bcHideFeedAdCreativeTitle": {
+        "message": "プロモーションカード"
+    },
+    "bcHideFeedAdCreativeDesc": {
+        "message": "ホームフィード内のネイティブ広告・宣伝カードを非表示にします。"
+    },
+    "bcHideVideoAdSmallTitle": {
+        "message": "サイドバー小型広告カード"
+    },
+    "bcHideVideoAdSmallDesc": {
+        "message": "動画再生ページのサイドバーにある小型広告カードを非表示にします。"
+    },
+    "bcHideVideoGameSmallTitle": {
+        "message": "サイドバー小型ゲームカード"
+    },
+    "bcHideVideoGameSmallDesc": {
+        "message": "動画再生ページのサイドバーにある小型ゲーム宣伝カードを非表示にします。"
+    },
+    "bcUiGroupVideoTitle": {
+        "message": "動画ページの要素"
+    },
+    "bcUiGroupVideoDesc": {
+        "message": "動画再生ページの不要なバナー、タグ、雑多なブロックを個別に非表示にします。"
+    },
+    "bcHideVideoResourceListTitle": {
+        "message": "リソース一覧パネル"
+    },
+    "bcHideVideoResourceListDesc": {
+        "message": "宣伝用のリソース一覧セクションを非表示にします。"
+    },
+    "bcHideVideoCopyrightTitle": {
+        "message": "著作権バッジ"
+    },
+    "bcHideVideoCopyrightDesc": {
+        "message": "動画タイトルの下に表示される著作権表示タグを非表示にします。"
+    },
+    "bcHideVideoVipEntryTitle": {
+        "message": "大会員（VIP）案内バナー"
+    },
+    "bcHideVideoVipEntryDesc": {
+        "message": "大会員（Big VIP）のプロモーション案内バナーを非表示にします。"
+    },
+    "bcHideVideoNoteTitle": {
+        "message": "動画ノート入口"
+    },
+    "bcHideVideoNoteDesc": {
+        "message": "動画ノートの案内ブロックを非表示にします。"
+    },
+    "bcHideVideoPortButtonTitle": {
+        "message": "追加アクションボタン"
+    },
+    "bcHideVideoPortButtonDesc": {
+        "message": "プレーヤー下部に表示される外部の追加ボタンを非表示にします。"
+    },
+    "bcUiGroupDynamicTitle": {
+        "message": "ダイナミックフィードのレイアウト"
+    },
+    "bcUiGroupDynamicDesc": {
+        "message": "ダイナミックフィードのレイアウトとトレンドサイドバーを個別に調整します。"
+    },
+    "bcDynamicCompactWidthTitle": {
+        "message": "コンパクト中央寄せレイアウト"
+    },
+    "bcDynamicCompactWidthDesc": {
+        "message": "ダイナミックフィードを幅 45% で中央揃えにして読みやすくします。"
+    },
+    "bcDynamicHideTrendingTitle": {
+        "message": "トレンド検索サイドバー"
+    },
+    "bcDynamicHideTrendingDesc": {
+        "message": "ダイナミックフィードのサイドバーにあるトレンドトピックカードを非表示にします。"
+    },
+    "playerIconsGroupTitle": {
+        "message": "サイドバーパネルのコントロール"
+    },
+    "playerIconInfo": {
+        "message": "セグメント一覧とインポート／エクスポート"
+    },
+    "playerIconStart": {
+        "message": "セグメント開始／終了コントロール"
+    },
+    "playerIconUpload": {
+        "message": "送信・チャプターコントロール"
+    },
+    "playerIconDelete": {
+        "message": "下書き消去ボタン"
+    },
+    "playerIconSkip": {
+        "message": "ハイライトへ移動ボタン"
+    },
+    "bcFilterCommentsTitle": {
+        "message": "コメントをフィルター"
+    },
+    "bcFilterCommentsDesc": {
+        "message": "「共通」または「コメント」のブロックルールに一致するコメントと返信を非表示にします。"
+    },
+    "bcFilterStatusesTitle": {
+        "message": "ダイナミック投稿をフィルター"
+    },
+    "bcFilterStatusesDesc": {
+        "message": "「共通」または「ダイナミック投稿」のブロックルールに一致するダイナミック投稿を非表示にします。"
+    },
+    "bcFilterShortVideosTitle": {
+        "message": "再生時間で短い動画をフィルター"
+    },
+    "bcFilterShortVideosDesc": {
+        "message": "以下で設定した最短再生時間より短いおすすめ動画を非表示にします。"
+    },
+    "bcBadgeDuration": {
+        "message": "再生時間"
+    },
+    "bcFilterVideoTitlesTitle": {
+        "message": "タイトルで動画をフィルター"
+    },
+    "bcFilterVideoTitlesDesc": {
+        "message": "「共通」または「動画タイトル」のブロックルールに一致するタイトルのおすすめ動画を非表示にします。"
+    },
+    "bcFilterUploadersTitle": {
+        "message": "投稿者で動画をフィルター"
+    },
+    "bcFilterUploadersDesc": {
+        "message": "「投稿者」のブロックルールに一致する投稿者のおすすめ動画を非表示にします。"
+    },
+    "bcFrameStepperTitle": {
+        "message": "キーボードによるコマ送り"
+    },
+    "bcFrameStepperDesc": {
+        "message": "カンマ（,）またはピリオド（.）キーで1フレームずつ戻す・進めることができます。再生は自動で一時停止され、テキスト入力欄での入力中は無効になります。"
+    },
+    "bcBadgeHotkey": {
+        "message": "ショートカット"
+    },
+    "bcDebugLogTitle": {
+        "message": "フィルター動作ログを記録"
+    },
+    "bcDebugLogDesc": {
+        "message": "トラブルシューティング用に、非表示にしたコメント・投稿・動画と一致したルールをブラウザコンソールに記録します。"
+    },
+    "bcBadgeDebug": {
+        "message": "診断"
+    },
+    "bcDurationOff": {
+        "message": "オフ"
+    },
+    "bcMinDurationTitle": {
+        "message": "最短再生時間"
+    },
+    "bcMinDurationDesc": {
+        "message": "$VAL$ より短いおすすめ動画を非表示にします。",
+        "placeholders": {
+            "val": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcUnitSec": {
+        "message": "秒"
+    },
+    "bcDurationPresets": {
+        "message": "再生時間のプリセット"
+    },
+    "bcFpsTitle": {
+        "message": "コマ送り精度とショートカット"
+    },
+    "bcMsPerStep": {
+        "message": "$MS$ ms / コマ",
+        "placeholders": {
+            "ms": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcFpsAria": {
+        "message": "コマ送り FPS"
+    },
+    "bcPatternGroupsAria": {
+        "message": "ルールグループ"
+    },
+    "bcGroupCommon": {
+        "message": "共通"
+    },
+    "bcGroupCommonHint": {
+        "message": "コメント・ダイナミック投稿・動画タイトルのすべてに適用されます。"
+    },
+    "bcGroupCommonPlaceholder": {
+        "message": "共通ルールをテストするテキストを入力..."
+    },
+    "bcGroupComment": {
+        "message": "コメント"
+    },
+    "bcGroupCommentHint": {
+        "message": "動画や投稿の一致するコメントと返信を非表示にします（共通ルールも適用）。"
+    },
+    "bcGroupCommentPlaceholder": {
+        "message": "テストするコメントを入力..."
+    },
+    "bcGroupStatus": {
+        "message": "ダイナミック投稿"
+    },
+    "bcGroupStatusHint": {
+        "message": "ダイナミックフィード内の一致する投稿を非表示にします（共通ルールも適用）。"
+    },
+    "bcGroupStatusPlaceholder": {
+        "message": "テストするダイナミック投稿の本文を入力..."
+    },
+    "bcGroupVideo": {
+        "message": "動画タイトル"
+    },
+    "bcGroupVideoHint": {
+        "message": "タイトルが一致するおすすめ動画を非表示にします（共通ルールも適用）。"
+    },
+    "bcGroupVideoPlaceholder": {
+        "message": "テストする動画タイトルを入力..."
+    },
+    "bcGroupUp": {
+        "message": "投稿者"
+    },
+    "bcGroupUpHint": {
+        "message": "一致する投稿者のおすすめ動画を非表示にします。"
+    },
+    "bcGroupUpPlaceholder": {
+        "message": "テストする投稿者名を入力..."
+    },
+    "bcLiveTester": {
+        "message": "ルールをテスト"
+    },
+    "bcVerdictBlocked": {
+        "message": "非表示"
+    },
+    "bcVerdictAllowed": {
+        "message": "表示"
+    },
+    "bcVerdictAllowedDesc": {
+        "message": "「$GROUP$」で有効なルールはこのテキストに一致しませんでした。",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcOriginCustom": {
+        "message": "カスタムルール"
+    },
+    "bcOriginCommon": {
+        "message": "共通ルール"
+    },
+    "bcOriginRule": {
+        "message": "ルール"
+    },
+    "bcAddPatternPlaceholder": {
+        "message": "ブロックするキーワードやルールを入力（例：PR|釣りタイトル）"
+    },
+    "bcAddPattern": {
+        "message": "ルールを追加"
+    },
+    "bcErrEmptyPattern": {
+        "message": "キーワードまたはブロックルールを入力してください。"
+    },
+    "bcErrInvalidPattern": {
+        "message": "無効なルール「$PAT$」：$ERR$",
+        "placeholders": {
+            "pat": {
+                "content": "$1"
+            },
+            "err": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcErrDuplicatePattern": {
+        "message": "このルールはすでにこのグループに存在します。"
+    },
+    "bcToastAddedPatternOne": {
+        "message": "ブロックルールを追加しました"
+    },
+    "bcToastAddedPatternMany": {
+        "message": "$COUNT$ 件のブロックルールを追加しました",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastRemovedPattern": {
+        "message": "ブロックルールを削除しました"
+    },
+    "bcToastMovedPattern": {
+        "message": "ルールを「$GROUP$」へ移動しました",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcToastMovedPatternDuplicate": {
+        "message": "「$TARGET$」にすでに存在するため、「$SOURCE$」から削除しました",
+        "placeholders": {
+            "target": {
+                "content": "$1"
+            },
+            "source": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcToastClearedGroup": {
+        "message": "「$GROUP$」のブロックルールをすべて消去しました",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcCustomPatternsHeading": {
+        "message": "「$GROUP$」のブロックルール（$COUNT$）",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcClearGroup": {
+        "message": "グループを消去"
+    },
+    "bcConfirmClear": {
+        "message": "消去を確定"
+    },
+    "bcNoCustomPatterns": {
+        "message": "「$GROUP$」にはまだブロックルールがありません。上からキーワードやルールを追加してください。",
+        "placeholders": {
+            "group": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcMoveRule": {
+        "message": "移動"
+    },
+    "bcMoveRuleMenuTitle": {
+        "message": "移動先"
+    },
+    "bcMovePatternAria": {
+        "message": "ルール「$PAT$」を別のグループへ移動",
+        "placeholders": {
+            "pat": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcRuleAlreadyExistsShort": {
+        "message": "登録済"
+    },
+    "bcCopy": {
+        "message": "コピー"
+    },
+    "bcCopied": {
+        "message": "コピー済"
+    },
+    "optionsInfo": {
+        "message": "設定を開く"
+    },
+    "categoryGuidelines": {
+        "message": "カテゴリガイドライン"
+    },
+    "welcomePageTitle": {
+        "message": "ようこそ - Bili-Cleaner"
+    },
+    "welcomeHeading": {
+        "message": "Bili-Cleaner へようこそ"
+    },
+    "welcomeSubtitle": {
+        "message": "不要な動画セグメントを自動でスキップし、Bilibili のページをすっきりと快適に保ちます。"
+    },
+    "welcomeFeatureSkipTitle": {
+        "message": "自動セグメントスキップ"
+    },
+    "welcomeFeatureSkipDesc": {
+        "message": "コミュニティから提供されたタイムスタンプをもとに、スポンサー・イントロ・アウトロ・高評価や登録のお願いなどを自動でスキップします。"
+    },
+    "welcomeFeatureCleanTitle": {
+        "message": "内蔵 UI＆コンテンツクリーナー"
+    },
+    "welcomeFeatureCleanDesc": {
+        "message": "カスタマイズ可能なフィルターで、ホームフィード・サイドバー・コメント欄・視聴ページの不要な要素を取り除きます。"
+    },
+    "welcomeFeatureSyncTitle": {
+        "message": "高速＆プライバシー重視"
+    },
+    "welcomeFeatureSyncDesc": {
+        "message": "バックアップサーバーへの自動切り替えで快適なスキップを維持し、トラッキングは一切行いません。"
+    },
+    "welcomeOpenSettings": {
+        "message": "設定を開く"
+    },
+    "welcomeViewSource": {
+        "message": "GitHub リポジトリ"
+    },
+    "usernameRequiredToSubmit": {
+        "message": "セグメントを送信する前にユーザー名を設定してください。"
+    },
+    "usernameRequiredPrompt": {
+        "message": "セグメントを送信する前にユーザー名を入力してください："
+    },
+    "usernameRequiredHint": {
+        "message": "セグメントを送信するにはユーザー名を設定してください"
+    },
+    "usernameSetSuccess": {
+        "message": "ユーザー名を保存しました！"
+    },
+    "usernameNotSet": {
+        "message": "未設定"
+    },
+    "languageAriaLabel": {
+        "message": "表示言語"
+    },
+    "languageAuto": {
+        "message": "自動（ブラウザ設定）"
+    },
+    "languageEn": {
+        "message": "English"
+    },
+    "languageZhTW": {
+        "message": "繁體中文（台灣）"
+    },
+    "languageZhHK": {
+        "message": "繁體中文（香港）"
+    },
+    "languageJa": {
+        "message": "日本語"
+    },
+    "builtinFragmentsTitle": {
+        "message": "内蔵チャプターをマーク"
+    },
+    "builtinFragmentsHint": {
+        "message": "チャプターをクリックすると開始・終了時刻が自動入力されます"
+    },
+    "builtinFragmentAdd": {
+        "message": "マーク"
+    },
+    "builtinFragmentMarked": {
+        "message": "マーク済"
+    },
+    "builtinFragmentPickPlaceholder": {
+        "message": "内蔵チャプターから追加..."
+    },
+    "optionsGroupUiCleaner": {
+        "message": "UI クリーナー"
+    },
+    "optionsGroupContentCleaner": {
+        "message": "コンテンツクリーナー"
+    },
+    "optionsGroupCreatorCleaner": {
+        "message": "クリエイタークリーナー"
+    },
+    "optionsGroupVideoCleaner": {
+        "message": "動画フラグメントクリーナー"
+    },
+    "optionsGroupSettings": {
+        "message": "設定"
+    },
+    "bcToggleUiCleaner": {
+        "message": "UI クリーナーを切り替え"
+    },
+    "bcToggleContentCleaner": {
+        "message": "コンテンツクリーナーを切り替え"
+    },
+    "bcToggleCreatorCleaner": {
+        "message": "クリエイタークリーナーを切り替え"
+    },
+    "bcToggleVideoCleaner": {
+        "message": "動画フラグメントクリーナーを切り替え"
+    },
+    "optionsItemPageElements": {
+        "message": "ページ要素"
+    },
+    "optionsItemPlayerOverlay": {
+        "message": "プレーヤー＆ポップアップ"
+    },
+    "optionsItemSegmentSkipper": {
+        "message": "セグメントスキップ"
+    },
+    "optionsItemChannelWhitelist": {
+        "message": "チャンネルホワイトリスト"
+    },
+    "optionsItemFrameStepping": {
+        "message": "コマ送り"
+    },
+    "optionsItemServer": {
+        "message": "サーバー"
+    },
+    "optionsItemCloudSync": {
+        "message": "クラウド同期＆マージ"
+    },
+    "troubleshootingTitle": {
+        "message": "トラブルシューティング"
+    },
+    "bcManageRulesLink": {
+        "message": "ルールを管理"
+    },
+    "optionsSubtitleSegmentSkipper": {
+        "message": "自動でスキップ・ミュート・早送りする動画セグメントの種類を選択します。"
+    },
+    "optionsSubtitleChannelWhitelist": {
+        "message": "特定のクリエイターを許可し、その動画でセグメントがスキップされないようにします。"
+    },
+    "optionsSubtitlePlayerOverlay": {
+        "message": "スキップ通知、プレーヤーのツールバーアイコン、ポップアップ表示をカスタマイズします。"
+    },
+    "optionsSubtitleShortcuts": {
+        "message": "スキップ・マーキング・コマ送りのキーボードショートカットをカスタマイズします。"
+    },
+    "optionsSubtitleServer": {
+        "message": "セグメントサーバー、ローカルキャッシュ、トラブルシューティングログを管理します。"
+    },
+    "optionsSubtitleCloudSync": {
+        "message": "Chrome 同期の状態確認、ポータブル JSON バックアップのインポート／エクスポート、および Chrome クラウドスナップショットの3ウェイマージを行います。"
+    },
+    "optionsPlaybackSectionTitle": {
+        "message": "再生動作"
+    },
+    "bcUiGroupSpaceTitle": {
+        "message": "クリエイタースペース"
+    },
+    "bcUiGroupSpaceDesc": {
+        "message": "クリエイターの投稿ページの絞り込み操作をシンプルにします。"
+    },
+    "bcSpaceExpandMoreTitle": {
+        "message": "スペース動画フィルターを横並び展開"
+    },
+    "bcSpaceExpandMoreDesc": {
+        "message": "クリエイター投稿ページの「詳細フィルター」ボタンを、縦の区切り線で分けた横並びのフィルターオプションに置き換えます。"
+    },
+    "bcChargingTitle": {
+        "message": "クリエイター別に充電専用動画・投稿をフィルター"
+    },
+    "bcChargingDesc": {
+        "message": "ブロックリストまたは許可リストモードを使い、クリエイターごとに充電専用動画・ダイナミック投稿およびスペースの絞り込みオプションを非表示にします。"
+    },
+    "bcBadgePerCreator": {
+        "message": "クリエイター別"
+    },
+    "bcChargingShortTitle": {
+        "message": "充電専用フィルター"
+    },
+    "bcChargingModeLabel": {
+        "message": "充電専用リストモード"
+    },
+    "bcChargingModeBlocklist": {
+        "message": "ブロックリスト"
+    },
+    "bcChargingModeAllowlist": {
+        "message": "許可リスト"
+    },
+    "bcChargingBlocklistCount": {
+        "message": "ブロックリスト（$COUNT$）",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingAllowlistCount": {
+        "message": "許可リスト（$COUNT$）",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingBlocklistHint": {
+        "message": "下のリストに登録されたクリエイターの充電専用動画・ダイナミック投稿・絞り込み選択肢のみを非表示にします。"
+    },
+    "bcChargingAllowlistHint": {
+        "message": "下のリストに登録されたクリエイターを除き、すべてのクリエイターの充電専用動画・ダイナミック投稿・絞り込み選択肢を非表示にします。"
+    },
+    "bcChargingBlocklistEmpty": {
+        "message": "まだクリエイターが追加されていません。拡張機能のポップアップから切り替えることもできます。"
+    },
+    "bcChargingAllowlistEmpty": {
+        "message": "すべてのクリエイターの充電専用動画とダイナミック投稿が非表示になっています。"
+    },
+    "bcChargingAddPlaceholder": {
+        "message": "UID・スペース URL・クリエイター名"
+    },
+    "bcChargingErrEmpty": {
+        "message": "クリエイターの UID、スペース URL、または名前を入力してください。"
+    },
+    "bcChargingErrDuplicate": {
+        "message": "このクリエイターはすでにリストに登録されています。"
+    },
+    "bcChargingToastAdded": {
+        "message": "$NAME$ を追加しました",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingToastRemoved": {
+        "message": "$NAME$ を削除しました",
+        "placeholders": {
+            "name": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingToastCleared": {
+        "message": "充電専用クリエイターリストを消去しました"
+    },
+    "bcChargingToastMode": {
+        "message": "充電専用モード：$MODE$",
+        "placeholders": {
+            "mode": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcPopupChargingAddBlock": {
+        "message": "充電専用を非表示"
+    },
+    "bcPopupChargingRemoveBlock": {
+        "message": "ブロックリストから削除"
+    },
+    "bcPopupChargingAddAllow": {
+        "message": "充電専用を許可"
+    },
+    "bcPopupChargingRemoveAllow": {
+        "message": "許可リストから削除"
+    },
+    "bcAdd": {
+        "message": "追加"
+    },
+    "bcClearAll": {
+        "message": "すべて消去"
+    },
+    "remove": {
+        "message": "削除"
+    },
+    "bcPopupChargingBlocklistEmpty": {
+        "message": "クリエイターが未登録です。"
+    },
+    "bcPopupChargingOff": {
+        "message": "充電専用フィルターは一時停止中です。"
+    },
+    "optionsItemUiHeader": {
+        "message": "タイトルバーアイコン"
+    },
+    "optionsItemUiMain": {
+        "message": "トップページ"
+    },
+    "optionsItemUiVideo": {
+        "message": "動画ページ"
+    },
+    "optionsItemUiDynamic": {
+        "message": "ダイナミックページ"
+    },
+    "optionsItemUiSpace": {
+        "message": "クリエイタースペース"
+    },
+    "optionsItemSkippingTips": {
+        "message": "スキップ通知"
+    },
+    "optionsSubtitleSkippingTips": {
+        "message": "プレーヤー上のスキップ通知、表示時間、スキップ前カウントダウン通知を設定します。"
+    },
+    "optionsItemSkipControls": {
+        "message": "サイドバー＆プレーヤー"
+    },
+    "bcUiGroupHomeAdsTitle": {
+        "message": "ホームフィードの広告・プロモーションカード"
+    },
+    "bcUiGroupHomeAdsDesc": {
+        "message": "ホームフィード内のスポンサー・有料講座・プロモーションカードを個別に非表示にします。"
+    },
+    "bcUiGroupPlayerElementsTitle": {
+        "message": "視聴ページのサイドバー＆バナー"
+    },
+    "bcUiGroupPlayerElementsDesc": {
+        "message": "動画視聴ページのサイドバー広告カード・プロモーションバナー・不要ブロックを個別に非表示にします。"
+    },
+    "bcPlayerControlsGroupDesc": {
+        "message": "視聴ページの右サイドバーにある動画フラグメント管理パネルと、スキップ調整後の再生時間表示を設定します。"
+    },
+    "bcCleanPopupDesc": {
+        "message": "拡張機能ポップアップ上部のヘッダー操作を非表示にし、コンパクトに表示します。"
+    },
+    "bcSubtitleUiHeader": {
+        "message": "上部ナビゲーションバーのプロモーションアイコン、検索欄のプレースホルダー文字、急上昇検索リストを整理します。"
+    },
+    "bcSubtitleUiMain": {
+        "message": "Bilibili ホームフィードのスポンサー・有料講座・プロモーションカードを非表示にします。"
+    },
+    "bcSubtitleUiVideo": {
+        "message": "動画視聴ページのサイドバー広告カード・プロモーションバナー・不要ブロックを非表示にします。"
+    },
+    "bcSubtitleUiDynamic": {
+        "message": "ダイナミックフィードの表示幅を最適化し、右側の急上昇検索サイドバーを非表示にします。"
+    },
+    "bcSubtitleUiSpace": {
+        "message": "クリエイターの投稿ページで絞り込みオプションを横並び展開し、動画を素早く探せるようにします。"
+    },
+    "bcSubtitleSkipControls": {
+        "message": "Bilibili 視聴ページの右サイドバーにある動画フラグメント管理パネルと、スキップ調整後の再生時間表示をカスタマイズします。"
+    },
+    "bcSubtitleFilters": {
+        "message": "クリエイター別の充電専用動画・ダイナミック投稿をはじめ、短い動画・スパムコメント・ダイナミック投稿・不要なおすすめを自動でフィルターします。"
+    },
+    "bcSubtitlePatterns": {
+        "message": "コメント・ダイナミック投稿・動画タイトル・投稿者に対するキーワードや正規表現ルールを追加します。"
+    },
+    "bcSubtitleFrameStepping": {
+        "message": "キーボード操作で動画を1フレームずつ正確に戻したり進めたりできます。"
+    },
+    "bcTabTextRules": {
+        "message": "テキストルール"
+    },
+    "bcTabAttributeRules": {
+        "message": "属性ルール"
+    },
+    "bcTabChargingRules": {
+        "message": "充電専用ルール"
+    },
+    "bcSubtitleTextRules": {
+        "message": "キーワードや正規表現を使って、コメント・ダイナミック投稿・動画タイトル・投稿者をフィルターします。"
+    },
+    "bcSubtitleAttributeRules": {
+        "message": "最短再生時間などの属性をもとに、おすすめ動画をフィルターします。"
+    },
+    "bcTextRulesSummary": {
+        "message": "各テキストフィルターの有効／無効を切り替え、キーワードや正規表現ルールをまとめて管理できます。"
+    },
+    "bcAttributeRulesSummary": {
+        "message": "最短再生時間など、テキスト以外の属性を使っておすすめ動画をフィルターします。"
+    },
+    "bcBadgeShared": {
+        "message": "共通"
+    },
+    "bcCommonRulesTitle": {
+        "message": "共通ルール"
+    },
+    "bcBadgeTooltipOne": {
+        "message": "$APP$ — このページで 1 件を非表示",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcBadgeTooltip": {
+        "message": "$APP$ — このページで $COUNT$ 件を非表示",
+        "placeholders": {
+            "app": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcPopupHiddenTitle": {
+        "message": "このページで非表示"
+    },
+    "bcPopupHiddenEmpty": {
+        "message": "このページで非表示になった項目はありません。"
+    },
+    "bcHiddenKindUi": {
+        "message": "UI"
+    },
+    "bcHiddenKindVideo": {
+        "message": "動画"
+    },
+    "bcHiddenKindStatus": {
+        "message": "ダイナミック"
+    },
+    "bcHiddenKindComment": {
+        "message": "コメント"
+    },
+    "bcHiddenKindSelector": {
+        "message": "フィルター"
+    },
+    "bcHiddenKindSponsor": {
+        "message": "スポンサー"
+    },
+    "bcHiddenReasonCharging": {
+        "message": "充電専用"
+    },
+    "bcHiddenReasonChargingSelector": {
+        "message": "充電専用フィルター"
+    },
+    "bcHiddenReasonDuration": {
+        "message": "短い動画"
+    },
+    "bcHiddenReasonTitle": {
+        "message": "タイトルルール"
+    },
+    "bcHiddenReasonUploader": {
+        "message": "投稿者ルール"
+    },
+    "bcHiddenReasonStatus": {
+        "message": "ダイナミックルール"
+    },
+    "bcHiddenReasonComment": {
+        "message": "コメントルール"
+    },
+    "bcHiddenReasonSponsorDynamic": {
+        "message": "スポンサー投稿"
+    },
+    "bcHiddenReasonSponsorComment": {
+        "message": "スポンサーコメント"
+    },
+    "bcHiddenDetailRule": {
+        "message": "ルール"
+    },
+    "bcHiddenDetailCreator": {
+        "message": "クリエイター"
+    },
+    "bcHiddenDetailMatchedTag": {
+        "message": "一致タグ"
+    },
+    "bcHiddenDetailRepostOrigin": {
+        "message": "リポスト元クリエイター"
+    },
+    "bcHiddenDetailNotInAllowlist": {
+        "message": "許可リスト外"
+    },
+    "bcHiddenDetailDuration": {
+        "message": "再生時間 $ACTUAL$（最短 $MIN$）",
+        "placeholders": {
+            "actual": {
+                "content": "$1"
+            },
+            "min": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcHiddenDetailSponsorGoods": {
+        "message": "商品プロモーションカードを含む"
+    },
+    "bcHiddenDetailSponsorForward": {
+        "message": "商品プロモーションリンクを含むリポスト"
+    },
+    "bcHiddenDetailSponsorComment": {
+        "message": "コメントに商品プロモーションリンクを含む"
+    },
+    "bcHiddenDetailSponsorKeywords": {
+        "message": "一致したキーワード：$MATCHES$",
+        "placeholders": {
+            "matches": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcHiddenSourceSponsorBlock": {
+        "message": "スポンサーブロック"
+    },
+    "bcFragmentPanelTitle": {
+        "message": "動画フラグメント"
+    },
+    "bcFragmentRecordingFrom": {
+        "message": "記録開始"
+    },
+    "bcFragmentSubmitting": {
+        "message": "送信中..."
+    },
+    "bcFragmentSubmitFailed": {
+        "message": "再試行"
+    },
+    "bcFragmentTabSegments": {
+        "message": "セグメント"
+    },
+    "bcFragmentTabChapters": {
+        "message": "チャプター"
+    },
+    "bcFragmentExpand": {
+        "message": "パネルを展開"
+    },
+    "bcFragmentCollapse": {
+        "message": "パネルを折りたたむ"
+    },
+    "actionType": {
+        "message": "アクション種別"
+    },
+    "poi": {
+        "message": "ハイライト"
+    },
+    "bcFragmentTabDrafts": {
+        "message": "下書き"
+    },
+    "bcFragmentNoDrafts": {
+        "message": "下書きセグメントはまだありません。「セグメント開始」でマークできます。"
+    },
+    "bcFragmentStart": {
+        "message": "開始"
+    },
+    "bcFragmentEnd": {
+        "message": "終了"
+    },
+    "bcFragmentPoint": {
+        "message": "時点"
+    },
+    "bcFragmentGoTo": {
+        "message": "移動"
+    },
+    "bcFragmentNow": {
+        "message": "現在"
+    },
+    "bcFragmentSetNowTitle": {
+        "message": "現在の再生位置に設定"
+    },
+    "bcFragmentSeekFrame": {
+        "message": "このフレームへ移動して一時停止"
+    },
+    "bcFragmentPrevFrame": {
+        "message": "前のフレーム"
+    },
+    "bcFragmentNextFrame": {
+        "message": "次のフレーム"
+    },
+    "bcFragmentPrevSecond": {
+        "message": "1秒戻る"
+    },
+    "bcFragmentNextSecond": {
+        "message": "1秒進む"
+    },
+    "bcFragmentHoldToRepeatHint": {
+        "message": "長押しで連続調整"
+    },
+    "bcFragmentPreviewOnlyThisSegment": {
+        "message": "プレビュー中はこのセグメントのみスキップ"
+    },
+    "bcFragmentPreviewStandalone": {
+        "message": "スキップ確認 ±3秒"
+    },
+    "bcFragmentPreviewStandaloneTooltip": {
+        "message": "3秒前から再生し、このセグメントをスキップして後3秒を再生します"
+    },
+    "bcFragmentPreviewMute": {
+        "message": "ミュート確認 ±3秒"
+    },
+    "bcFragmentPreviewMuteTooltip": {
+        "message": "3秒前から再生し、このセグメントをミュートして後3秒を再生します"
+    },
+    "bcFragmentPreviewPoi": {
+        "message": "ジャンプ確認 +3秒"
+    },
+    "bcFragmentPreviewPoiTooltip": {
+        "message": "このハイライト地点へジャンプして3秒間再生します"
+    },
+    "bcFragmentPreviewStop": {
+        "message": "停止"
+    },
+    "bcFragmentPreviewLeadIn": {
+        "message": "前3秒"
+    },
+    "bcFragmentPreviewInside": {
+        "message": "セグメント内"
+    },
+    "bcFragmentPreviewMuted": {
+        "message": "ミュート中"
+    },
+    "bcFragmentPreviewSkipped": {
+        "message": "スキップ済 · 後3秒"
+    },
+    "bcFragmentPreviewLeadOut": {
+        "message": "後3秒"
+    },
+    "bcFragmentPreviewDone": {
+        "message": "完了"
+    },
+    "bcSkipToastPauseTimer": {
+        "message": "自動非表示を一時停止"
+    },
+    "bcSkipToastResumeTimer": {
+        "message": "自動非表示を再開"
+    },
+    "bcFragmentIncompleteDraft": {
+        "message": "送信する前にすべてのセグメントの開始・終了時刻を入力してください。"
+    },
+    "bcFragmentUsernamePlaceholder": {
+        "message": "ユーザー名を入力"
+    },
+    "bcFragmentSaveAndSubmit": {
+        "message": "保存して送信"
+    },
+    "bcHiddenKindSegment": {
+        "message": "セグメント"
+    },
+    "bcPopupHiddenUiEmpty": {
+        "message": "このページで非表示になった UI 要素はありません。"
+    },
+    "bcPopupHiddenContentEmpty": {
+        "message": "このページで非表示になったコンテンツ項目はありません。"
+    },
+    "bcPopupHiddenCreatorEmpty": {
+        "message": "このページでクリエイタークリーナーにより非表示になった項目はありません。"
+    },
+    "bcPopupHiddenVideoEmpty": {
+        "message": "このページで有効な動画セグメントはありません。"
+    },
+    "bcHiddenVideoActionFull": {
+        "message": "動画全体"
+    },
+    "bcHiddenVideoActionMute": {
+        "message": "ミュート"
+    },
+    "bcPopupModuleOff": {
+        "message": "オフ"
+    },
+    "bcHiddenOriginUp": {
+        "message": "UP主"
+    },
+    "bcHiddenOriginOpenLink": {
+        "message": "Bilibili で開く"
+    },
+    "bcHiddenOriginItemsCount": {
+        "message": "$1 件"
+    },
+    "bcPopupToggleModule": {
+        "message": "$1を切り替え"
+    },
+    "bcPopupOpenModuleSettings": {
+        "message": "$1の設定"
+    },
+    "bcPopupModulePausedNotice": {
+        "message": "$1はオフになっています。"
+    },
+    "whatsNewPageTitle": {
+        "message": "更新情報 - Bili-Cleaner"
+    },
+    "whatsNewHeading": {
+        "message": "更新情報"
+    },
+    "whatsNewSubtitle": {
+        "message": "Bili-Cleaner の最近の機能リリースにおける主な変更点と使い方のヒントをまとめています。"
+    },
+    "whatsNewUnreadChip": {
+        "message": "更新あり"
+    },
+    "whatsNewOpenTooltip": {
+        "message": "更新情報とヒント"
+    },
+    "whatsNewOpenSettings": {
+        "message": "設定を開く"
+    },
+    "whatsNewViewRelease": {
+        "message": "GitHub リリース"
+    },
+    "whatsNewReleasedOn": {
+        "message": "リリース日：$1"
+    },
+    "whatsNewPolicyAriaLabel": {
+        "message": "更新通知ポリシー"
+    },
+    "whatsNewPolicyNote": {
+        "message": "$1 以降、機能追加やメジャーアップグレード時のみ控えめな更新通知が自動で表示されます（パッチ修正では通知されません）。"
+    },
+    "whatsNewPreviousHeading": {
+        "message": "過去の機能リリース"
+    },
+    "whatsNewAllReleases": {
+        "message": "GitHub ですべてのリリースを見る"
+    },
+    "whatsNewKindAdded": {
+        "message": "新機能"
+    },
+    "whatsNewKindImproved": {
+        "message": "改善"
+    },
+    "whatsNewKindFixed": {
+        "message": "修正"
+    },
+    "whatsNewFallbackTitle": {
+        "message": "Bili-Cleaner $1 にアップデートされました"
+    },
+    "whatsNewFallbackDesc": {
+        "message": "Bili-Cleaner が $1 にアップデートされました。GitHub で変更履歴とリリースの詳細を確認するか、そのまま設定画面を開けます。"
+    },
+    "whatsNewBannerTitle": {
+        "message": "Bili-Cleaner $1 の更新情報"
+    },
+    "whatsNewBannerFallbackDesc": {
+        "message": "Bili-Cleaner が $1 にアップデートされました。更新ヒントを開いて変更点を確認するか、GitHub でリリースノート全文をご覧いただけます。"
+    },
+    "whatsNewBannerOpenTips": {
+        "message": "更新ヒントを見る"
+    },
+    "whatsNewDismiss": {
+        "message": "閉じる"
+    },
+    "whatsNewActionOpenUiCleaner": {
+        "message": "UI クリーナーを開く"
+    },
+    "whatsNewActionOpenChargingRules": {
+        "message": "充電専用ルールを開く"
+    },
+    "whatsNewActionOpenVideoCleaner": {
+        "message": "動画フラグメントクリーナーを開く"
+    },
+    "whatsNewActionOpenTextRules": {
+        "message": "テキストルールを開く"
+    },
+    "whatsNewActionOpenCloudSync": {
+        "message": "クラウド同期＆マージを開く"
+    },
+    "whatsNewV142Summary": {
+        "message": "クリエイタースペースのメインページにおける充電専用動画の非表示処理と、右サイドバーからの SPA 動画切り替え時のスキップ不具合を修正しました。また、視聴ページ内部の特別おすすめ広告カードの除去と、テキストルールのコンパクトな小カード表示モードを追加しました。"
+    },
+    "whatsNewV142SpaSwitchTitle": {
+        "message": "右サイドバーからの SPA 動画切り替え時のスキップ不具合を修正"
+    },
+    "whatsNewV142SpaSwitchDesc": {
+        "message": "同一タブ内でのページ遷移時に前の動画のセグメントを同期的にクリアし、遷移先 URL とプレーヤー情報を照合することで、右サイドバーから別動画をクリックした際に前の動画のフラグメント区間へ誤ってスキップされないようにしました。"
+    },
+    "whatsNewV142SpaceChargingTitle": {
+        "message": "クリエイタースペースのトップページにおける充電専用動画の非表示を修正"
+    },
+    "whatsNewV142SpaceChargingDesc": {
+        "message": "#app 配下のフィルター対象カードの CSS 詳細度を高め、復元可能な算出スタイルによるインラインフォールバックを追加しました。これにより、クリエイターのトップページ上の充電専用動画カードが確実に非表示になります。"
+    },
+    "whatsNewV142SpecialAdTitle": {
+        "message": "再生ページ右サイドバーの内部特別広告を非表示化"
+    },
+    "whatsNewV142SpecialAdDesc": {
+        "message": "動画ページの右サイドバー広告クリーナーを拡張し、Bilibili 内部の特別プロモカードや運営おすすめカードを非表示にするとともに、ポップアップの非表示項目一覧にその説明を表示するようにしました。"
+    },
+    "whatsNewV142CompactRulesTitle": {
+        "message": "テキストルールにコンパクトカード表示モードを追加"
+    },
+    "whatsNewV142CompactRulesDesc": {
+        "message": "テキストルールに同期対応のリスト／コンパクトカード表示切替を追加し、即時ツールチップ付きのアイコンのみの移動・コピー・削除ボタンを導入しました。また、「グループをクリア」および全体の「初期設定に戻す」ボタンを削除しました。"
+    },
+    "whatsNewV141Summary": {
+        "message": "ツールバーのポップアップで充電専用クリーナーを他のクリーナーカードと統一し、各クリーナーに直接設定を開けるアイコンボタンを追加しました。また、誤操作を防ぐためポップアップのリストモード切替を削除しました。"
+    },
+    "whatsNewV141PopupAlignTitle": {
+        "message": "ポップアップのクリーナーカード整列と個別設定アイコンを追加"
+    },
+    "whatsNewV141PopupAlignDesc": {
+        "message": "充電専用クリーナーが、UI クリーナー・コンテンツクリーナー・動画フラグメントクリーナーと同一のヘッダーレイアウト、8px のカード間隔、ヘッダークリックによる非表示項目ドロワーを共有するようになりました。各カードの右端にある歯車アイコンから、対応する設定タブを直接開けます。"
+    },
+    "whatsNewV141ModeSafetyTitle": {
+        "message": "ポップアップの充電専用リストモード切替を削除"
+    },
+    "whatsNewV141ModeSafetyDesc": {
+        "message": "誤操作を防ぐため、拡張機能ポップアップからブロックリスト／許可リストのモード切替を削除しました。確認ダイアログ付きの安全なモード切替は「オプション → 充電専用クリーナー → クリエイタールール」に残されており、ポップアップのモード表示は引き続きリアルタイムで同期されます。"
+    },
+    "whatsNewV140Summary": {
+        "message": "±3 秒のスキップテストプレビューと長押し対応の秒・コマ送りボタンを備えたサイドバー内蔵フラグメント投稿エディター、課金済みクリエイターの自動検出とモード切替確認、および旧 UI の完全削除を実施しました。"
+    },
+    "whatsNewV140SidebarEditorTitle": {
+        "message": "サイドバー内蔵フラグメントエディター、±3 秒スキッププレビュー、長押し微調整"
+    },
+    "whatsNewV140SidebarEditorDesc": {
+        "message": "右サイドバーパネル内（デフォルトで展開）で直接セグメントの編集・投稿を行えるようになり、各フラグメントのスキップやミュート動作を ±3 秒の範囲で個別にプレビュー確認できます。開始・終了位置も、長押し対応の秒送り・コマ送りボタンで細かく調整可能です。"
+    },
+    "whatsNewV140PaidUpTitle": {
+        "message": "課金済みクリエイターの自動検出とモード切替の保護確認"
+    },
+    "whatsNewV140PaidUpDesc": {
+        "message": "有効な月額充電中のクリエイターを期限切れまで自動的に許可する機能（許可リスト／ブロックリストより優先、いつでもオン／オフ切替可能）を追加し、ブロックリストと許可リストの切替時に明示的な確認ダイアログで誤操作を防止するようにしました。"
+    },
+    "whatsNewV140CleanUiTitle": {
+        "message": "旧 UI の削除、即時アイコンツールチップ、動画フラグメントクリーナーへの改称"
+    },
+    "whatsNewV140CleanUiDesc": {
+        "message": "旧フローティングポップアップおよび antd 依存関係をすべて軽量な Shadow-DOM ビューに置き換え、「動画クリーナー」を「動画フラグメントクリーナー」に改称するとともに、すべてのアイコンのみのボタンに即時ホバーツールチップを追加しました。"
+    },
+    "whatsNewV140StabilityTitle": {
+        "message": "サイドバーの操作性・余白および MV3 起動時の不具合を修正"
+    },
+    "whatsNewV140StabilityDesc": {
+        "message": "Bilibili 再生ページの右サイドバー内にある動画フラグメントパネルのクリック操作とネイティブの 18px 余白を復元し、MV3 でのスクリプト ID 重複登録による競合エラーを修正しました。"
+    },
+    "whatsNewV130Summary": {
+        "message": "ポータブルな JSON バックアップ、Chrome クラウドスナップショット、3ウェイマージ、リアルタイム同期ステータスを備えた独立の「クラウド同期とマージ」機能、およびテキストルールの種別間移動を追加しました。"
+    },
+    "whatsNewV130CloudMergeTitle": {
+        "message": "JSON バックアップ、Chrome クラウドスナップショット、3ウェイマージ"
+    },
+    "whatsNewV130CloudMergeDesc": {
+        "message": "異なるブラウザー間や本番版・開発版間でポータブルな JSON バックアップをエクスポート／インポートできるようになりました。リアルタイムの Chrome Sync と併用してバージョン管理された Chrome クラウドスナップショットを保存でき、対話式の3ウェイマージ画面で競合を解決できます。"
+    },
+    "whatsNewV130LiveSyncTitle": {
+        "message": "リアルタイム同期ステータスと専用クラウド同期メニュー"
+    },
+    "whatsNewV130LiveSyncDesc": {
+        "message": "オプションのサイドバーにある常駐ステータス表示や独立した「クラウド同期とマージ」ページから、Chrome Sync のリアルタイム動作状況、最終同期日時、クラウドとの分岐状態を確認できます。"
+    },
+    "whatsNewV130MoveRulesTitle": {
+        "message": "ルール種別間でのテキストルール移動"
+    },
+    "whatsNewV130MoveRulesDesc": {
+        "message": "任意のキーワードや正規表現ルールを、共通・コメント・ダイナミック投稿・動画タイトル・投稿者の各カテゴリ間で重複排除しつつ直接移動できるようになりました。"
+    },
+    "whatsNewV130HydrationTitle": {
+        "message": "再生ページの遅延 Vue 2 Hydration によるエラーを修正"
+    },
+    "whatsNewV130HydrationDesc": {
+        "message": "読み込みの遅い再生ページで Vue 2 SSR の Hydration 完了を確実に待機し、カテゴリタグとツールチップのマウントを遅延させることで、HierarchyRequestError の発生を防止しました。"
+    },
+    "whatsNewV120Summary": {
+        "message": "ポップアップの非表示項目インスペクター、ツールバーのリアルタイム件数バッジ、独立した充電専用クリーナー、および右サイドバーに馴染む動画フラグメントパネルを追加しました。"
+    },
+    "whatsNewV120PopupTitle": {
+        "message": "ポップアップの非表示項目インスペクターと件数バッジ"
+    },
+    "whatsNewV120PopupDesc": {
+        "message": "ツールバーバッジで現在のページのクリーンアップ件数を確認でき、ポップアップ内の各クリーナーグループを展開して非表示にしたアイコン、動画リンク、ダイナミック投稿を確認しつつ、リアルタイムでオン／オフを切り替えられます。"
+    },
+    "whatsNewV120ChargingTitle": {
+        "message": "独立した充電専用クリーナー"
+    },
+    "whatsNewV120ChargingDesc": {
+        "message": "充電専用フィルタリングを独立したサイドバーグループとスイッチに分離し、クリエイター単位で充電専用動画と充電専用ダイナミック投稿の両方を非表示にできるようにしました。"
+    },
+    "whatsNewV120SidebarTitle": {
+        "message": "再生ページ内蔵の右サイドバーフラグメントパネル"
+    },
+    "whatsNewV120SidebarDesc": {
+        "message": "動画セグメントの記録、チャプターからのワンクリック登録、コミュニティセグメント一覧、チャンネル許可リストを再生ページ右サイドバーのクリエイターカード直下に自然なスタイルで統合しました。"
+    },
+    "whatsNewV120StabilityTitle": {
+        "message": "再生ページの Hydration 安定性を向上"
+    },
+    "whatsNewV120StabilityDesc": {
+        "message": "再生ページ全体での Vue SSR Hydration 検出を強化し、サイドバーパネルのマウントが Bilibili の初期描画と競合しないようにしました。"
+    },
+    "whatsNewV110Summary": {
+        "message": "モジュールごとのスイッチを備えたカード型サイドバーグループ、トレンド検索・検索プレースホルダーのクリーナー、およびテキストルールと属性ルールの分割を導入しました。"
+    },
+    "whatsNewV110SidebarCardsTitle": {
+        "message": "カード型サイドバーとモジュール別スイッチ"
+    },
+    "whatsNewV110SidebarCardsDesc": {
+        "message": "サイドバーの各カード見出し横から UI クリーナー、コンテンツクリーナー、動画フラグメントクリーナーを直接オン／オフでき、タイトルバー・トップページ・動画ページ・ダイナミック・スペースの各専用サブページで管理できるようになりました。"
+    },
+    "whatsNewV110SearchCleanerTitle": {
+        "message": "検索ポップアップのトレンド検索・プレースホルダー除去"
+    },
+    "whatsNewV110SearchCleanerDesc": {
+        "message": "Bilibili 各ヘッダーのトレンド検索ワードやプロモーション検索プレースホルダーを非表示にしつつ、リアルタイムの入力補完候補とクリエイタースペース内検索はそのまま維持します。"
+    },
+    "whatsNewV110RulesSplitTitle": {
+        "message": "テキストルールと属性ルールの専用ページ化"
+    },
+    "whatsNewV110RulesSplitDesc": {
+        "message": "各テキストフィルタータブ内でカスタムキーワードや正規表現ルールを直接編集できるようになり、属性ルールで動画の最小再生時間を設定できるようになりました。"
+    },
+    "whatsNewV100Summary": {
+        "message": "対話式の UI クリーナー、コミュニティ連携の動画セグメントスキップ機能、および英語・繁体字中国語の完全ローカライズを備えた初回公開リリースです。"
+    },
+    "whatsNewV100CleanerTitle": {
+        "message": "対話式のページ要素・コンテンツクリーナー"
+    },
+    "whatsNewV100CleanerDesc": {
+        "message": "視覚的な図解トグルを使って、Bilibili のナビゲーションバー、フィード、再生ページ、コメント欄、ダイナミックタイムラインをすっきり整理できます。"
+    },
+    "whatsNewV100SkipperTitle": {
+        "message": "コミュニティ連携セグメントスキップと内蔵チャプター対応"
+    },
+    "whatsNewV100SkipperDesc": {
+        "message": "スポンサーセグメントの自動スキップ・ミュート・早送りに対応し、動画内蔵チャプターのワンクリック登録やキーボードによるコマ送りも利用できます。"
+    },
+    "whatsNewV100LocaleThemeTitle": {
+        "message": "英語・繁体字中国語対応と自動テーマ"
+    },
+    "whatsNewV100LocaleThemeDesc": {
+        "message": "画面のちらつきがないライト・ダーク・システム連動テーマと、英語・繁体字中国語のリアルタイム言語切替に対応しました。"
+    },
+    "bcSyncJsonTitle": {
+        "message": "JSON エクスポートとインポート"
+    },
+    "bcSyncJsonBadge": {
+        "message": "ポータブル"
+    },
+    "bcSyncJsonDesc": {
+        "message": "ブラウザー間や本番版・開発版間でルール、フィルター、ショートカットを移行できます。インポート時には3ウェイマージの確認画面が開きます。"
+    },
+    "bcSyncExportJson": {
+        "message": "JSON をエクスポート"
+    },
+    "bcSyncCopyJson": {
+        "message": "JSON をコピー"
+    },
+    "bcSyncImportFile": {
+        "message": "ファイルをインポート"
+    },
+    "bcSyncPasteJson": {
+        "message": "JSON を貼り付け"
+    },
+    "bcSyncPastePlaceholder": {
+        "message": "エクスポートした Bili-Cleaner JSON または chrome.storage.sync JSON をここに貼り付け..."
+    },
+    "bcSyncReviewMerge": {
+        "message": "確認してマージ"
+    },
+    "bcSyncCloudTitle": {
+        "message": "Chrome クラウドスナップショット"
+    },
+    "bcSyncCloudDesc": {
+        "message": "バージョン管理されたスナップショットを Chrome クラウドへアップロードするか、ダウンロードして現在の設定と3ウェイマージできます。"
+    },
+    "bcSyncChecking": {
+        "message": "確認中..."
+    },
+    "bcSyncCloudMetaSaved": {
+        "message": "$TIME$ に保存 · $COUNT$ 件の設定（$SIZE$）",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            },
+            "size": {
+                "content": "$3"
+            }
+        }
+    },
+    "bcSyncCloudMetaEmpty": {
+        "message": "Chrome クラウドスナップショットはまだ保存されていません。"
+    },
+    "bcSyncQuotaUsage": {
+        "message": "Chrome Sync 容量：$USED$ / $TOTAL$",
+        "placeholders": {
+            "used": {
+                "content": "$1"
+            },
+            "total": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcSyncUploadCloud": {
+        "message": "クラウドへアップロード"
+    },
+    "bcSyncUploading": {
+        "message": "アップロード中..."
+    },
+    "bcSyncDownloadCloud": {
+        "message": "ダウンロードしてマージ"
+    },
+    "bcSyncDownloading": {
+        "message": "ダウンロード中..."
+    },
+    "bcSyncClearCloud": {
+        "message": "スナップショットを削除"
+    },
+    "bcSyncIncludeUserId": {
+        "message": "エクスポートやアップロード時に匿名ユーザー ID を含める（他人と共有する場合はオフを推奨）"
+    },
+    "bcSyncBaseIndicator": {
+        "message": "3ウェイ基準：$TIME$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncBaseIndicatorDefault": {
+        "message": "3ウェイ基準：拡張機能の初期値"
+    },
+    "bcSyncBaseLastSynced": {
+        "message": "前回の同期（$TIME$）",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncBaseDefaults": {
+        "message": "拡張機能の初期値"
+    },
+    "bcSyncRelNone": {
+        "message": "スナップショットなし"
+    },
+    "bcSyncRelSynced": {
+        "message": "最新"
+    },
+    "bcSyncRelLocalAhead": {
+        "message": "ローカル変更あり"
+    },
+    "bcSyncRelCloudAhead": {
+        "message": "クラウド更新あり"
+    },
+    "bcSyncRelDiverged": {
+        "message": "分岐あり"
+    },
+    "bcSyncRelCorrupted": {
+        "message": "破損"
+    },
+    "bcSyncAlreadyIdentical": {
+        "message": "設定はすでに一致しているため、マージする必要はありません。"
+    },
+    "bcSyncToastExported": {
+        "message": "$COUNT$ 件の設定を JSON ファイルにエクスポートしました。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncToastCopied": {
+        "message": "設定 JSON をクリップボードにコピーしました。"
+    },
+    "bcSyncToastUploaded": {
+        "message": "設定スナップショットを Chrome クラウドへアップロードしました（$SIZE$）。",
+        "placeholders": {
+            "size": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncToastClearedCloud": {
+        "message": "Chrome クラウドスナップショットを削除しました。"
+    },
+    "bcSyncToastMerged": {
+        "message": "マージ後の設定変更 $COUNT$ 件を適用しました。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncToastMergedAndUploaded": {
+        "message": "$COUNT$ 件の変更を適用し、Chrome クラウドを更新しました。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncErrReadCloud": {
+        "message": "Chrome クラウドストレージを読み取れませんでした。"
+    },
+    "bcSyncErrNoCloud": {
+        "message": "Chrome クラウドに保存された設定スナップショットはまだありません。"
+    },
+    "bcSyncErrClipboard": {
+        "message": "クリップボードにアクセスできませんでした。代わりに「JSON をエクスポート」をご利用ください。"
+    },
+    "bcSyncErrReadFile": {
+        "message": "選択した JSON ファイルの読み込みに失敗しました。"
+    },
+    "bcSyncErrApply": {
+        "message": "マージした設定の適用に失敗しました。"
+    },
+    "bcSyncWorking": {
+        "message": "適用中..."
+    },
+    "bcSyncSectionAppearanceServer": {
+        "message": "外観・サーバー・データ"
+    },
+    "bcSyncSectionAccount": {
+        "message": "アカウント識別"
+    },
+    "bcSyncSourceCloud": {
+        "message": "Chrome クラウド"
+    },
+    "bcSyncSourceCloudUpload": {
+        "message": "アップロード前にマージ"
+    },
+    "bcSyncSourceJsonFile": {
+        "message": "JSON ファイル"
+    },
+    "bcSyncSourceJsonPaste": {
+        "message": "貼り付けた JSON"
+    },
+    "bcSyncStatusConflict": {
+        "message": "競合"
+    },
+    "bcSyncStatusAutoMerged": {
+        "message": "自動マージ"
+    },
+    "bcSyncStatusIncoming": {
+        "message": "取り込み変更"
+    },
+    "bcSyncStatusLocalOnly": {
+        "message": "ローカルのみ"
+    },
+    "bcSyncValueUnbound": {
+        "message": "未割り当て"
+    },
+    "bcSyncValueUnset": {
+        "message": "デフォルト"
+    },
+    "bcSyncValueEmpty": {
+        "message": "空"
+    },
+    "bcSyncObjectPropsCount": {
+        "message": "$COUNT$ フィールド",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncListCount": {
+        "message": "$COUNT$ 件",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncSettingChargingMode": {
+        "message": "充電専用リストモード"
+    },
+    "bcSyncSettingChargingList": {
+        "message": "充電専用クリエイターリスト"
+    },
+    "bcSyncSettingDisableSkipping": {
+        "message": "動画のスキップを一時停止"
+    },
+    "bcSyncSettingDefaultCategory": {
+        "message": "デフォルトの投稿カテゴリ"
+    },
+    "bcSyncSettingRenderChapters": {
+        "message": "セグメントをチャプターとして表示"
+    },
+    "bcSyncSettingShowSegmentChapterName": {
+        "message": "チャプターバーにセグメント名を表示"
+    },
+    "bcSyncSettingFetchWarning": {
+        "message": "セグメント取得失敗の警告を表示"
+    },
+    "bcSyncSettingCategorySelections": {
+        "message": "セグメントカテゴリ別の動作"
+    },
+    "bcSyncSettingBarColors": {
+        "message": "プログレスバーの色"
+    },
+    "bcSyncSettingSponsorRegexRules": {
+        "message": "カスタムスポンサー正規表現ルール"
+    },
+    "bcSyncSettingDynamicSponsorSelections": {
+        "message": "ダイナミックスポンサーの動作"
+    },
+    "bcSyncSettingDynamicSponsorColors": {
+        "message": "ダイナミックスポンサーバッジの色"
+    },
+    "bcSyncSettingDarkMode": {
+        "message": "ダークモード"
+    },
+    "bcSyncSettingServerPrefs": {
+        "message": "サーバーノード設定"
+    },
+    "bcSyncSettingCheckUnlisted": {
+        "message": "限定公開動画を確認"
+    },
+    "bcSyncSettingShortcutPopover": {
+        "message": "ショートカットポップオーバーを表示"
+    },
+    "bcSyncSettingUserId": {
+        "message": "匿名ユーザー ID"
+    },
+    "bcMergeTitle": {
+        "message": "設定の3ウェイマージ"
+    },
+    "bcMergeBaseMeta": {
+        "message": "基準：$BASE$",
+        "placeholders": {
+            "base": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcMergeIncomingMeta": {
+        "message": "取り込み元：$INCOMING$",
+        "placeholders": {
+            "incoming": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcMergeFilterAria": {
+        "message": "設定変更を絞り込み"
+    },
+    "bcMergeFilterAll": {
+        "message": "すべての変更"
+    },
+    "bcMergeFilterConflicts": {
+        "message": "競合"
+    },
+    "bcMergeFilterAuto": {
+        "message": "自動解決済み"
+    },
+    "bcMergeFilterEmpty": {
+        "message": "このフィルターカテゴリに差分はありません。"
+    },
+    "bcMergePresetSmart": {
+        "message": "スマート3ウェイ"
+    },
+    "bcMergePresetLocal": {
+        "message": "すべてローカル"
+    },
+    "bcMergePresetIncoming": {
+        "message": "すべて取り込み"
+    },
+    "bcMergeChoiceLocal": {
+        "message": "ローカル"
+    },
+    "bcMergeChoiceMerge": {
+        "message": "マージ"
+    },
+    "bcMergeChoiceIncoming": {
+        "message": "取り込み"
+    },
+    "bcMergeColBase": {
+        "message": "基準"
+    },
+    "bcMergeColLocal": {
+        "message": "ローカル（現在）"
+    },
+    "bcMergeColIncoming": {
+        "message": "取り込み側"
+    },
+    "bcMergeCombinedPreview": {
+        "message": "マージ結果（$COUNT$ 件）：",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcMergeUnresolvedHint": {
+        "message": "未解決の競合が $COUNT$ 件あります — 続行するには「ローカル」または「取り込み」を選択してください。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcMergeReadySummary": {
+        "message": "$CHANGED$ 件の変更を適用できます（$UNCHANGED$ 件は変更なし）。",
+        "placeholders": {
+            "changed": {
+                "content": "$1"
+            },
+            "unchanged": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcMergeApply": {
+        "message": "マージ設定を適用"
+    },
+    "bcMergeApplyAndUpload": {
+        "message": "適用してクラウドへアップロード"
+    },
+    "bcSyncStatusSrcLocal": {
+        "message": "ローカル変更"
+    },
+    "bcSyncStatusSrcRemote": {
+        "message": "別デバイスから同期"
+    },
+    "bcSyncStatusSrcBatch": {
+        "message": "設定をマージ済み"
+    },
+    "bcSyncStatusSrcCloudUpload": {
+        "message": "Chrome クラウドスナップショット"
+    },
+    "bcSyncStatusSrcCloudClear": {
+        "message": "クラウドスナップショット削除済み"
+    },
+    "bcSyncStatusSrcAuto": {
+        "message": "自動同期オン"
+    },
+    "bcSyncLiveSyncingShort": {
+        "message": "同期中..."
+    },
+    "bcSyncLiveSyncedShort": {
+        "message": "同期済み"
+    },
+    "bcSyncLiveRemoteShort": {
+        "message": "クラウドから更新"
+    },
+    "bcSyncLiveIdleShort": {
+        "message": "Chrome Sync"
+    },
+    "bcSyncLiveOfflineShort": {
+        "message": "オフライン · ローカル"
+    },
+    "bcSyncLiveCloudUpdateShort": {
+        "message": "クラウド更新あり"
+    },
+    "bcSyncLiveDivergedShort": {
+        "message": "クラウドと分岐"
+    },
+    "bcSyncLiveErrorShort": {
+        "message": "同期エラー"
+    },
+    "bcSyncLiveSyncingTitle": {
+        "message": "設定を Chrome に同期中..."
+    },
+    "bcSyncLiveSyncingPending": {
+        "message": "$COUNT$ 件の同期処理が進行中です",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcSyncLiveSyncingOne": {
+        "message": "変更を Chrome Sync ストレージに書き込んでいます"
+    },
+    "bcSyncLivePillSyncing": {
+        "message": "同期中"
+    },
+    "bcSyncLiveErrorTitle": {
+        "message": "Chrome Sync を確認してください"
+    },
+    "bcSyncLiveErrorDetail": {
+        "message": "前回の Chrome Sync への書き込みに失敗しました。"
+    },
+    "bcSyncLivePillError": {
+        "message": "エラー"
+    },
+    "bcSyncLiveOfflineTitle": {
+        "message": "オフライン — 変更はローカルに保存済み"
+    },
+    "bcSyncLiveOfflineDetail": {
+        "message": "オンラインに戻ると、Chrome が設定を自動的に同期します。"
+    },
+    "bcSyncLivePillOffline": {
+        "message": "オフライン"
+    },
+    "bcSyncLiveDivergedTitle": {
+        "message": "ライブ同期有効 · クラウドスナップショットと分岐"
+    },
+    "bcSyncLiveDivergedDetail": {
+        "message": "ローカル設定と Chrome クラウドスナップショットの両方に変更があります — 「ダウンロードしてマージ」をクリックして確認してください。"
+    },
+    "bcSyncLiveCloudUpdateTitle": {
+        "message": "ライブ同期有効 · クラウドスナップショット更新あり"
+    },
+    "bcSyncLiveCloudUpdateDetail": {
+        "message": "より新しい Chrome クラウドスナップショットがあります — 「ダウンロードしてマージ」をクリックして確認してください。"
+    },
+    "bcSyncLiveRemoteTitle": {
+        "message": "Chrome Sync から更新されました"
+    },
+    "bcSyncLiveSyncedTitle": {
+        "message": "すべての設定が同期済みです"
+    },
+    "bcSyncLiveLastSyncedMeta": {
+        "message": "最終同期 $TIME$ · $SOURCE$",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "source": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcSyncLiveIdleTitle": {
+        "message": "Chrome ライブ同期が有効"
+    },
+    "bcSyncLiveIdleDetail": {
+        "message": "設定の変更はサインイン済みの Chrome ブラウザー間で自動的に同期されます。"
+    },
+    "bcSyncLivePillActive": {
+        "message": "ライブ同期"
+    },
+    "bcSyncSidebarOpenHint": {
+        "message": "クラウド同期とマージを開く"
+    },
+    "bcSyncSettingChargingPaidAutoAllow": {
+        "message": "課金済みクリエイターを期限まで自動許可"
+    },
+    "bcChargingModeConfirmTitle": {
+        "message": "充電専用クリーンモードを切り替えますか？"
+    },
+    "bcChargingSwitchToAllowImpact": {
+        "message": "許可リストに登録されているクリエイターを除き、Bilibili 全体のすべてのクリエイターの充電専用動画、ダイナミック投稿、スペースフィルターが非表示になります。"
+    },
+    "bcChargingSwitchToAllowListWarn": {
+        "message": "現在のリストには $COUNT$ 人のクリエイターが登録されています。切り替えると、これらのクリエイターは直ちにブロック対象ではなく「許可」として扱われます。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingSwitchToBlockImpact": {
+        "message": "全体非表示が停止され、ブロックリストに明示的に登録されているクリエイターを除き、Bilibili 全体で充電専用コンテンツが表示されるようになります。"
+    },
+    "bcChargingSwitchToBlockListWarn": {
+        "message": "現在のリストには $COUNT$ 人のクリエイターが登録されています。切り替えると、これらのクリエイターは直ちに許可対象ではなく「ブロック」として扱われます。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingConfirmSwitchToAllow": {
+        "message": "許可リストに切り替え"
+    },
+    "bcChargingConfirmSwitchToBlock": {
+        "message": "ブロックリストに切り替え"
+    },
+    "bcChargingModeConfirmPaidNote": {
+        "message": "自動検出された有効な課金済みクリエイター $COUNT$ 人は、期限切れまで引き続き許可されます。",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingModeConfirmAck": {
+        "message": "これにより Bilibili 全体での充電専用コンテンツの非表示動作が直ちに変更されることを理解しました。"
+    },
+    "bcChargingPaidTitle": {
+        "message": "自動検出された課金済みクリエイター"
+    },
+    "bcChargingPaidOverrideBadge": {
+        "message": "許可・ブロックリストより優先"
+    },
+    "bcChargingPaidDesc": {
+        "message": "Bilibili で月額充電中のクリエイターを自動検出し、各サブスクリプションの期限が切れるまで充電専用コンテンツを表示許可のまま維持します。有効な課金済みクリエイターは許可リストとブロックリストの両方より優先されます。"
+    },
+    "bcChargingPaidDisabledBanner": {
+        "message": "課金済みクリエイターの自動許可は無効です。上記のブロックリストまたは許可リストがすべてのクリエイターに厳密に適用されます。"
+    },
+    "bcChargingPaidStatusNever": {
+        "message": "未同期"
+    },
+    "bcChargingPaidStatusSyncing": {
+        "message": "Bilibili の月額充電状況を確認中..."
+    },
+    "bcChargingPaidStatusLoggedOut": {
+        "message": "Bilibili にログインしていません — ログインすると課金済みクリエイターを自動検出できます。"
+    },
+    "bcChargingPaidStatusError": {
+        "message": "同期に失敗しました — しばらくしてから再試行してください。"
+    },
+    "bcChargingPaidStatusErrorDetail": {
+        "message": "同期に失敗しました：$ERROR$",
+        "placeholders": {
+            "error": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingPaidStatusSynced": {
+        "message": "$TIME$ に同期 · $COUNT$ 人有効",
+        "placeholders": {
+            "time": {
+                "content": "$1"
+            },
+            "count": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcChargingPaidSyncNow": {
+        "message": "今すぐ同期"
+    },
+    "bcChargingPaidSyncingBtn": {
+        "message": "同期中..."
+    },
+    "bcChargingPaidSyncShort": {
+        "message": "同期"
+    },
+    "bcChargingPaidClearExpired": {
+        "message": "期限切れを削除"
+    },
+    "bcChargingPaidEmpty": {
+        "message": "有効な課金済み（月額充電）クリエイターはまだ検出されていません。「今すぐ同期」をクリックしてログイン中の Bilibili アカウントを確認してください。"
+    },
+    "bcChargingPaidEmptyLoggedOut": {
+        "message": "このブラウザーで Bilibili にログインしてから、「今すぐ同期」をクリックして有効な月額充電クリエイターを検出してください。"
+    },
+    "bcChargingPaidAutoRenew": {
+        "message": "自動更新"
+    },
+    "bcChargingPaidExpired": {
+        "message": "期限切れ"
+    },
+    "bcChargingPaidExpiredOn": {
+        "message": "$DATE$ に期限切れ",
+        "placeholders": {
+            "date": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingPaidDaysLeft": {
+        "message": "残り $DAYS$ 日",
+        "placeholders": {
+            "days": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingPaidHoursLeft": {
+        "message": "残り $HOURS$ 時間",
+        "placeholders": {
+            "hours": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingPaidUnderHourLeft": {
+        "message": "残り 1 時間未満"
+    },
+    "bcChargingPaidUntilWithLeft": {
+        "message": "$DATE$ まで · $LEFT$",
+        "placeholders": {
+            "date": {
+                "content": "$1"
+            },
+            "left": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcChargingPaidToastSynced": {
+        "message": "有効な課金済みクリエイターを $COUNT$ 人検出しました",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcChargingPaidToastLoggedOut": {
+        "message": "課金済みクリエイターを検出するには Bilibili にログインしてください"
+    },
+    "bcChargingPaidToastError": {
+        "message": "Bilibili からの課金済みクリエイター同期に失敗しました"
+    },
+    "bcChargingPaidToastClearedExpired": {
+        "message": "期限切れの課金済みクリエイターを削除しました"
+    },
+    "bcChargingPaidToastClearedAll": {
+        "message": "検出済みの課金済みクリエイターリストをクリアしました"
+    },
+    "bcToggleChargingPaid": {
+        "message": "課金済みクリエイターの自動許可を切替"
+    },
+    "bcPopupChargingPaidUntil": {
+        "message": "課金済み · $DATE$ まで許可",
+        "placeholders": {
+            "date": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcPopupChargingPaidCount": {
+        "message": "課金済みクリエイター（$COUNT$）",
+        "placeholders": {
+            "count": {
+                "content": "$1"
+            }
+        }
+    },
+    "bcPopupChargingPaidDisabled": {
+        "message": "優先許可オフ — リストルールを厳密に適用します。"
+    },
+    "bcPopupChargingPaidLoggedOut": {
+        "message": "検出するには Bilibili にログインしてください。"
+    },
+    "bcPopupChargingPaidOverrideHint": {
+        "message": "期限までブロック・許可リストより優先されます。"
+    },
+    "bcPopupChargingPaidEmpty": {
+        "message": "有効な課金済みクリエイターは検出されていません。"
+    },
+    "bcTextRulesViewModeAria": {
+        "message": "テキストルール表示モード"
+    },
+    "bcRulesViewList": {
+        "message": "リスト表示"
+    },
+    "bcRulesViewCards": {
+        "message": "コンパクトカード表示"
+    },
+    "bcToggleCreatorTypesFeature": {
+        "message": "クリエイター種別を有効にする"
+    },
+    "bcToggleChargingFeature": {
+        "message": "充電専用ルールを有効にする"
+    },
+    "bcTabCreatorTypes": {
+        "message": "クリエイター種別"
+    },
+    "bcSubtitleCreatorTypes": {
+        "message": "クリエイターの種別をマークし、コミュニティ共有タグに投票して、Bilibili 全体で該当クリエイターにバッジ表示や非表示を適用できます。"
+    },
+    "bcHiddenReasonCreatorType": {
+        "message": "クリエイター種別"
+    },
+    "bcCreatorTypeMarketing": {
+        "message": "マーケティング / コンテンツファーム"
+    },
+    "bcCreatorTypeMarketingDesc": {
+        "message": "量産型のマーケティングアカウント、定型テンプレート解説、インプレッション稼ぎ系アカウント。"
+    },
+    "bcCreatorTypeAiSlop": {
+        "message": "低品質 AI 量産"
+    },
+    "bcCreatorTypeAiSlopDesc": {
+        "message": "粗雑な AI 生成ナレーション、台本、または合成動画の量産スパム。"
+    },
+    "bcCreatorTypeClickbait": {
+        "message": "釣りタイトル / 煽り"
+    },
+    "bcCreatorTypeClickbaitDesc": {
+        "message": "誤解を招くサムネイル、誇張した釣りタイトル、意図的に怒りや対立を煽る投稿。"
+    },
+    "bcCreatorTypeReuploader": {
+        "message": "無断転載 / 切り抜き量産"
+    },
+    "bcCreatorTypeReuploaderDesc": {
+        "message": "クレジットなしの無断転載アカウント、盗用まとめ動画、低品質な切り抜き量産チャンネル。"
+    },
+    "bcCreatorTypeHeavyAd": {
+        "message": "過剰広告 / 案件中心"
+    },
+    "bcCreatorTypeHeavyAdDesc": {
+        "message": "ステルスマーケティング、案件紹介、商品宣伝を中心とするチャンネル。"
+    },
+    "bcCreatorTypeDrama": {
+        "message": "炎上・ゴシップ系"
+    },
+    "bcCreatorTypeDramaDesc": {
+        "message": "根拠のない噂話、暴露系ゴシップ、意図的にクリエイター間の炎上を煽るチャンネル。"
+    },
+    "bcCreatorTypeNsfwBait": {
+        "message": "過激サムネ・扇情系"
+    },
+    "bcCreatorTypeNsfwBaitDesc": {
+        "message": "きわどい暗示的なサムネイルや、扇情的な釣りを繰り返すコンテンツ。"
+    },
+    "bcCreatorTypeActionOff": {
+        "message": "オフ"
+    },
+    "bcCreatorTypeActionBadge": {
+        "message": "バッジ表示"
+    },
+    "bcCreatorTypeActionHide": {
+        "message": "非表示"
+    },
+    "bcCreatorTypesActionsTitle": {
+        "message": "コミュニティのクリエイター種別ごとの動作"
+    },
+    "bcCreatorTypesActionsDesc": {
+        "message": "コミュニティによってマークされた各クリエイター種別について、フィード・検索・ダイナミック上でコンテンツを非表示にするか、インラインバッジを表示するか、無視するかを設定します。"
+    },
+    "bcCreatorTypesActionsSummary": {
+        "message": "$HIDE$ 件非表示 · $BADGE$ 件バッジ表示",
+        "placeholders": {
+            "hide": {
+                "content": "$1"
+            },
+            "badge": {
+                "content": "$2"
+            }
+        }
+    },
+    "bcCreatorTypesAllBadge": {
+        "message": "すべてバッジ表示"
+    },
+    "bcCreatorTypesAllOff": {
+        "message": "すべてオフ"
+    },
+    "bcCreatorTypeMinVotesTitle": {
+        "message": "最小コミュニティ票数"
+    },
+    "bcCreatorTypeMinVotesDesc": {
+        "message": "他のユーザーのマークを適用するために必要なコミュニティ純票数の下限です。自分のマークは直ちにローカル適用され、反対票を投じたマークはローカルで抑制されます。"
+    },
+    "bcCreatorTypeMinVotesCustom": {
+        "message": "カスタム"
+    },
+    "bcCreatorTypeLookupTitle": {
+        "message": "クリエイターを検索してマーク"
+    },
+    "bcCreatorTypeLookupDesc": {
+        "message": "Bilibili のスペース URL または UID を貼り付けると、コミュニティのマーク確認、正確性の投票、新しいクリエイター種別タグの共有ができます。"
+    },
+    "bcCreatorTypeSharedBadge": {
+        "message": "コミュニティ共有"
+    },
+    "bcCreatorTypeLookupPlaceholder": {
+        "message": "UID または space.bilibili.com/123456"
+    },
+    "bcCreatorTypeNameOptional": {
+        "message": "クリエイター名（任意）"
+    },
+    "bcCreatorTypeLookupBtn": {
+        "message": "検索"
+    },
+    "bcCreatorTypeSearching": {
+        "message": "検索中..."
+    },
+    "bcCreatorTypeLookupInvalid": {
+        "message": "有効な数値の Bilibili UID または space.bilibili.com の URL を入力してください。"
+    },
+    "bcCreatorTypeLookupNoMarks": {
+        "message": "このクリエイターにはまだコミュニティマークがありません。下の種別をクリックしてマークを共有できます。"
+    },
+    "bcCreatorTypeLoadingMarks": {
+        "message": "コミュニティマークを確認中..."
+    },
+    "bcCreatorTypeMarkHeading": {
+        "message": "クリエイター種別をマーク（共有）"
+    },
+    "bcCreatorTypeSharedOk": {
+        "message": "保存してコミュニティに共有しました。"
+    },
+    "bcCreatorTypeUsernameRequired": {
+        "message": "ローカルに保存しました。他のユーザーと共有するにはコミュニティニックネームを設定してください。"
+    },
+    "bcCreatorTypeUsernamePlaceholder": {
+        "message": "コミュニティニックネームを入力..."
+    },
+    "bcCreatorTypeUsernameSaveShare": {
+        "message": "保存して共有"
+    },
+    "bcCreatorTypeUsernameSaved": {
+        "message": "ニックネームを保存しました。"
+    },
+    "bcCreatorTypeUsernameFailed": {
+        "message": "ニックネームを保存できませんでした。別の名前でお試しください。"
+    },
+    "bcCreatorTypeLocalFallback": {
+        "message": "ローカルに保存しました。現在サーバーと同期できませんでした。"
+    },
+    "bcCreatorTypeVoteUndone": {
+        "message": "マークを取り消しました。"
+    },
+    "bcCreatorTypeUpvoted": {
+        "message": "賛成票を投じました。"
+    },
+    "bcCreatorTypeDownvoted": {
+        "message": "反対票を投じ、ローカルで抑制しました。"
+    },
+    "bcCreatorTypeUpvoteTip": {
+        "message": "賛成（+1）"
+    },
+    "bcCreatorTypeDownvoteTip": {
+        "message": "反対（-1）"
+    },
+    "bcCreatorTypeUndoVoteTip": {
+        "message": "投票を取り消す"
+    },
+    "bcCreatorTypeYourMarksTitle": {
+        "message": "マーク・投票したクリエイター"
+    },
+    "bcCreatorTypeYourMarksDesc": {
+        "message": "賛成したマークは直ちにローカルで適用され、反対したマークは他のユーザーが賛成していても自分の環境では抑制されます。"
+    },
+    "bcCreatorTypeYourMarksEmpty": {
+        "message": "まだマークまたは投票したクリエイターはいません。"
+    },
+    "bcCreatorTypeLocalUp": {
+        "message": "マーク済み（+1）"
+    },
+    "bcCreatorTypeLocalDown": {
+        "message": "抑制済み（-1）"
+    },
+    "bcCreatorTypeExemptBtn": {
+        "message": "除外"
+    },
+    "bcCreatorTypeExemptActive": {
+        "message": "除外済み"
+    },
+    "bcCreatorTypeExemptAddBtn": {
+        "message": "除外リストに追加"
+    },
+    "bcCreatorTypeExemptRemoveBtn": {
+        "message": "除外を解除"
+    },
+    "bcCreatorTypeExemptRemoveTip": {
+        "message": "除外リストから削除"
+    },
+    "bcCreatorTypeExemptListTitle": {
+        "message": "個人の除外クリエイター"
+    },
+    "bcCreatorTypeExemptListDesc": {
+        "message": "このリストに登録されたクリエイターの動画やダイナミック投稿は、クリエイター種別によって非表示にされることはありません（インラインバッジは引き続き表示されます）。"
+    },
+    "bcCreatorTypeExemptPlaceholder": {
+        "message": "除外する UID または space.bilibili.com/123456 を入力..."
+    },
+    "bcCreatorTypeExemptEmpty": {
+        "message": "除外クリエイターはまだ登録されていません。"
+    },
+    "bcSyncSettingCreatorTypeActions": {
+        "message": "クリエイター種別の動作"
+    },
+    "bcSyncSettingCreatorTypeMinVotes": {
+        "message": "クリエイター種別の最小票数"
+    },
+    "bcSyncSettingCreatorTypeLocalMarks": {
+        "message": "個人のクリエイター種別マーク"
+    },
+    "bcSyncSettingCreatorTypeAllowList": {
+        "message": "クリエイター種別の除外リスト"
+    }
+}

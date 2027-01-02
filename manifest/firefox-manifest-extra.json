@@ -87,7 +87,9 @@
     "content.css",
     "js/document.js",
     "_locales/en/messages.json",
-    "_locales/zh_TW/messages.json"
+    "_locales/zh_TW/messages.json",
+    "_locales/zh_HK/messages.json",
+    "_locales/ja/messages.json"
   ],
   "browser_specific_settings": {
     "gecko": {

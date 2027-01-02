@@ -83,6 +83,7 @@ const TAB_HASH_ALIASES: Record<string, string> = {
     "content-filters": "attribute-rules",
     filters: "attribute-rules",
     attributes: "attribute-rules",
+    "creator-cleaner": "creator-types",
     "charging-cleaner": "charging-rules",
     charging: "charging-rules",
     "charge-only": "charging-rules",
@@ -123,31 +124,29 @@ function isCleanerTabId(value: string | null | undefined): value is CleanerTabId
 type CleanerModuleGroup =
     | "ui-cleaner"
     | "content-cleaner"
-    | "charging-cleaner"
-    | "creator-types-cleaner"
+    | "creator-cleaner"
     | "video-cleaner";
 
 function isCleanerModuleGroup(value: string | null | undefined): value is CleanerModuleGroup {
     return (
         value === "ui-cleaner" ||
         value === "content-cleaner" ||
-        value === "charging-cleaner" ||
-        value === "creator-types-cleaner" ||
+        value === "creator-cleaner" ||
         value === "video-cleaner"
     );
 }
 
 function isModuleGroupEnabled(group: CleanerModuleGroup): boolean {
-    if (!Config.config) return true;
+    if (!Config.config) {
+        return true;
+    }
     switch (group) {
         case "ui-cleaner":
             return Config.config.enableUiCleaner !== false;
         case "content-cleaner":
             return Config.config.enableContentCleaner !== false;
-        case "charging-cleaner":
-            return Config.config.cleanerHideChargingVideos !== false;
-        case "creator-types-cleaner":
-            return Config.config.cleanerEnableCreatorTypes !== false;
+        case "creator-cleaner":
+            return Config.config.enableCreatorCleaner !== false;
         case "video-cleaner":
             return !Config.config.disableSkipping;
         default:
@@ -156,7 +155,9 @@ function isModuleGroupEnabled(group: CleanerModuleGroup): boolean {
 }
 
 function setModuleGroupEnabled(group: CleanerModuleGroup, enabled: boolean): void {
-    if (!Config.config) return;
+    if (!Config.config) {
+        return;
+    }
     switch (group) {
         case "ui-cleaner":
             Config.config.enableUiCleaner = enabled;
@@ -164,11 +165,16 @@ function setModuleGroupEnabled(group: CleanerModuleGroup, enabled: boolean): voi
         case "content-cleaner":
             Config.config.enableContentCleaner = enabled;
             break;
-        case "charging-cleaner":
-            Config.config.cleanerHideChargingVideos = enabled;
-            break;
-        case "creator-types-cleaner":
-            Config.config.cleanerEnableCreatorTypes = enabled;
+        case "creator-cleaner":
+            Config.config.enableCreatorCleaner = enabled;
+            if (
+                enabled &&
+                Config.config.cleanerEnableCreatorTypes === false &&
+                Config.config.cleanerHideChargingVideos === false
+            ) {
+                Config.config.cleanerEnableCreatorTypes = true;
+                Config.config.cleanerHideChargingVideos = true;
+            }
             break;
         case "video-cleaner":
             Config.config.disableSkipping = !enabled;
@@ -706,8 +712,7 @@ function optionsConfigUpdateListener(changes: StorageChangesObject) {
     if (
         "enableUiCleaner" in changes ||
         "enableContentCleaner" in changes ||
-        "cleanerHideChargingVideos" in changes ||
-        "cleanerEnableCreatorTypes" in changes ||
+        "enableCreatorCleaner" in changes ||
         "disableSkipping" in changes
     ) {
         syncSidebarModuleStatesFn?.(true, false);

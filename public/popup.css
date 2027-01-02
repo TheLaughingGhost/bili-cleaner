@@ -1336,15 +1336,28 @@ a.sbHiddenOriginUpName:hover {
 	gap: 8px;
 }
 
-.sbCreatorTypesCurrent-head {
+.sbCreatorTypesCurrent-head,
+.sbCreatorCleanerCurrent-head {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
-	padding: 7px 9px;
+	flex-direction: column;
+	gap: 7px;
+	padding: 8px 9px;
 	border-radius: 10px;
 	border: 1px solid var(--sb-border-color);
 	background: var(--sb-surface-recessed);
+}
+
+.sbCreatorCleanerCurrent-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.sbCreatorCleanerCurrent-actions .sbChargingCurrent-btn {
+	flex: 1 1 auto;
+	justify-content: center;
+	text-align: center;
 }
 
 .sbCreatorTypesHint {

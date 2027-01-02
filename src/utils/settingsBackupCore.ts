@@ -15,8 +15,8 @@ export const MAX_CLOUD_CHUNKS = 14;
 export type SettingsSectionId =
     | "ui-cleaner"
     | "text-rules"
-    | "attribute-charging"
-    | "creator-types"
+    | "attribute-rules"
+    | "creator-cleaner"
     | "video-skipper"
     | "shortcuts"
     | "appearance-server"
@@ -25,8 +25,8 @@ export type SettingsSectionId =
 export const SETTINGS_SECTION_ORDER: readonly SettingsSectionId[] = [
     "ui-cleaner",
     "text-rules",
-    "attribute-charging",
-    "creator-types",
+    "attribute-rules",
+    "creator-cleaner",
     "video-skipper",
     "shortcuts",
     "appearance-server",
@@ -93,20 +93,21 @@ export const PORTABLE_SETTING_DEFS: readonly PortableSettingDef[] = [
     { key: "cleanerCustomUpPatterns", section: "text-rules", kind: "string-list", labelKey: "bcGroupUp", defaultLabel: "Uploaders Rules" },
     { key: "cleanerTextRulesViewMode", section: "text-rules", kind: "string", labelKey: "bcTextRulesViewModeAria", defaultLabel: "Text Rules View Mode" },
 
-    // Attribute & Charge-Only
-    { key: "cleanerFilterShortVideos", section: "attribute-charging", kind: "boolean", labelKey: "bcFilterShortVideosTitle", defaultLabel: "Filter Short Videos by Duration" },
-    { key: "cleanerMinVideoDuration", section: "attribute-charging", kind: "number", labelKey: "bcMinDurationTitle", defaultLabel: "Minimum Video Duration" },
-    { key: "cleanerHideChargingVideos", section: "attribute-charging", kind: "boolean", labelKey: "optionsGroupChargingCleaner", defaultLabel: "Charge-Only Cleaner" },
-    { key: "cleanerChargingListMode", section: "attribute-charging", kind: "string", labelKey: "bcSyncSettingChargingMode", defaultLabel: "Charge-Only List Mode" },
-    { key: "cleanerChargingUpList", section: "attribute-charging", kind: "charging-list", labelKey: "bcSyncSettingChargingList", defaultLabel: "Charge-Only Creator List" },
-    { key: "cleanerChargingPaidAutoAllow", section: "attribute-charging", kind: "boolean", labelKey: "bcSyncSettingChargingPaidAutoAllow", defaultLabel: "Auto-Allow Paid Creators Until Expiry" },
+    // Attribute Rules
+    { key: "cleanerFilterShortVideos", section: "attribute-rules", kind: "boolean", labelKey: "bcFilterShortVideosTitle", defaultLabel: "Filter Short Videos by Duration" },
+    { key: "cleanerMinVideoDuration", section: "attribute-rules", kind: "number", labelKey: "bcMinDurationTitle", defaultLabel: "Minimum Video Duration" },
 
-    // Creator Types Cleaner
-    { key: "cleanerEnableCreatorTypes", section: "creator-types", kind: "boolean", labelKey: "optionsGroupCreatorTypesCleaner", defaultLabel: "Creator Types Cleaner" },
-    { key: "cleanerCreatorTypeActions", section: "creator-types", kind: "object", labelKey: "bcSyncSettingCreatorTypeActions", defaultLabel: "Creator Type Actions" },
-    { key: "cleanerCreatorTypeMinVotes", section: "creator-types", kind: "number", labelKey: "bcSyncSettingCreatorTypeMinVotes", defaultLabel: "Creator Type Minimum Votes" },
-    { key: "cleanerCreatorTypeLocalMarks", section: "creator-types", kind: "creator-local-marks", labelKey: "bcSyncSettingCreatorTypeLocalMarks", defaultLabel: "Personal Creator Type Marks" },
-    { key: "cleanerCreatorTypeAllowList", section: "creator-types", kind: "charging-list", labelKey: "bcSyncSettingCreatorTypeAllowList", defaultLabel: "Creator Types Exempt List" },
+    // Creator Cleaner (Creator Types & Charge-Only)
+    { key: "enableCreatorCleaner", section: "creator-cleaner", kind: "boolean", labelKey: "optionsGroupCreatorCleaner", defaultLabel: "Creator Cleaner" },
+    { key: "cleanerEnableCreatorTypes", section: "creator-cleaner", kind: "boolean", labelKey: "bcTabCreatorTypes", defaultLabel: "Creator Types" },
+    { key: "cleanerCreatorTypeActions", section: "creator-cleaner", kind: "object", labelKey: "bcSyncSettingCreatorTypeActions", defaultLabel: "Creator Type Actions" },
+    { key: "cleanerCreatorTypeMinVotes", section: "creator-cleaner", kind: "number", labelKey: "bcSyncSettingCreatorTypeMinVotes", defaultLabel: "Creator Type Minimum Votes" },
+    { key: "cleanerCreatorTypeLocalMarks", section: "creator-cleaner", kind: "creator-local-marks", labelKey: "bcSyncSettingCreatorTypeLocalMarks", defaultLabel: "Personal Creator Type Marks" },
+    { key: "cleanerCreatorTypeAllowList", section: "creator-cleaner", kind: "charging-list", labelKey: "bcSyncSettingCreatorTypeAllowList", defaultLabel: "Creator Types Exempt List" },
+    { key: "cleanerHideChargingVideos", section: "creator-cleaner", kind: "boolean", labelKey: "bcTabChargingRules", defaultLabel: "Charge-Only Rules" },
+    { key: "cleanerChargingListMode", section: "creator-cleaner", kind: "string", labelKey: "bcSyncSettingChargingMode", defaultLabel: "Charge-Only List Mode" },
+    { key: "cleanerChargingUpList", section: "creator-cleaner", kind: "charging-list", labelKey: "bcSyncSettingChargingList", defaultLabel: "Charge-Only Creator List" },
+    { key: "cleanerChargingPaidAutoAllow", section: "creator-cleaner", kind: "boolean", labelKey: "bcSyncSettingChargingPaidAutoAllow", defaultLabel: "Auto-Allow Paid Creators Until Expiry" },
 
     // Video Fragments Cleaner & Skipper
     { key: "disableSkipping", section: "video-skipper", kind: "boolean", labelKey: "bcSyncSettingDisableSkipping", defaultLabel: "Pause Video Skipping" },

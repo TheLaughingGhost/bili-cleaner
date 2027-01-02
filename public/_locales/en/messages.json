@@ -2206,6 +2206,12 @@
     "languageZhTW": {
         "message": "Traditional Chinese (zh-TW)"
     },
+    "languageZhHK": {
+        "message": "Traditional Chinese (zh-HK)"
+    },
+    "languageJa": {
+        "message": "Japanese (ja)"
+    },
     "builtinFragmentsTitle": {
         "message": "Mark Built-in Chapter"
     },
@@ -2227,8 +2233,8 @@
     "optionsGroupContentCleaner": {
         "message": "Content Cleaner"
     },
-    "optionsGroupChargingCleaner": {
-        "message": "Charge-Only Cleaner"
+    "optionsGroupCreatorCleaner": {
+        "message": "Creator Cleaner"
     },
     "optionsGroupVideoCleaner": {
         "message": "Video Fragments Cleaner"
@@ -2242,8 +2248,8 @@
     "bcToggleContentCleaner": {
         "message": "Toggle Content Cleaner"
     },
-    "bcToggleChargingCleaner": {
-        "message": "Toggle Charge-Only Cleaner"
+    "bcToggleCreatorCleaner": {
+        "message": "Toggle Creator Cleaner"
     },
     "bcToggleVideoCleaner": {
         "message": "Toggle Video Fragments Cleaner"
@@ -2496,7 +2502,7 @@
         "message": "Attribute Rules"
     },
     "bcTabChargingRules": {
-        "message": "Creator Rules"
+        "message": "Charge-Only Rules"
     },
     "bcSubtitleTextRules": {
         "message": "Filter comments, dynamic posts, video titles, and uploaders with keywords or regular expressions."
@@ -2770,8 +2776,8 @@
     "bcPopupHiddenContentEmpty": {
         "message": "No content items hidden on this page."
     },
-    "bcPopupHiddenChargingEmpty": {
-        "message": "No charge-only items hidden on this page."
+    "bcPopupHiddenCreatorEmpty": {
+        "message": "No creator-filtered items hidden on this page."
     },
     "bcPopupHiddenVideoEmpty": {
         "message": "No video segments active on this page."
@@ -3204,9 +3210,6 @@
     },
     "bcSyncWorking": {
         "message": "Applying..."
-    },
-    "bcSyncSectionAttributeCharging": {
-        "message": "Attribute & Charge-Only Rules"
     },
     "bcSyncSectionAppearanceServer": {
         "message": "Appearance, Server & Data"
@@ -3686,20 +3689,17 @@
     "bcRulesViewCards": {
         "message": "Compact cards view"
     },
-    "optionsGroupCreatorTypesCleaner": {
-        "message": "Creator Types Cleaner"
+    "bcToggleCreatorTypesFeature": {
+        "message": "Enable Creator Types"
     },
-    "bcToggleCreatorTypesCleaner": {
-        "message": "Toggle Creator Types Cleaner"
+    "bcToggleChargingFeature": {
+        "message": "Enable Charge-Only Rules"
     },
     "bcTabCreatorTypes": {
         "message": "Creator Types"
     },
     "bcSubtitleCreatorTypes": {
         "message": "Mark creator categories, vote on shared community tags, and label or hide matching creators across Bilibili."
-    },
-    "bcPopupHiddenCreatorTypesEmpty": {
-        "message": "No creator-type items hidden on this page."
     },
     "bcHiddenReasonCreatorType": {
         "message": "Creator type"
@@ -3889,7 +3889,7 @@
         "message": "Personal Exempt Creators"
     },
     "bcCreatorTypeExemptListDesc": {
-        "message": "Creators in this list will never have their videos or dynamic posts hidden by Creator Types Cleaner (inline badges can still show)."
+        "message": "Creators in this list will never have their videos or dynamic posts hidden by Creator Types (inline badges can still show)."
     },
     "bcCreatorTypeExemptPlaceholder": {
         "message": "Add UID or space.bilibili.com/123456 to exempt..."

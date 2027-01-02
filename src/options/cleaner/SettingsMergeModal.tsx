@@ -46,10 +46,10 @@ function getSectionLabel(section: SettingsSectionId): string {
             return t("optionsGroupUiCleaner", "UI Cleaner");
         case "text-rules":
             return t("bcTabTextRules", "Text Rules");
-        case "attribute-charging":
-            return t("bcSyncSectionAttributeCharging", "Attribute & Charge-Only Rules");
-        case "creator-types":
-            return t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner");
+        case "attribute-rules":
+            return t("bcTabAttributeRules", "Attribute Rules");
+        case "creator-cleaner":
+            return t("optionsGroupCreatorCleaner", "Creator Cleaner");
         case "video-skipper":
             return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         case "shortcuts":
@@ -205,6 +205,12 @@ function formatScalarPreview(entry: MergeDiffEntry, value: unknown): string {
                 }
                 if (str === "zh_TW") {
                     return t("languageZhTW", "Traditional Chinese (zh-TW)");
+                }
+                if (str === "zh_HK") {
+                    return t("languageZhHK", "Traditional Chinese (zh-HK)");
+                }
+                if (str === "ja") {
+                    return t("languageJa", "Japanese (ja)");
                 }
                 return t("languageAuto", "Auto (Browser)");
             }

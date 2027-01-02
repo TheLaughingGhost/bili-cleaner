@@ -649,7 +649,11 @@ export function CleanerPreferences({
         if (activeTab !== "charging-rules") {
             return;
         }
-        if (Config.config.cleanerHideChargingVideos === false || Config.config.cleanerChargingPaidAutoAllow === false) {
+        if (
+            Config.config.enableCreatorCleaner === false ||
+            Config.config.cleanerHideChargingVideos === false ||
+            Config.config.cleanerChargingPaidAutoAllow === false
+        ) {
             return;
         }
         void requestPaidChargingSync(false).then((res) => {
@@ -826,7 +830,8 @@ export function CleanerPreferences({
 
     const isUiCleanerEnabled = Config.config.enableUiCleaner !== false;
     const isContentCleanerEnabled = Config.config.enableContentCleaner !== false;
-    const isChargingCleanerEnabled = Config.config.cleanerHideChargingVideos !== false;
+    const isCreatorCleanerEnabled = Config.config.enableCreatorCleaner !== false;
+    const isChargingCleanerEnabled = isCreatorCleanerEnabled && Config.config.cleanerHideChargingVideos !== false;
     const isVideoCleanerEnabled = !Config.config.disableSkipping;
 
     const isModuleEnabledForKey = (key: BooleanCleanerKey): boolean => {
@@ -1511,7 +1516,7 @@ export function CleanerPreferences({
     };
 
     const renderChargingControl = () => {
-        const disabled = !getBool("cleanerHideChargingVideos");
+        const disabled = !isChargingCleanerEnabled;
         return (
             <ChargingListControl
                 mode={chargingMode}
@@ -1637,8 +1642,8 @@ export function CleanerPreferences({
         "ui-space": t("optionsItemUiSpace", "Creator Space"),
         "text-rules": t("bcTabTextRules", "Text Rules"),
         "attribute-rules": t("bcTabAttributeRules", "Attribute Rules"),
-        "charging-rules": t("optionsGroupChargingCleaner", "Charge-Only Cleaner"),
-        "creator-types": t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner"),
+        "charging-rules": t("bcTabChargingRules", "Charge-Only Rules"),
+        "creator-types": t("bcTabCreatorTypes", "Creator Types"),
         "skip-controls": t("optionsItemSkipControls", "Sidebar & Player"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
@@ -2032,6 +2037,20 @@ export function CleanerPreferences({
                                         )}
                                     </div>
                                 </div>
+                                <label className="switch bc-switch">
+                                    <input
+                                        type="checkbox"
+                                        aria-label={t("bcToggleChargingFeature", "Enable Charge-Only Rules")}
+                                        checked={getBool("cleanerHideChargingVideos")}
+                                        disabled={!isCreatorCleanerEnabled}
+                                        onChange={(e) => {
+                                            Config.config.cleanerHideChargingVideos = e.target.checked;
+                                            forceRender();
+                                            showToast(t("bcToastSaved", "Settings saved"));
+                                        }}
+                                    />
+                                    <span className="slider round" />
+                                </label>
                             </div>
                             {renderChargingControl()}
                         </div>

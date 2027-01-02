@@ -1085,6 +1085,8 @@ test("all legacy original-repo UI files and antd imports are completely removed 
 
     const en = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/en/messages.json"), "utf8"));
     const zhTw = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/zh_TW/messages.json"), "utf8"));
+    const zhHk = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/zh_HK/messages.json"), "utf8"));
+    const ja = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/_locales/ja/messages.json"), "utf8"));
     const requiredKeys = [
         "actionType",
         "poi",
@@ -1125,6 +1127,8 @@ test("all legacy original-repo UI files and antd imports are completely removed 
     for (const key of requiredKeys) {
         assert.ok(en[key]?.message, `Missing EN locale message for ${key}`);
         assert.ok(zhTw[key]?.message, `Missing zh_TW locale message for ${key}`);
+        assert.ok(zhHk[key]?.message, `Missing zh_HK locale message for ${key}`);
+        assert.ok(ja[key]?.message, `Missing ja locale message for ${key}`);
     }
 });
 
@@ -1206,6 +1210,8 @@ test("first-principles cleanup invariants: dead deps, dead files, and bloated we
         "js/document.js",
         "_locales/en/messages.json",
         "_locales/zh_TW/messages.json",
+        "_locales/zh_HK/messages.json",
+        "_locales/ja/messages.json",
     ];
     for (const manifestExtra of [
         "manifest/chrome-manifest-extra.json",

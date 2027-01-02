@@ -82,6 +82,7 @@ interface SBConfig {
     cleanerDynamicCompactWidth: boolean;
     cleanerDynamicHideTrending: boolean;
     cleanerSpaceExpandMoreFilter: boolean;
+    enableCreatorCleaner: boolean;
     cleanerHideChargingVideos: boolean;
     cleanerChargingListMode: "blocklist" | "allowlist";
     cleanerChargingUpList: Array<{ id: string; name: string }>;
@@ -516,6 +517,7 @@ const syncDefaults: SBConfig = {
     cleanerDynamicCompactWidth: true,
     cleanerDynamicHideTrending: true,
     cleanerSpaceExpandMoreFilter: true,
+    enableCreatorCleaner: true,
     cleanerHideChargingVideos: true,
     cleanerChargingListMode: "blocklist",
     cleanerChargingUpList: [],

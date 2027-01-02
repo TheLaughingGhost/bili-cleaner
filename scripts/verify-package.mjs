@@ -21,11 +21,15 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-const CJK_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]/;
+const CJK_RE = /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]/;
 // Strictly Simplified-only characters prohibited inside Traditional Chinese locale bundles.
 const SIMP_ONLY_RE = /[\u4e0e\u4e3a\u4e49\u4ea7\u4ec5\u4ece\u4f20\u4f53\u5220\u52a1\u52a8\u533a\u53d1\u56fe\u5934\u5b9e\u5bf9\u5c06\u5e76\u5e7f\u5e94\u5f00\u5f52\u5f55\u603b\u62a5\u6362\u636e\u6570\u65ad\u65e0\u65f6\u663e\u6761\u6807\u6837\u68c0\u6c14\u6ca1\u6d45\u6ee4\u70b9\u7535\u753b\u76d6\u786e\u79cd\u79f0\u7b80\u7ea7\u7ebf\u7ec4\u7ecf\u7ed3\u7ed9\u7edf\u7eed\u7ef4\u7f13\u7f16\u7f51\u7ffb\u8054\u89c4\u89c6\u8ba4\u8ba9\u8bae\u8bbe\u8bc1\u8bc4\u8bcd\u8bd1\u8bd5\u8be2\u8be6\u8bed\u8bef\u8bf4\u8bf7\u8bfb\u8c03\u8c08\u8d23\u8d2d\u8d44\u8d5b\u8f6c\u8f7d\u8fbe\u8fc7\u8fd8\u8fd9\u8fdb\u8fdd\u8fde\u9009\u903b\u9057\u90bb\u949f\u94ae\u94fe\u9519\u952e\u957f\u95e8\u95ed\u95ee\u95f4\u9605\u9645\u9646\u968f\u9690\u96be\u9759\u9875\u9879\u987e\u9886\u9891\u989c\u98ce\u9970\u9a8c]/;
 const ALLOWED_TRADITIONAL_LOCALE_FILES = new Set([
     "_locales/zh_TW/messages.json",
+    "_locales/zh_HK/messages.json",
+]);
+const ALLOWED_JAPANESE_LOCALE_FILES = new Set([
+    "_locales/ja/messages.json",
 ]);
 const REMOTE_SCRIPT_RE = /<script\b[^>]*\bsrc\s*=\s*["']https?:\/\//i;
 // Repo-level CI scans 100% of first-party TS/JS sources; package-level CJK scan checks
@@ -216,6 +220,12 @@ export function verifyPackage(
                 }
                 if (SIMP_ONLY_RE.test(text) || SIMP_ONLY_RE.test(decodedText)) {
                     simpHits.push(rel);
+                }
+            } else if (ALLOWED_JAPANESE_LOCALE_FILES.has(rel)) {
+                try {
+                    JSON.parse(text);
+                } catch {
+                    errors.push(`Invalid JSON in Japanese locale file: ${rel}`);
                 }
             } else if (CJK_RE.test(text)) {
                 cjkHits.push(rel);

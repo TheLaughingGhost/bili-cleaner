@@ -647,6 +647,7 @@ test("resolveEffectiveTheme supports Light, Dark, System, and legacy darkMode", 
 
 test("i18n helpers normalize language preferences and format placeholders", async () => {
     const {
+        detectAutoShimLocale,
         isValidLanguagePreference,
         normalizeLanguagePreference,
         getEffectiveLanguageTag,
@@ -655,10 +656,20 @@ test("i18n helpers normalize language preferences and format placeholders", asyn
     assert.equal(isValidLanguagePreference("auto"), true);
     assert.equal(isValidLanguagePreference("en"), true);
     assert.equal(isValidLanguagePreference("zh_TW"), true);
+    assert.equal(isValidLanguagePreference("zh_HK"), true);
+    assert.equal(isValidLanguagePreference("ja"), true);
     assert.equal(isValidLanguagePreference("zh_CN"), false);
     assert.equal(normalizeLanguagePreference("invalid"), "auto");
     assert.equal(getEffectiveLanguageTag("en"), "en");
     assert.equal(getEffectiveLanguageTag("zh_TW"), "zh-TW");
+    assert.equal(getEffectiveLanguageTag("zh_HK"), "zh-HK");
+    assert.equal(getEffectiveLanguageTag("ja"), "ja");
+    assert.equal(detectAutoShimLocale("zh-HK"), "zh_HK");
+    assert.equal(detectAutoShimLocale("zh_HK"), "zh_HK");
+    assert.equal(detectAutoShimLocale("zh-MO"), "zh_HK");
+    assert.equal(detectAutoShimLocale("zh-TW"), null);
+    assert.equal(detectAutoShimLocale("ja"), null);
+    assert.equal(detectAutoShimLocale("en-US"), null);
     assert.equal(
         formatLocaleMessage(
             {
@@ -940,17 +951,17 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.detail, "StatusOnly");
 });
 
-test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, Creator Types, and Video Fragments Cleaner buckets", () => {
-    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "creator-types", "video"]);
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Creator, and Video Fragments Cleaner buckets", () => {
+    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "creator", "video"]);
 
     assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-search-trending"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-video-vip-entry"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-dynamic-trending"), "ui");
 
-    assert.equal(getHiddenItemCleanerGroup("content-charging"), "charging");
-    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "charging");
-    assert.equal(getHiddenItemCleanerGroup("content-creator-type"), "creator-types");
+    assert.equal(getHiddenItemCleanerGroup("content-charging"), "creator");
+    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "creator");
+    assert.equal(getHiddenItemCleanerGroup("content-creator-type"), "creator");
     assert.equal(getHiddenItemCleanerGroup("content-duration"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-title"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-uploader"), "content");
@@ -1024,14 +1035,12 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
     const grouped = groupHiddenPageItems(normalized);
     assert.equal(grouped.ui.length, 1);
     assert.equal(grouped.content.length, 2);
-    assert.equal(grouped.charging.length, 1);
-    assert.equal(grouped["creator-types"].length, 1);
+    assert.equal(grouped.creator.length, 2);
     assert.equal(grouped.video.length, 2);
     assert.equal(
         grouped.ui.length +
             grouped.content.length +
-            grouped.charging.length +
-            grouped["creator-types"].length +
+            grouped.creator.length +
             grouped.video.length,
         normalized.length
     );
@@ -1040,12 +1049,8 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         ["c1", "c2"]
     );
     assert.deepEqual(
-        grouped.charging.map((item) => item.id),
-        ["p1"]
-    );
-    assert.deepEqual(
-        grouped["creator-types"].map((item) => item.id),
-        ["ct1"]
+        grouped.creator.map((item) => item.id),
+        ["p1", "ct1"]
     );
     assert.deepEqual(
         grouped.video.map((item) => item.id),

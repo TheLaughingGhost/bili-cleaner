@@ -214,19 +214,31 @@ test("evaluateCreatorTypesForUploader handles hide/badge/off modes, exempt allow
         ["ai_slop", "drama"]
     );
 
-    // Master switch off disables everything
+    // Sub-feature switch off disables everything
     const offEval = evaluateCreatorTypesForUploader("200001", serverMarks, {
+        enableCreatorCleaner: true,
         cleanerEnableCreatorTypes: false,
         cleanerCreatorTypeActions: actions,
     });
     assert.equal(offEval.shouldHide, false);
     assert.equal(offEval.badgeMarks.length, 0);
 
+    // Unified Creator Cleaner master switch off also disables Creator Types
+    const masterOffEval = evaluateCreatorTypesForUploader("200001", serverMarks, {
+        enableCreatorCleaner: false,
+        cleanerEnableCreatorTypes: true,
+        cleanerCreatorTypeActions: actions,
+    });
+    assert.equal(masterOffEval.shouldHide, false);
+    assert.equal(masterOffEval.badgeMarks.length, 0);
+
     // hasAnyCreatorTypeActionEnabled
-    assert.equal(hasAnyCreatorTypeActionEnabled({ cleanerEnableCreatorTypes: true }), true);
-    assert.equal(hasAnyCreatorTypeActionEnabled({ cleanerEnableCreatorTypes: false }), false);
+    assert.equal(hasAnyCreatorTypeActionEnabled({ enableCreatorCleaner: true, cleanerEnableCreatorTypes: true }), true);
+    assert.equal(hasAnyCreatorTypeActionEnabled({ enableCreatorCleaner: false, cleanerEnableCreatorTypes: true }), false);
+    assert.equal(hasAnyCreatorTypeActionEnabled({ enableCreatorCleaner: true, cleanerEnableCreatorTypes: false }), false);
     assert.equal(
         hasAnyCreatorTypeActionEnabled({
+            enableCreatorCleaner: true,
             cleanerEnableCreatorTypes: true,
             cleanerCreatorTypeActions: {
                 marketing: "off",
@@ -243,8 +255,8 @@ test("evaluateCreatorTypesForUploader handles hide/badge/off modes, exempt allow
 });
 
 test("hidden items pipeline and 3-way settings merge support creator-types cleanly", () => {
-    assert.ok(HIDDEN_CLEANER_GROUPS.includes("creator-types"));
-    assert.equal(getHiddenItemCleanerGroup("content-creator-type"), "creator-types");
+    assert.ok(HIDDEN_CLEANER_GROUPS.includes("creator"));
+    assert.equal(getHiddenItemCleanerGroup("content-creator-type"), "creator");
 
     const normalized = normalizeHiddenPageItems([
         {
@@ -263,12 +275,13 @@ test("hidden items pipeline and 3-way settings merge support creator-types clean
     assert.equal(normalized[0].creatorTypeVotes, 5);
 
     const grouped = groupHiddenPageItems(normalized);
-    assert.equal(grouped["creator-types"].length, 1);
-    assert.equal(grouped["creator-types"][0].id, "ct-1");
+    assert.equal(grouped.creator.length, 1);
+    assert.equal(grouped.creator[0].id, "ct-1");
 
     // 3-way settings backup + item-level merge on cleanerCreatorTypeLocalMarks
     const base = extractPortableSettings((key) => {
         const map = {
+            enableCreatorCleaner: true,
             cleanerEnableCreatorTypes: true,
             cleanerCreatorTypeMinVotes: 1,
             cleanerCreatorTypeActions: createDefaultCreatorTypeActions(),
@@ -301,18 +314,19 @@ test("hidden items pipeline and 3-way settings merge support creator-types clean
     assert.equal(marksEntry.mergedValue.length, 3);
 });
 
-test("Options, Popup, and Content script wire Creator Types Cleaner safely", () => {
+test("Options, Popup, and Content script wire merged Creator Cleaner safely", () => {
     const optionsHtml = fs.readFileSync(path.join(REPO_ROOT, "public/options/options.html"), "utf8");
     const uiCleanerTs = fs.readFileSync(path.join(REPO_ROOT, "src/content/uiCleaner.ts"), "utf8");
-    const popupBoxTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/CreatorTypesBox.tsx"), "utf8");
+    const popupBoxTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/CreatorCleanerBox.tsx"), "utf8");
     const optionsCtrlTsx = fs.readFileSync(
         path.join(REPO_ROOT, "src/options/cleaner/CreatorTypesControl.tsx"),
         "utf8"
     );
 
-    assert.ok(optionsHtml.includes('data-nav-group="creator-types-cleaner"'));
-    assert.ok(optionsHtml.includes('data-module-toggle="creator-types-cleaner"'));
+    assert.ok(optionsHtml.includes('data-nav-group="creator-cleaner"'));
+    assert.ok(optionsHtml.includes('data-module-toggle="creator-cleaner"'));
     assert.ok(optionsHtml.includes('data-tab-id="creator-types"'));
+    assert.ok(optionsHtml.includes('data-tab-id="charging-rules"'));
 
     assert.ok(uiCleanerTs.includes("isCreatorBadgeMutationRecord"));
     assert.ok(uiCleanerTs.includes('pill.setAttribute("data-bc-ct-text"'));

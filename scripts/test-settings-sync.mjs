@@ -304,9 +304,11 @@ test("computeThreeWayMerge resolves incoming-only, local-only, scalar conflicts,
     assert.equal(resolved.resultingSettings.userID, "local-secret-uid");
 });
 
-test("all i18n keys referenced by settings sync, live status & 3-way merge exist in both en and zh_TW catalogs", () => {
+test("all i18n keys referenced by settings sync, live status & 3-way merge exist in en, zh_TW, zh_HK, and ja catalogs", () => {
     const en = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
     const zhTw = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8"));
+    const zhHk = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_HK/messages.json"), "utf8"));
+    const ja = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/ja/messages.json"), "utf8"));
     const files = [
         "src/utils/settingsBackupCore.ts",
         "src/options/cleaner/SettingsMergeModal.tsx",
@@ -326,8 +328,12 @@ test("all i18n keys referenced by settings sync, live status & 3-way merge exist
 
     const missingEn = [...referenced].filter((key) => !(key in en));
     const missingZh = [...referenced].filter((key) => !(key in zhTw));
+    const missingHk = [...referenced].filter((key) => !(key in zhHk));
+    const missingJa = [...referenced].filter((key) => !(key in ja));
     assert.deepEqual(missingEn, [], `Missing en locale keys: ${missingEn.join(", ")}`);
     assert.deepEqual(missingZh, [], `Missing zh_TW locale keys: ${missingZh.join(", ")}`);
+    assert.deepEqual(missingHk, [], `Missing zh_HK locale keys: ${missingHk.join(", ")}`);
+    assert.deepEqual(missingJa, [], `Missing ja locale keys: ${missingJa.join(", ")}`);
 });
 
 test("syncStatusCore transitions pending writes, remote updates, offline state, errors, and display priorities accurately", () => {

@@ -234,6 +234,7 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
     "cleanerDynamicCompactWidth",
     "cleanerDynamicHideTrending",
     "cleanerSpaceExpandMoreFilter",
+    "enableCreatorCleaner",
     "cleanerHideChargingVideos",
     "cleanerChargingListMode",
     "cleanerChargingUpList",
@@ -1128,11 +1129,22 @@ function extractStatusDetailUrl(status: Element): string | undefined {
     return readDomStatusUrl(true) ?? readDomStatusUrl(false) ?? extractCardVideoUrl(status);
 }
 
-function buildEffectiveFilterConfig(cfg: Partial<CleanerFilterConfig>): Partial<CleanerFilterConfig> {
+function isChargingCleanerActive(
+    cfg: (Partial<CleanerFilterConfig> & { enableCreatorCleaner?: boolean }) | null | undefined
+): boolean {
+    if (!cfg) {
+        return false;
+    }
+    return cfg.enableCreatorCleaner !== false && cfg.cleanerHideChargingVideos !== false;
+}
+
+function buildEffectiveFilterConfig(
+    cfg: Partial<CleanerFilterConfig> & { enableCreatorCleaner?: boolean }
+): Partial<CleanerFilterConfig> {
     const contentEnabled = cfg.enableContentCleaner !== false;
     return {
         enableContentCleaner: contentEnabled,
-        cleanerHideChargingVideos: cfg.cleanerHideChargingVideos !== false,
+        cleanerHideChargingVideos: isChargingCleanerActive(cfg),
         cleanerChargingListMode: cfg.cleanerChargingListMode,
         cleanerChargingUpList: cfg.cleanerChargingUpList,
         cleanerChargingPaidAutoAllow: cfg.cleanerChargingPaidAutoAllow !== false,
@@ -1555,7 +1567,7 @@ function syncSpaceChargingSelector(): void {
     if (!cfg || !spaceOwner.isSpacePage) {
         return;
     }
-    if (cfg.cleanerHideChargingVideos === false) {
+    if (!isChargingCleanerActive(cfg)) {
         clearFilteredKind("selector");
         return;
     }
@@ -2616,7 +2628,7 @@ function collectHiddenPageItems(): HiddenPageItem[] {
 
     if (
         cfg.enableContentCleaner !== false ||
-        cfg.cleanerHideChargingVideos !== false ||
+        isChargingCleanerActive(cfg) ||
         hasAnyCreatorTypeActionEnabled(cfg)
     ) {
         const filteredContent = document.querySelectorAll(
@@ -2868,7 +2880,7 @@ function collectHiddenBadgeSnapshot(
 
     if (
         cfg.enableContentCleaner !== false ||
-        cfg.cleanerHideChargingVideos !== false ||
+        isChargingCleanerActive(cfg) ||
         hasAnyCreatorTypeActionEnabled(cfg)
     ) {
         const filteredContent = document.querySelectorAll(
@@ -3123,7 +3135,7 @@ function hasAnyDomFilterEnabled(): boolean {
                 cfg.cleanerFilterVideoTitles ||
                 cfg.cleanerFilterUploaders
         );
-    const chargingDomActive = cfg.cleanerHideChargingVideos !== false;
+    const chargingDomActive = isChargingCleanerActive(cfg);
     const creatorTypesActive = hasAnyCreatorTypeActionEnabled(cfg);
     return uiDomActive || contentDomActive || chargingDomActive || creatorTypesActive || hasAnyUiHideFlagEnabled();
 }
@@ -3329,7 +3341,7 @@ function triggerLazyPaidChargingSync(): void {
     if (typeof window === "undefined" || window !== window.top) {
         return;
     }
-    if (Config.config?.cleanerHideChargingVideos === false || Config.config?.cleanerChargingPaidAutoAllow === false) {
+    if (!isChargingCleanerActive(Config.config) || Config.config?.cleanerChargingPaidAutoAllow === false) {
         return;
     }
     void requestPaidChargingSync(false).catch(() => undefined);
@@ -3338,7 +3350,7 @@ function triggerLazyPaidChargingSync(): void {
 function refreshPaidExpirySchedule(): void {
     clearPaidExpiryTimer();
     const cfg = Config.config;
-    if (!cfg || cfg.cleanerHideChargingVideos === false || cfg.cleanerChargingPaidAutoAllow === false) {
+    if (!cfg || !isChargingCleanerActive(cfg) || cfg.cleanerChargingPaidAutoAllow === false) {
         nextPaidExpiryMs = null;
         return;
     }
@@ -3382,7 +3394,7 @@ export function applyUiCleanerState(forceBadgeSync = false): void {
                 const searchRoots = collectSearchRoots();
                 syncSearchUi(true, searchRoots);
                 if (
-                    Config.config?.cleanerHideChargingVideos !== false ||
+                    isChargingCleanerActive(Config.config) ||
                     Config.config?.enableContentCleaner !== false ||
                     hasAnyCreatorTypeActionEnabled(Config.config)
                 ) {

@@ -55,6 +55,12 @@ test("applyLanguagePreference never mutates host website <html lang> (protects B
         await applyLanguagePreference("zh_TW");
         assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for zh_TW preference");
 
+        await applyLanguagePreference("zh_HK");
+        assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for zh_HK preference");
+
+        await applyLanguagePreference("ja");
+        assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for ja preference");
+
         await applyLanguagePreference("auto");
         assert.equal(docEl.lang, "zh-Hans", "host page lang must remain untouched for auto preference");
 
@@ -62,6 +68,12 @@ test("applyLanguagePreference never mutates host website <html lang> (protects B
         globalThis.window = { location: { protocol: "chrome-extension:", href: "chrome-extension://test/options/options.html" } };
         await applyLanguagePreference("zh_TW");
         assert.equal(docEl.lang, "zh-TW", "extension page lang should update to zh-TW");
+
+        await applyLanguagePreference("zh_HK");
+        assert.equal(docEl.lang, "zh-HK", "extension page lang should update to zh-HK");
+
+        await applyLanguagePreference("ja");
+        assert.equal(docEl.lang, "ja", "extension page lang should update to ja");
 
         await applyLanguagePreference("en");
         assert.equal(docEl.lang, "en", "extension page lang should update to en");
@@ -273,8 +285,7 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
     for (const group of [
         "ui-cleaner",
         "content-cleaner",
-        "charging-cleaner",
-        "creator-types-cleaner",
+        "creator-cleaner",
         "video-cleaner",
     ]) {
         assert.ok(
@@ -288,17 +299,23 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
         "Settings group must not have a cleaner disable switch"
     );
 
-    // Standalone Charge-Only Cleaner group sits between Content Cleaner and Video Fragments Cleaner
-    const chargingGroupMatch = html.match(/data-nav-group="charging-cleaner"[\s\S]*?data-nav-group="video-cleaner"/);
-    assert.ok(chargingGroupMatch, "charging-cleaner nav group must exist before video-cleaner");
+    // Unified Creator Cleaner group sits between Content Cleaner and Video Fragments Cleaner
+    const creatorGroupMatch = html.match(/data-nav-group="creator-cleaner"[\s\S]*?data-nav-group="video-cleaner"/);
+    assert.ok(creatorGroupMatch, "creator-cleaner nav group must exist before video-cleaner");
     assert.ok(
-        chargingGroupMatch[0].includes('data-tab-id="charging-rules"'),
-        "charging-rules must live inside the standalone charging-cleaner group"
+        creatorGroupMatch[0].includes('data-tab-id="creator-types"'),
+        "creator-types must live inside the unified creator-cleaner group"
     );
     assert.ok(
-        html.indexOf('data-nav-group="content-cleaner"') < html.indexOf('data-nav-group="charging-cleaner"'),
-        "charging-cleaner nav group must appear after content-cleaner"
+        creatorGroupMatch[0].includes('data-tab-id="charging-rules"'),
+        "charging-rules must live inside the unified creator-cleaner group"
     );
+    assert.ok(
+        html.indexOf('data-nav-group="content-cleaner"') < html.indexOf('data-nav-group="creator-cleaner"'),
+        "creator-cleaner nav group must appear after content-cleaner"
+    );
+    assert.ok(html.includes('<option value="zh_HK">__MSG_languageZhHK__</option>'), "options.html must offer zh_HK language option");
+    assert.ok(html.includes('<option value="ja">__MSG_languageJa__</option>'), "options.html must offer ja language option");
 
     // Split UI Cleaner items: Title Bar Icons, Main Page, Video Page, Dynamic Page, Creator Space
     for (const tabId of ["ui-header", "ui-main", "ui-video", "ui-dynamic", "ui-space"]) {
@@ -399,10 +416,10 @@ test("decodeBarColors preserves default colors on null slots and resolveCategory
     );
 });
 
-test("extension popup aligns Charge-Only Cleaner with other cleaners, adds settings icons for every cleaner, and keeps mode switcher in Options only", () => {
+test("extension popup unifies Creator Cleaner with other cleaners, adds settings icons for every cleaner, and keeps mode switcher in Options only", () => {
     const popupAppTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/app.tsx"), "utf8");
     const popupHiddenTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/HiddenItemsBox.tsx"), "utf8");
-    const popupChargingTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/ChargingFilterBox.tsx"), "utf8");
+    const popupCreatorTsx = fs.readFileSync(path.join(REPO_ROOT, "src/popup/CreatorCleanerBox.tsx"), "utf8");
     const popupCss = fs.readFileSync(path.join(REPO_ROOT, "public/popup.css"), "utf8");
     const optionsChargingTsx = fs.readFileSync(
         path.join(REPO_ROOT, "src/options/cleaner/ChargingListControl.tsx"),
@@ -412,36 +429,42 @@ test("extension popup aligns Charge-Only Cleaner with other cleaners, adds setti
     const zhTwMessages = JSON.parse(
         fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8")
     );
+    const zhHkMessages = JSON.parse(
+        fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_HK/messages.json"), "utf8")
+    );
+    const jaMessages = JSON.parse(
+        fs.readFileSync(path.join(REPO_ROOT, "public/_locales/ja/messages.json"), "utf8")
+    );
 
     assert.equal(
-        popupChargingTsx.includes("data-popup-charging-mode"),
+        popupCreatorTsx.includes("data-popup-charging-mode"),
         false,
-        "ChargingFilterBox must not render the Blocklist/Allowlist mode toggler in the popup"
+        "CreatorCleanerBox must not render the Blocklist/Allowlist mode toggler in the popup"
     );
     assert.equal(
-        popupChargingTsx.includes("sbChargingMode"),
+        popupCreatorTsx.includes("sbChargingMode"),
         false,
-        "ChargingFilterBox must not reference removed .sbChargingMode markup"
+        "CreatorCleanerBox must not reference removed .sbChargingMode markup"
     );
     assert.equal(
-        popupChargingTsx.includes("sbChargingConfirm"),
+        popupCreatorTsx.includes("sbChargingConfirm"),
         false,
-        "ChargingFilterBox must not render the removed popup mode-switch confirmation panel"
+        "CreatorCleanerBox must not render the removed popup mode-switch confirmation panel"
     );
     assert.equal(
-        /cleanerChargingListMode\s*=/.test(popupChargingTsx),
+        /cleanerChargingListMode\s*=/.test(popupCreatorTsx),
         false,
-        "ChargingFilterBox must never mutate cleanerChargingListMode from the popup"
+        "CreatorCleanerBox must never mutate cleanerChargingListMode from the popup"
     );
     assert.ok(
-        popupChargingTsx.includes("normalizeChargingListMode(Config.config?.cleanerChargingListMode)"),
-        "ChargingFilterBox must still read cleanerChargingListMode for accurate list and action labels"
+        popupCreatorTsx.includes("normalizeChargingListMode(Config.config?.cleanerChargingListMode)"),
+        "CreatorCleanerBox must still read cleanerChargingListMode for accurate list and action labels"
     );
 
     // Unified header layout & per-cleaner settings icons across all 4 cleaners
     assert.ok(
         popupAppTsx.includes("openOptionsAt={openOptionsAt}"),
-        "Popup App must wire openOptionsAt to HiddenItemsBox and ChargingFilterBox"
+        "Popup App must wire openOptionsAt to HiddenItemsBox and CreatorCleanerBox"
     );
     assert.ok(
         popupHiddenTsx.includes("export const CleanerCardHeader") &&
@@ -449,31 +472,31 @@ test("extension popup aligns Charge-Only Cleaner with other cleaners, adds setti
             popupHiddenTsx.includes("export function getCleanerGroupOptionsHash"),
         "HiddenItemsBox must export shared CleanerCardHeader with per-cleaner settings icon and route mapping"
     );
-    for (const targetHash of ['"ui-header"', '"text-rules"', '"charging-rules"', '"behavior"']) {
+    for (const targetHash of ['"ui-header"', '"text-rules"', '"creator-types"', '"behavior"']) {
         assert.ok(
             popupHiddenTsx.includes(targetHash),
             `getCleanerGroupOptionsHash must map a cleaner group to Options hash ${targetHash}`
         );
     }
     assert.ok(
-        popupChargingTsx.includes("<CleanerCardHeader") &&
-            popupChargingTsx.includes('getCleanerGroupOptionsHash("charging")'),
-        "ChargingFilterBox must render the shared CleanerCardHeader aligned with other cleaners"
+        popupCreatorTsx.includes("<CleanerCardHeader") &&
+            popupCreatorTsx.includes('getCleanerGroupOptionsHash("creator")'),
+        "CreatorCleanerBox must render the shared CleanerCardHeader aligned with other cleaners"
     );
     assert.equal(
-        popupChargingTsx.includes("sbChargingBox-manageBtn"),
+        popupCreatorTsx.includes("sbChargingBox-manageBtn"),
         false,
-        "ChargingFilterBox must replace the text Settings link with the shared settings icon button"
+        "CreatorCleanerBox must replace the text Settings link with the shared settings icon button"
     );
     assert.equal(
-        popupChargingTsx.includes("data-charging-hidden-toggle"),
+        popupCreatorTsx.includes("data-charging-hidden-toggle"),
         false,
-        "ChargingFilterBox must expand hidden items directly from the card header like other cleaners"
+        "CreatorCleanerBox must expand hidden items directly from the card header like other cleaners"
     );
     assert.equal(
-        popupChargingTsx.includes("sbChargingPausedNote"),
+        popupCreatorTsx.includes("sbChargingPausedNote"),
         false,
-        "ChargingFilterBox must use the unified is-module-off header state instead of a separate paused banner"
+        "CreatorCleanerBox must use the unified is-module-off header state instead of a separate paused banner"
     );
 
     assert.equal(popupCss.includes(".sbChargingMode"), false, "unused .sbChargingMode CSS must be removed");
@@ -492,8 +515,17 @@ test("extension popup aligns Charge-Only Cleaner with other cleaners, adds setti
         "Options ChargingListControl must keep the guarded mode-switch confirmation modal"
     );
 
-    assert.ok("bcPopupOpenModuleSettings" in enMessages, "bcPopupOpenModuleSettings must exist in EN");
-    assert.ok("bcPopupOpenModuleSettings" in zhTwMessages, "bcPopupOpenModuleSettings must exist in zh_TW");
+    for (const [name, catalog] of [
+        ["en", enMessages],
+        ["zh_TW", zhTwMessages],
+        ["zh_HK", zhHkMessages],
+        ["ja", jaMessages],
+    ]) {
+        assert.ok("bcPopupOpenModuleSettings" in catalog, `bcPopupOpenModuleSettings must exist in ${name}`);
+        assert.ok("optionsGroupCreatorCleaner" in catalog, `optionsGroupCreatorCleaner must exist in ${name}`);
+        assert.ok("languageZhHK" in catalog, `languageZhHK must exist in ${name}`);
+        assert.ok("languageJa" in catalog, `languageJa must exist in ${name}`);
+    }
 
     for (const removedKey of [
         "bcManageRules",
@@ -507,6 +539,8 @@ test("extension popup aligns Charge-Only Cleaner with other cleaners, adds setti
     ]) {
         assert.equal(removedKey in enMessages, false, `removed popup key ${removedKey} must be absent from EN`);
         assert.equal(removedKey in zhTwMessages, false, `removed popup key ${removedKey} must be absent from zh_TW`);
+        assert.equal(removedKey in zhHkMessages, false, `removed popup key ${removedKey} must be absent from zh_HK`);
+        assert.equal(removedKey in jaMessages, false, `removed popup key ${removedKey} must be absent from ja`);
     }
 });
 
@@ -517,6 +551,8 @@ test("Space main-page filtered cards, watch-page special sidebar ad cards, and T
     const cleanerCss = fs.readFileSync(path.join(REPO_ROOT, "public/options/cleaner.css"), "utf8");
     const enMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
     const zhTwMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8"));
+    const zhHkMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_HK/messages.json"), "utf8"));
+    const jaMessages = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/ja/messages.json"), "utf8"));
 
     // Space main-page high-specificity filter selectors & inline fallback
     assert.ok(
@@ -572,6 +608,8 @@ test("Space main-page filtered cards, watch-page special sidebar ad cards, and T
     for (const key of ["bcTextRulesViewModeAria", "bcRulesViewList", "bcRulesViewCards"]) {
         assert.ok(key in enMessages, `${key} must exist in EN messages.json`);
         assert.ok(key in zhTwMessages, `${key} must exist in zh_TW messages.json`);
+        assert.ok(key in zhHkMessages, `${key} must exist in zh_HK messages.json`);
+        assert.ok(key in jaMessages, `${key} must exist in ja messages.json`);
     }
 });
 

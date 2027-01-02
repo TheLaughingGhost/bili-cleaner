@@ -748,13 +748,12 @@ export function testSampleAgainstGroup(
     return { matched: false };
 }
 
-export type HiddenCleanerGroup = "ui" | "content" | "charging" | "creator-types" | "video";
+export type HiddenCleanerGroup = "ui" | "content" | "creator" | "video";
 
 export const HIDDEN_CLEANER_GROUPS: readonly HiddenCleanerGroup[] = [
     "ui",
     "content",
-    "charging",
-    "creator-types",
+    "creator",
     "video",
 ];
 
@@ -960,9 +959,8 @@ export function getHiddenItemCleanerGroup(reason: HiddenItemReason): HiddenClean
             return "ui";
         case "content-charging":
         case "content-charging-selector":
-            return "charging";
         case "content-creator-type":
-            return "creator-types";
+            return "creator";
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -984,8 +982,7 @@ export function groupHiddenPageItems(
     const grouped: Record<HiddenCleanerGroup, HiddenPageItem[]> = {
         ui: [],
         content: [],
-        charging: [],
-        "creator-types": [],
+        creator: [],
         video: [],
     };
     for (let i = 0; i < items.length; i++) {
