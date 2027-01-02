@@ -938,8 +938,8 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.detail, "StatusOnly");
 });
 
-test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Fragments Cleaner buckets", () => {
-    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "video"]);
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, Creator Types, and Video Fragments Cleaner buckets", () => {
+    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "creator-types", "video"]);
 
     assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-search-trending"), "ui");
@@ -948,6 +948,7 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
 
     assert.equal(getHiddenItemCleanerGroup("content-charging"), "charging");
     assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "charging");
+    assert.equal(getHiddenItemCleanerGroup("content-creator-type"), "creator-types");
     assert.equal(getHiddenItemCleanerGroup("content-duration"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-title"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-uploader"), "content");
@@ -960,6 +961,7 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
 
     assert.equal(isHiddenItemKind("segment"), true);
     assert.equal(isHiddenItemReason("video-segment"), true);
+    assert.equal(isHiddenItemReason("content-creator-type"), true);
     assert.equal(isVideoSegmentAction("auto-skip"), true);
     assert.equal(isVideoSegmentAction("manual-skip"), true);
     assert.equal(isVideoSegmentAction("mute"), true);
@@ -982,6 +984,14 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         { id: "c2", kind: "sponsor", reason: "sponsor-dynamic", label: "Sponsored post" },
         { id: "p1", kind: "video", reason: "content-charging", label: "Exclusive video" },
         {
+            id: "ct1",
+            kind: "video",
+            reason: "content-creator-type",
+            label: "Marked farm video",
+            creatorType: "marketing",
+            creatorTypeVotes: 4,
+        },
+        {
             id: "v1",
             kind: "segment",
             reason: "video-segment",
@@ -1001,19 +1011,26 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         },
     ]);
 
-    assert.equal(normalized.length, 6);
-    assert.equal(normalized[4].segmentCategory, "sponsor");
-    assert.equal(normalized[4].segmentAction, "auto-skip");
-    assert.equal(normalized[4].segmentTimeRange, "0:55 \u2013 2:00");
-    assert.equal(normalized[5].segmentAction, undefined);
+    assert.equal(normalized.length, 7);
+    assert.equal(normalized[4].creatorType, "marketing");
+    assert.equal(normalized[4].creatorTypeVotes, 4);
+    assert.equal(normalized[5].segmentCategory, "sponsor");
+    assert.equal(normalized[5].segmentAction, "auto-skip");
+    assert.equal(normalized[5].segmentTimeRange, "0:55 \u2013 2:00");
+    assert.equal(normalized[6].segmentAction, undefined);
 
     const grouped = groupHiddenPageItems(normalized);
     assert.equal(grouped.ui.length, 1);
     assert.equal(grouped.content.length, 2);
     assert.equal(grouped.charging.length, 1);
+    assert.equal(grouped["creator-types"].length, 1);
     assert.equal(grouped.video.length, 2);
     assert.equal(
-        grouped.ui.length + grouped.content.length + grouped.charging.length + grouped.video.length,
+        grouped.ui.length +
+            grouped.content.length +
+            grouped.charging.length +
+            grouped["creator-types"].length +
+            grouped.video.length,
         normalized.length
     );
     assert.deepEqual(
@@ -1023,6 +1040,10 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
     assert.deepEqual(
         grouped.charging.map((item) => item.id),
         ["p1"]
+    );
+    assert.deepEqual(
+        grouped["creator-types"].map((item) => item.id),
+        ["ct1"]
     );
     assert.deepEqual(
         grouped.video.map((item) => item.id),

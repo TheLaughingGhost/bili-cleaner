@@ -3685,5 +3685,228 @@
     },
     "bcRulesViewCards": {
         "message": "Compact cards view"
+    },
+    "optionsGroupCreatorTypesCleaner": {
+        "message": "Creator Types Cleaner"
+    },
+    "bcToggleCreatorTypesCleaner": {
+        "message": "Toggle Creator Types Cleaner"
+    },
+    "bcTabCreatorTypes": {
+        "message": "Creator Types"
+    },
+    "bcSubtitleCreatorTypes": {
+        "message": "Mark creator categories, vote on shared community tags, and label or hide matching creators across Bilibili."
+    },
+    "bcPopupHiddenCreatorTypesEmpty": {
+        "message": "No creator-type items hidden on this page."
+    },
+    "bcHiddenReasonCreatorType": {
+        "message": "Creator type"
+    },
+    "bcCreatorTypeMarketing": {
+        "message": "Marketing / Content Farm"
+    },
+    "bcCreatorTypeMarketingDesc": {
+        "message": "Mass-produced marketing accounts, template commentary, and engagement farms."
+    },
+    "bcCreatorTypeAiSlop": {
+        "message": "AI Slop"
+    },
+    "bcCreatorTypeAiSlopDesc": {
+        "message": "Low-effort AI-generated voiceovers, scripts, or synthetic video spam."
+    },
+    "bcCreatorTypeClickbait": {
+        "message": "Clickbait / Ragebait"
+    },
+    "bcCreatorTypeClickbaitDesc": {
+        "message": "Misleading thumbnails, sensationalized titles, or deliberate outrage bait."
+    },
+    "bcCreatorTypeReuploader": {
+        "message": "Re-uploader / Clip Farm"
+    },
+    "bcCreatorTypeReuploaderDesc": {
+        "message": "Uncredited repost accounts, stolen compilations, or low-effort clip farms."
+    },
+    "bcCreatorTypeHeavyAd": {
+        "message": "Heavy Ad / Promo"
+    },
+    "bcCreatorTypeHeavyAdDesc": {
+        "message": "Channels primarily dedicated to undisclosed ads, paid shills, or product pitches."
+    },
+    "bcCreatorTypeDrama": {
+        "message": "Drama / Gossip"
+    },
+    "bcCreatorTypeDramaDesc": {
+        "message": "Rumor mills, tabloid gossip, and manufactured creator drama."
+    },
+    "bcCreatorTypeNsfwBait": {
+        "message": "Thirst-Trap / NSFW Bait"
+    },
+    "bcCreatorTypeNsfwBaitDesc": {
+        "message": "Borderline suggestive thumbnails or repetitive thirst-trap bait."
+    },
+    "bcCreatorTypeActionOff": {
+        "message": "Off"
+    },
+    "bcCreatorTypeActionBadge": {
+        "message": "Show Badge"
+    },
+    "bcCreatorTypeActionHide": {
+        "message": "Hide Content"
+    },
+    "bcCreatorTypesActionsTitle": {
+        "message": "Community Creator Type Actions"
+    },
+    "bcCreatorTypesActionsDesc": {
+        "message": "Choose whether each community-marked creator type is hidden, labeled with an inline badge, or ignored across feeds, search, and dynamics."
+    },
+    "bcCreatorTypesActionsSummary": {
+        "message": "$HIDE$ hide · $BADGE$ badge",
+        "placeholders": {
+            "hide": { "content": "$1" },
+            "badge": { "content": "$2" }
+        }
+    },
+    "bcCreatorTypesAllBadge": {
+        "message": "All Badge"
+    },
+    "bcCreatorTypesAllOff": {
+        "message": "All Off"
+    },
+    "bcCreatorTypeMinVotesTitle": {
+        "message": "Minimum Community Votes"
+    },
+    "bcCreatorTypeMinVotesDesc": {
+        "message": "Require at least this many net community votes before acting on another user's mark. Your own marks apply immediately and explicit downvotes suppress marks locally."
+    },
+    "bcCreatorTypeMinVotesCustom": {
+        "message": "Custom"
+    },
+    "bcCreatorTypeLookupTitle": {
+        "message": "Look Up & Mark a Creator"
+    },
+    "bcCreatorTypeLookupDesc": {
+        "message": "Paste a Bilibili Space URL or UID to inspect community marks, vote on accuracy, or share new creator type tags."
+    },
+    "bcCreatorTypeSharedBadge": {
+        "message": "Community Shared"
+    },
+    "bcCreatorTypeLookupPlaceholder": {
+        "message": "UID or space.bilibili.com/123456"
+    },
+    "bcCreatorTypeNameOptional": {
+        "message": "Creator name (optional)"
+    },
+    "bcCreatorTypeLookupBtn": {
+        "message": "Look Up"
+    },
+    "bcCreatorTypeSearching": {
+        "message": "Checking..."
+    },
+    "bcCreatorTypeLookupInvalid": {
+        "message": "Enter a valid numeric Bilibili UID or space.bilibili.com URL."
+    },
+    "bcCreatorTypeLookupNoMarks": {
+        "message": "No community marks for this creator yet. Click any type below to share a mark."
+    },
+    "bcCreatorTypeLoadingMarks": {
+        "message": "Checking community marks..."
+    },
+    "bcCreatorTypeMarkHeading": {
+        "message": "Mark creator type (shared)"
+    },
+    "bcCreatorTypeSharedOk": {
+        "message": "Saved and shared with the community."
+    },
+    "bcCreatorTypeUsernameRequired": {
+        "message": "Saved locally. Set a community nickname to share with other users."
+    },
+    "bcCreatorTypeUsernamePlaceholder": {
+        "message": "Enter a community nickname..."
+    },
+    "bcCreatorTypeUsernameSaveShare": {
+        "message": "Save & Share"
+    },
+    "bcCreatorTypeUsernameSaved": {
+        "message": "Nickname saved."
+    },
+    "bcCreatorTypeUsernameFailed": {
+        "message": "Could not save nickname. Please try another name."
+    },
+    "bcCreatorTypeLocalFallback": {
+        "message": "Saved locally. Could not sync with the server right now."
+    },
+    "bcCreatorTypeVoteUndone": {
+        "message": "Removed your mark."
+    },
+    "bcCreatorTypeUpvoted": {
+        "message": "Upvoted mark."
+    },
+    "bcCreatorTypeDownvoted": {
+        "message": "Downvoted and suppressed locally."
+    },
+    "bcCreatorTypeUpvoteTip": {
+        "message": "Agree (+1)"
+    },
+    "bcCreatorTypeDownvoteTip": {
+        "message": "Disagree (-1)"
+    },
+    "bcCreatorTypeUndoVoteTip": {
+        "message": "Remove your vote"
+    },
+    "bcCreatorTypeYourMarksTitle": {
+        "message": "Your Marked & Voted Creators"
+    },
+    "bcCreatorTypeYourMarksDesc": {
+        "message": "Marks you upvoted apply immediately locally; marks you downvoted are suppressed locally even if other users voted for them."
+    },
+    "bcCreatorTypeYourMarksEmpty": {
+        "message": "You have not marked or voted on any creators yet."
+    },
+    "bcCreatorTypeLocalUp": {
+        "message": "Marked (+1)"
+    },
+    "bcCreatorTypeLocalDown": {
+        "message": "Suppressed (-1)"
+    },
+    "bcCreatorTypeExemptBtn": {
+        "message": "Exempt"
+    },
+    "bcCreatorTypeExemptActive": {
+        "message": "Exempted"
+    },
+    "bcCreatorTypeExemptAddBtn": {
+        "message": "Add to Exempt List"
+    },
+    "bcCreatorTypeExemptRemoveBtn": {
+        "message": "Remove Exempt"
+    },
+    "bcCreatorTypeExemptRemoveTip": {
+        "message": "Remove from exempt list"
+    },
+    "bcCreatorTypeExemptListTitle": {
+        "message": "Personal Exempt Creators"
+    },
+    "bcCreatorTypeExemptListDesc": {
+        "message": "Creators in this list will never have their videos or dynamic posts hidden by Creator Types Cleaner (inline badges can still show)."
+    },
+    "bcCreatorTypeExemptPlaceholder": {
+        "message": "Add UID or space.bilibili.com/123456 to exempt..."
+    },
+    "bcCreatorTypeExemptEmpty": {
+        "message": "No exempt creators added."
+    },
+    "bcSyncSettingCreatorTypeActions": {
+        "message": "Creator Type Actions"
+    },
+    "bcSyncSettingCreatorTypeMinVotes": {
+        "message": "Creator Type Minimum Votes"
+    },
+    "bcSyncSettingCreatorTypeLocalMarks": {
+        "message": "Personal Creator Type Marks"
+    },
+    "bcSyncSettingCreatorTypeAllowList": {
+        "message": "Creator Types Exempt List"
     }
 }

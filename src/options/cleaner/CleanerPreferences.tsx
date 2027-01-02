@@ -16,6 +16,7 @@ import {
     validateRegexPattern,
 } from "../../content/cleanerCore";
 import { ChargingListControl } from "./ChargingListControl";
+import { CreatorTypesControl } from "./CreatorTypesControl";
 import { PaidChargingCard } from "./PaidChargingCard";
 import { UiCleanerExample, UiCleanerExampleKey } from "./UiCleanerExamples";
 import { translate as t } from "../../utils/i18n";
@@ -34,6 +35,7 @@ export type CleanerTabId =
     | "text-rules"
     | "attribute-rules"
     | "charging-rules"
+    | "creator-types"
     | "skip-controls"
     | "player";
 
@@ -1636,6 +1638,7 @@ export function CleanerPreferences({
         "text-rules": t("bcTabTextRules", "Text Rules"),
         "attribute-rules": t("bcTabAttributeRules", "Attribute Rules"),
         "charging-rules": t("optionsGroupChargingCleaner", "Charge-Only Cleaner"),
+        "creator-types": t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner"),
         "skip-controls": t("optionsItemSkipControls", "Sidebar & Player"),
         player: t("optionsItemFrameStepping", "Frame Stepping"),
     };
@@ -1672,6 +1675,10 @@ export function CleanerPreferences({
         "charging-rules": t(
             "bcChargingDesc",
             "Hides charge-only (powered-only) videos, dynamic posts, and the Space filter option per creator using Blocklist or Allowlist mode."
+        ),
+        "creator-types": t(
+            "bcSubtitleCreatorTypes",
+            "Mark creator categories, vote on shared community tags, and label or hide matching creators across Bilibili."
         ),
         "skip-controls": t(
             "bcSubtitleSkipControls",
@@ -2042,6 +2049,16 @@ export function CleanerPreferences({
                             onClearAll={handleClearAllPaid}
                         />
                     </div>
+                </section>
+            )}
+
+            {activeTab === "creator-types" && (
+                <section
+                    id="bc-panel-creator-types"
+                    className="bc-panel"
+                    aria-label={viewTitles["creator-types"]}
+                >
+                    <CreatorTypesControl onToast={showToast} />
                 </section>
             )}
 

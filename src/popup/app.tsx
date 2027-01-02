@@ -12,13 +12,19 @@ import {
 import { resolvePendingWhatsNewVersion } from "../utils/whatsNewCore";
 import ChargingFilterBox, { ChargingFilterBoxHandle } from "./ChargingFilterBox";
 import ControlMenu from "./ControlMenu";
+import CreatorTypesBox, { CreatorTypesBoxHandle } from "./CreatorTypesBox";
 import HiddenItemsBox, { ChargingHiddenState, HiddenItemsBoxHandle } from "./HiddenItemsBox";
 import { MessageHandler } from "./PopupMessageHandler";
 
 function App(): JSX.Element {
     const chargingFilterRef = React.useRef<ChargingFilterBoxHandle>(null);
+    const creatorTypesRef = React.useRef<CreatorTypesBoxHandle>(null);
     const hiddenItemsRef = React.useRef<HiddenItemsBoxHandle>(null);
     const [chargingHidden, setChargingHidden] = React.useState<ChargingHiddenState>({
+        supported: false,
+        items: [],
+    });
+    const [creatorTypesHidden, setCreatorTypesHidden] = React.useState<ChargingHiddenState>({
         supported: false,
         items: [],
     });
@@ -92,6 +98,7 @@ function App(): JSX.Element {
                 case "infoUpdated":
                 case "videoChanged":
                     chargingFilterRef.current?.refreshUploader();
+                    creatorTypesRef.current?.refreshUploader();
                     hiddenItemsRef.current?.refresh();
                     break;
                 case "hiddenItemsUpdated":
@@ -182,6 +189,7 @@ function App(): JSX.Element {
                     sendTabMessage={sendTabMessage}
                     openOptionsAt={openOptionsAt}
                     onChargingItemsChange={setChargingHidden}
+                    onCreatorTypesItemsChange={setCreatorTypesHidden}
                 />
 
                 <ChargingFilterBox
@@ -190,6 +198,14 @@ function App(): JSX.Element {
                     openOptionsAt={openOptionsAt}
                     hiddenSupported={chargingHidden.supported}
                     hiddenItems={chargingHidden.items}
+                />
+
+                <CreatorTypesBox
+                    ref={creatorTypesRef}
+                    sendTabMessage={sendTabMessage}
+                    openOptionsAt={openOptionsAt}
+                    hiddenSupported={creatorTypesHidden.supported}
+                    hiddenItems={creatorTypesHidden.items}
                 />
             </main>
         </div>

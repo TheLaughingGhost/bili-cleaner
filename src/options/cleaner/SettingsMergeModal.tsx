@@ -48,6 +48,8 @@ function getSectionLabel(section: SettingsSectionId): string {
             return t("bcTabTextRules", "Text Rules");
         case "attribute-charging":
             return t("bcSyncSectionAttributeCharging", "Attribute & Charge-Only Rules");
+        case "creator-types":
+            return t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner");
         case "video-skipper":
             return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         case "shortcuts":
@@ -126,6 +128,12 @@ function formatListItemsPreview(kind: MergeDiffEntry["kind"], raw: unknown): str
             const id = typeof item.id === "string" ? item.id.trim() : "";
             const name = typeof item.name === "string" ? item.name.trim() : "";
             labels.push(name || (id ? `UID ${id}` : "?"));
+        } else if (kind === "creator-local-marks" && isRecord(item)) {
+            const cid = typeof item.creatorId === "string" ? item.creatorId.trim() : "";
+            const cname = typeof item.creatorName === "string" && item.creatorName.trim() ? item.creatorName.trim() : `UID ${cid}`;
+            const ctype = typeof item.creatorType === "string" ? item.creatorType : "?";
+            const sign = item.vote === -1 ? "-" : "+";
+            labels.push(`${cname} (${sign}${ctype})`);
         } else if ((kind === "category-selections" || kind === "dynamic-sponsor-selections") && isRecord(item)) {
             const name = typeof item.name === "string" ? item.name : "?";
             const opt = typeof item.option === "number" ? item.option : 0;
@@ -216,6 +224,7 @@ function formatScalarPreview(entry: MergeDiffEntry, value: unknown): string {
         }
         case "string-list":
         case "charging-list":
+        case "creator-local-marks":
         case "whitelist-list":
         case "category-selections":
         case "dynamic-sponsor-selections":

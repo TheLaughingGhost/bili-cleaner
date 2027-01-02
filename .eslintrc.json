@@ -33,10 +33,14 @@
         {
             "files": [
                 "src/content/cleanerCore.ts",
+                "src/content/creatorTypesCore.ts",
                 "src/content/uiCleaner.ts",
                 "src/options/cleaner/**/*.{ts,tsx}",
                 "src/popup/ChargingFilterBox.tsx",
                 "src/popup/ControlMenu.tsx",
+                "src/popup/CreatorTypesBox.tsx",
+                "src/requests/creatorTypes.ts",
+                "src/requests/background/creatorTypeRequest.ts",
                 "src/utils/i18n.ts",
                 "src/utils/theme.ts",
                 "src/utils/ghostBackdrop.ts",
@@ -59,13 +63,18 @@
         },
         {
             "files": [
+                "src/content/creatorTypesCore.ts",
                 "src/options/cleaner/ChargingListControl.tsx",
                 "src/options/cleaner/CleanerPreferences.tsx",
+                "src/options/cleaner/CreatorTypesControl.tsx",
                 "src/options/cleaner/PaidChargingCard.tsx",
                 "src/options/cleaner/SettingsMergeModal.tsx",
                 "src/options/cleaner/SettingsSyncSection.tsx",
                 "src/options/cleaner/SyncStatusIndicator.tsx",
                 "src/popup/ChargingFilterBox.tsx",
+                "src/popup/CreatorTypesBox.tsx",
+                "src/requests/creatorTypes.ts",
+                "src/requests/background/creatorTypeRequest.ts",
                 "src/utils/paidChargingCore.ts",
                 "src/utils/paidChargingSync.ts",
                 "src/utils/settingsBackupCore.ts",

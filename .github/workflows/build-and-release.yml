@@ -193,6 +193,7 @@ jobs:
       - name: Run unit tests (cleaner, built-in fragments, video sidebar, i18n/theme, What's New, settings sync/merge, CWS publisher, package verifier)
         run: |
           node --experimental-strip-types --test scripts/test-cleaner.mjs
+          node --experimental-strip-types --test scripts/test-creator-types.mjs
           node --experimental-strip-types --test scripts/test-builtin-fragments.mjs
           node --experimental-strip-types --test scripts/test-video-fragment-panel.mjs
           node --experimental-strip-types --test scripts/test-i18n-and-theme.mjs

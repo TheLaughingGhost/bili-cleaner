@@ -28,9 +28,22 @@ import {
     truncateHiddenLabel,
 } from "./cleanerCore";
 import { requestPaidChargingSync } from "../utils/paidChargingSync";
+import { translate as translateMessage } from "../utils/i18n";
+import { fetchCreatorTypesByIds } from "../requests/creatorTypes";
+import {
+    CreatorTypeMark,
+    EffectiveCreatorTypeMark,
+    evaluateCreatorTypesForUploader,
+    getCreatorTypeMeta,
+    hasAnyCreatorTypeActionEnabled,
+    normalizeCreatorUid,
+} from "./creatorTypesCore";
 
 const FILTERED_ATTR = "data-bc-filtered";
 const FILTERED_KIND_ATTR = "data-bc-filtered-kind";
+const CREATOR_BADGE_CONTAINER_ATTR = "data-bc-creator-badges";
+const CREATOR_BADGE_SIG_ATTR = "data-bc-badge-sig";
+const CREATOR_BADGE_SCOPE_ATTR = "data-bc-badge-scope";
 
 const OUTER_VIDEO_CARD_SELECTOR =
     "div.upload-video-card, div.items__item, div.video-list__item, div.masterpiece-block__item, div.feed-card, div.col_3.col_xs_1_5.col_md_2.col_xl_1_7.mb_x40, div.video-page-card-small, li.small-item, div.small-item";
@@ -215,6 +228,11 @@ const CLEANER_CONFIG_KEYS = new Set<string>([
     "cleanerChargingListMode",
     "cleanerChargingUpList",
     "cleanerChargingPaidAutoAllow",
+    "cleanerEnableCreatorTypes",
+    "cleanerCreatorTypeActions",
+    "cleanerCreatorTypeMinVotes",
+    "cleanerCreatorTypeLocalMarks",
+    "cleanerCreatorTypeAllowList",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -257,6 +275,322 @@ let fallbackInterval: number | null = null;
 let scheduledTimer: number | null = null;
 let frameStepperBound = false;
 let lastReportedHiddenSignature: string | null = null;
+
+const CREATOR_TYPE_CONTENT_TTL_MS = 10 * 60 * 1000;
+const CREATOR_TYPE_BATCH_LIMIT = 40;
+const creatorTypesByUid = new Map<string, CreatorTypeMark[]>();
+const creatorTypesFetchedAt = new Map<string, number>();
+const pendingCreatorTypeUids = new Set<string>();
+let creatorTypeFetchTimer: number | null = null;
+let creatorTypeFetchInFlight = false;
+let creatorTypesRevision = 0;
+let creatorTypesMessageBound = false;
+
+function formatCreatorTypeBadgeLabel(mark: EffectiveCreatorTypeMark): string {
+    const meta = getCreatorTypeMeta(mark.creatorType);
+    const label = translateMessage(meta.labelKey, meta.defaultLabel);
+    if (mark.votes > 1) {
+        return `${label} +${mark.votes}`;
+    }
+    return label;
+}
+
+function formatCreatorTypeDetail(
+    upName: string | null,
+    upId: string | null,
+    mark: EffectiveCreatorTypeMark
+): string {
+    const meta = getCreatorTypeMeta(mark.creatorType);
+    const typeLabel = translateMessage(meta.labelKey, meta.defaultLabel);
+    const creatorLabel = formatChargingDetail(upName, upId);
+    if (creatorLabel) {
+        return `${creatorLabel} \u00b7 ${typeLabel}`;
+    }
+    return typeLabel;
+}
+
+function enqueueCreatorTypesLookup(rawUid: string | null | undefined): void {
+    const cfg = Config.config;
+    if (!cfg || !hasAnyCreatorTypeActionEnabled(cfg)) {
+        return;
+    }
+    const uid = normalizeCreatorUid(rawUid);
+    if (!uid) {
+        return;
+    }
+    const fetchedAt = creatorTypesFetchedAt.get(uid);
+    if (fetchedAt !== undefined && Date.now() - fetchedAt < CREATOR_TYPE_CONTENT_TTL_MS) {
+        return;
+    }
+    pendingCreatorTypeUids.add(uid);
+    if (creatorTypeFetchTimer !== null || creatorTypeFetchInFlight) {
+        return;
+    }
+    if (typeof window === "undefined") {
+        return;
+    }
+    creatorTypeFetchTimer = window.setTimeout(() => {
+        creatorTypeFetchTimer = null;
+        void flushPendingCreatorTypesLookup();
+    }, 90);
+}
+
+async function flushPendingCreatorTypesLookup(): Promise<void> {
+    if (creatorTypeFetchInFlight || pendingCreatorTypeUids.size === 0) {
+        return;
+    }
+    const cfg = Config.config;
+    if (!cfg || !hasAnyCreatorTypeActionEnabled(cfg)) {
+        pendingCreatorTypeUids.clear();
+        return;
+    }
+
+    const batch: string[] = [];
+    for (const uid of pendingCreatorTypeUids) {
+        batch.push(uid);
+        pendingCreatorTypeUids.delete(uid);
+        if (batch.length >= CREATOR_TYPE_BATCH_LIMIT) {
+            break;
+        }
+    }
+    if (batch.length === 0) {
+        return;
+    }
+
+    creatorTypeFetchInFlight = true;
+    try {
+        const fetched = await fetchCreatorTypesByIds(batch, false);
+        const now = Date.now();
+        let changed = false;
+        for (let i = 0; i < batch.length; i++) {
+            const uid = batch[i];
+            const nextMarks = Array.isArray(fetched[uid]) ? fetched[uid] : [];
+            const prevMarks = creatorTypesByUid.get(uid);
+            creatorTypesFetchedAt.set(uid, now);
+            creatorTypesByUid.set(uid, nextMarks);
+            if (!prevMarks || prevMarks.length !== nextMarks.length || nextMarks.length > 0) {
+                changed = true;
+            }
+        }
+        if (changed) {
+            creatorTypesRevision++;
+            scheduleCleanerPass();
+        }
+    } finally {
+        creatorTypeFetchInFlight = false;
+        if (pendingCreatorTypeUids.size > 0 && typeof window !== "undefined") {
+            creatorTypeFetchTimer = window.setTimeout(() => {
+                creatorTypeFetchTimer = null;
+                void flushPendingCreatorTypesLookup();
+            }, 60);
+        }
+    }
+}
+
+function clearCreatorTypeBadgesInScope(root: ParentNode, scope: string): void {
+    const existing = root.querySelectorAll(`[${CREATOR_BADGE_CONTAINER_ATTR}="on"][${CREATOR_BADGE_SCOPE_ATTR}="${scope}"]`);
+    for (let i = 0; i < existing.length; i++) {
+        existing[i].remove();
+    }
+}
+
+function clearAllCreatorTypeBadges(): void {
+    if (typeof document === "undefined") {
+        return;
+    }
+    const existing = document.querySelectorAll(`[${CREATOR_BADGE_CONTAINER_ATTR}="on"]`);
+    for (let i = 0; i < existing.length; i++) {
+        existing[i].remove();
+    }
+}
+
+function syncCreatorTypeBadgesOnHost(
+    anchorEl: Element | null,
+    scope: string,
+    marks: readonly EffectiveCreatorTypeMark[],
+    isHeader = false
+): void {
+    if (!anchorEl || !anchorEl.parentElement) {
+        return;
+    }
+    const existingSibling = anchorEl.nextElementSibling;
+    const existing =
+        existingSibling &&
+        existingSibling.getAttribute(CREATOR_BADGE_CONTAINER_ATTR) === "on" &&
+        existingSibling.getAttribute(CREATOR_BADGE_SCOPE_ATTR) === scope
+            ? existingSibling
+            : null;
+
+    if (marks.length === 0) {
+        if (existing) {
+            existing.remove();
+        }
+        return;
+    }
+
+    const sigParts: string[] = [];
+    for (let i = 0; i < marks.length; i++) {
+        const m = marks[i];
+        sigParts.push(`${m.creatorType}:${m.votes}:${formatCreatorTypeBadgeLabel(m)}`);
+    }
+    const sig = sigParts.join("|");
+    if (existing && existing.getAttribute(CREATOR_BADGE_SIG_ATTR) === sig) {
+        return;
+    }
+
+    const container = existing ?? document.createElement("span");
+    container.className = isHeader ? "bc-creator-type-badges bc-creator-type-badges--header" : "bc-creator-type-badges";
+    container.setAttribute(CREATOR_BADGE_CONTAINER_ATTR, "on");
+    container.setAttribute(CREATOR_BADGE_SCOPE_ATTR, scope);
+    container.setAttribute(CREATOR_BADGE_SIG_ATTR, sig);
+
+    while (container.firstChild) {
+        container.removeChild(container.firstChild);
+    }
+
+    const maxPills = isHeader ? 5 : 3;
+    const count = Math.min(marks.length, maxPills);
+    for (let i = 0; i < count; i++) {
+        const mark = marks[i];
+        const meta = getCreatorTypeMeta(mark.creatorType);
+        const displayText = formatCreatorTypeBadgeLabel(mark);
+        const titleText = `${translateMessage(meta.labelKey, meta.defaultLabel)} (${mark.votes >= 0 ? `+${mark.votes}` : String(mark.votes)})`;
+        const pill = document.createElement("span");
+        pill.className = "bc-creator-type-pill";
+        pill.setAttribute("data-bc-creator-type", mark.creatorType);
+        pill.setAttribute("data-bc-ct-text", displayText);
+        pill.setAttribute("aria-label", titleText);
+        pill.setAttribute("title", titleText);
+        pill.style.setProperty("--bc-ct-color", meta.color);
+        container.appendChild(pill);
+    }
+
+    if (!existing) {
+        anchorEl.insertAdjacentElement("afterend", container);
+    }
+}
+
+function isCreatorBadgeMutationRecord(record: MutationRecord): boolean {
+    const target = record.target;
+    const targetEl = target instanceof Element ? target : target.parentElement;
+    if (targetEl?.closest(`[${CREATOR_BADGE_CONTAINER_ATTR}="on"]`)) {
+        return true;
+    }
+    if (record.type === "childList") {
+        const total = record.addedNodes.length + record.removedNodes.length;
+        if (total === 0) {
+            return false;
+        }
+        for (let i = 0; i < record.addedNodes.length; i++) {
+            const node = record.addedNodes[i];
+            if (!(node instanceof Element) || node.getAttribute(CREATOR_BADGE_CONTAINER_ATTR) !== "on") {
+                return false;
+            }
+        }
+        for (let i = 0; i < record.removedNodes.length; i++) {
+            const node = record.removedNodes[i];
+            if (!(node instanceof Element) || node.getAttribute(CREATOR_BADGE_CONTAINER_ATTR) !== "on") {
+                return false;
+            }
+        }
+        return true;
+    }
+    return false;
+}
+
+function syncSpaceAndWatchHeaderCreatorBadges(): void {
+    const cfg = Config.config;
+    if (!cfg || !hasAnyCreatorTypeActionEnabled(cfg)) {
+        clearCreatorTypeBadgesInScope(document, "page-header");
+        return;
+    }
+
+    const spaceOwner = getSpaceOwnerInfo();
+    if (spaceOwner.isSpacePage && spaceOwner.id) {
+        enqueueCreatorTypesLookup(spaceOwner.id);
+        const evalResult = evaluateCreatorTypesForUploader(
+            spaceOwner.id,
+            creatorTypesByUid.get(spaceOwner.id),
+            cfg
+        );
+        const headerMarks: EffectiveCreatorTypeMark[] = [];
+        const seenTypes = new Set<string>();
+        if (evalResult.hideMark) {
+            seenTypes.add(evalResult.hideMark.creatorType);
+            headerMarks.push(evalResult.hideMark);
+        }
+        for (let i = 0; i < evalResult.badgeMarks.length; i++) {
+            const mark = evalResult.badgeMarks[i];
+            if (!seenTypes.has(mark.creatorType)) {
+                seenTypes.add(mark.creatorType);
+                headerMarks.push(mark);
+            }
+        }
+        const ownerEl = document.querySelector(SPACE_OWNER_SELECTOR);
+        syncCreatorTypeBadgesOnHost(ownerEl, "page-header", headerMarks, true);
+        return;
+    }
+
+    // Watch page uploader header
+    const upLink = document.querySelector<HTMLAnchorElement>(
+        '.up-info-container a.up-name[href*="space.bilibili.com/"], .up-info__detail a.up-name[href*="space.bilibili.com/"]'
+    );
+    if (upLink) {
+        const uid = extractSpaceUidFromUrl(upLink.getAttribute("href"));
+        if (uid) {
+            enqueueCreatorTypesLookup(uid);
+            const evalResult = evaluateCreatorTypesForUploader(uid, creatorTypesByUid.get(uid), cfg);
+            const headerMarks: EffectiveCreatorTypeMark[] = [];
+            const seenTypes = new Set<string>();
+            if (evalResult.hideMark) {
+                seenTypes.add(evalResult.hideMark.creatorType);
+                headerMarks.push(evalResult.hideMark);
+            }
+            for (let i = 0; i < evalResult.badgeMarks.length; i++) {
+                const mark = evalResult.badgeMarks[i];
+                if (!seenTypes.has(mark.creatorType)) {
+                    seenTypes.add(mark.creatorType);
+                    headerMarks.push(mark);
+                }
+            }
+            syncCreatorTypeBadgesOnHost(upLink, "page-header", headerMarks, true);
+            return;
+        }
+    }
+
+    clearCreatorTypeBadgesInScope(document, "page-header");
+}
+
+function setupCreatorTypesMessageListener(): void {
+    if (creatorTypesMessageBound || typeof chrome === "undefined" || !chrome.runtime?.onMessage) {
+        return;
+    }
+    creatorTypesMessageBound = true;
+    chrome.runtime.onMessage.addListener((request: unknown) => {
+        if (!request || typeof request !== "object") {
+            return;
+        }
+        const msg = "message" in request ? request.message : undefined;
+        if (msg !== "creatorTypesUpdated") {
+            return;
+        }
+        const creatorId =
+            "creatorId" in request ? normalizeCreatorUid(request.creatorId) : "";
+        if (creatorId) {
+            creatorTypesFetchedAt.delete(creatorId);
+            void fetchCreatorTypesByIds([creatorId], true).then((fetched) => {
+                creatorTypesByUid.set(creatorId, Array.isArray(fetched[creatorId]) ? fetched[creatorId] : []);
+                creatorTypesFetchedAt.set(creatorId, Date.now());
+                creatorTypesRevision++;
+                applyUiCleanerState(true);
+            });
+        } else {
+            creatorTypesFetchedAt.clear();
+            creatorTypesRevision++;
+            applyUiCleanerState(true);
+        }
+    });
+}
 
 interface FrameCallbackVideo {
     currentTime: number;
@@ -521,6 +855,7 @@ function clearAllFilteredElements(): void {
     clearFilteredKind("comment");
     clearFilteredKind("selector");
     clearFilteredKind("ui-trending");
+    clearAllCreatorTypeBadges();
 }
 
 function observeShadowRoot(shadowRoot: ShadowRoot | null, immediateSearch = false): void {
@@ -804,11 +1139,16 @@ function removeStatuses(): void {
     const cfg = Config.config;
     if (!cfg) {
         clearFilteredKind("status");
+        clearCreatorTypeBadgesInScope(document, "status-author");
+        clearCreatorTypeBadgesInScope(document, "status-orig");
         return;
     }
     const effectiveCfg = buildEffectiveFilterConfig(cfg);
-    if (!effectiveCfg.cleanerFilterStatuses && !effectiveCfg.cleanerHideChargingVideos) {
+    const creatorTypesEnabled = hasAnyCreatorTypeActionEnabled(cfg);
+    if (!effectiveCfg.cleanerFilterStatuses && !effectiveCfg.cleanerHideChargingVideos && !creatorTypesEnabled) {
         clearFilteredKind("status");
+        clearCreatorTypeBadgesInScope(document, "status-author");
+        clearCreatorTypeBadgesInScope(document, "status-orig");
         return;
     }
 
@@ -826,11 +1166,18 @@ function removeStatuses(): void {
         const isCharging = isStatusCharging(status);
         const statusDetailUrl = extractStatusDetailUrl(status);
 
+        if (creatorTypesEnabled) {
+            enqueueCreatorTypesLookup(upId);
+            if (isRepost && origUpId) {
+                enqueueCreatorTypesLookup(origUpId);
+            }
+        }
+
         if (!text && !isCharging && !upId && !upName) {
             continue;
         }
 
-        const fingerprint = `${upId ?? ""}\0${upName ?? ""}\0${isRepost ? "1" : "0"}\0${origUpId ?? ""}\0${origUpName ?? ""}\0${isCharging ? "1" : "0"}\0${statusDetailUrl ?? ""}\0${text}`;
+        const fingerprint = `${creatorTypesRevision}\0${upId ?? ""}\0${upName ?? ""}\0${isRepost ? "1" : "0"}\0${origUpId ?? ""}\0${origUpName ?? ""}\0${isCharging ? "1" : "0"}\0${statusDetailUrl ?? ""}\0${text}`;
         if (processedStatusFingerprints.get(status) === fingerprint) {
             const shouldBeHidden = filteredElementMeta.has(status);
             const stillHidden =
@@ -857,6 +1204,8 @@ function removeStatuses(): void {
                 upName,
                 isCharging,
             });
+            clearCreatorTypeBadgesInScope(status, "status-author");
+            clearCreatorTypeBadgesInScope(status, "status-orig");
             const reason = decision.reason ? mapDecisionToHiddenReason(decision.reason) : "content-status";
             const matchedOrigCharging =
                 decision.reason === "charging" &&
@@ -889,8 +1238,69 @@ function removeStatuses(): void {
                 publishText: statusPublishText,
             });
             hiddenStatusTargets.push(status);
+            continue;
+        }
+
+        if (creatorTypesEnabled) {
+            const upEval = upId
+                ? evaluateCreatorTypesForUploader(upId, creatorTypesByUid.get(upId), cfg)
+                : null;
+            const origEval =
+                isRepost && origUpId
+                    ? evaluateCreatorTypesForUploader(origUpId, creatorTypesByUid.get(origUpId), cfg)
+                    : null;
+
+            const hideByOrig = Boolean(!(upEval && upEval.shouldHide) && origEval && origEval.shouldHide);
+            const hideMark = upEval?.shouldHide
+                ? upEval.hideMark
+                : hideByOrig
+                  ? origEval?.hideMark ?? null
+                  : null;
+
+            if (hideMark) {
+                clearCreatorTypeBadgesInScope(status, "status-author");
+                clearCreatorTypeBadgesInScope(status, "status-orig");
+                const creatorName = hideByOrig ? origUpName?.trim() || undefined : upName?.trim() || undefined;
+                const creatorId = hideByOrig ? origUpId?.trim() || undefined : upId?.trim() || undefined;
+                const statusDurationText = normalizeClockDurationText(extractCardDuration(status));
+                const statusViewsText = extractCardViews(status);
+                const statusPublishText = extractCardPublishDate(status, creatorName ?? null);
+                setElementFiltered(status, true, "status", false, {
+                    kind: "status",
+                    reason: "content-creator-type",
+                    label: extractStatusSummaryLabel(status, upName, origUpName, isRepost, text),
+                    url: statusDetailUrl,
+                    detail: formatCreatorTypeDetail(creatorName ?? null, creatorId ?? null, hideMark),
+                    creatorName,
+                    creatorId,
+                    creatorType: hideMark.creatorType,
+                    creatorTypeVotes: hideMark.votes,
+                    isRepostOrigin: hideByOrig || undefined,
+                    durationText: statusDurationText,
+                    viewsText: statusViewsText,
+                    publishText: statusPublishText,
+                });
+                hiddenStatusTargets.push(status);
+                continue;
+            }
+
+            setElementFiltered(status, false, "status");
+            const authorAnchor = status.querySelector(STATUS_AUTHOR_NAME_SELECTOR);
+            if (authorAnchor) {
+                syncCreatorTypeBadgesOnHost(authorAnchor, "status-author", upEval?.badgeMarks ?? []);
+            }
+            if (isRepost) {
+                const origAnchor = status.querySelector(STATUS_ORIG_AUTHOR_NAME_SELECTOR);
+                if (origAnchor) {
+                    syncCreatorTypeBadgesOnHost(origAnchor, "status-orig", origEval?.badgeMarks ?? []);
+                }
+            } else {
+                clearCreatorTypeBadgesInScope(status, "status-orig");
+            }
         } else {
             setElementFiltered(status, false, "status");
+            clearCreatorTypeBadgesInScope(status, "status-author");
+            clearCreatorTypeBadgesInScope(status, "status-orig");
         }
     }
     ensureFilteredElementsVisuallyHidden(hiddenStatusTargets);
@@ -1227,20 +1637,30 @@ interface PendingVideoMutation {
     meta?: HiddenItemMeta;
 }
 
+interface PendingVideoBadgeUpdate {
+    card: Element;
+    marks: EffectiveCreatorTypeMark[];
+}
+
 function removeVideos(): void {
     const cfg = Config.config;
     if (!cfg) {
         clearFilteredKind("video");
+        clearCreatorTypeBadgesInScope(document, "video-card");
         return;
     }
     const effectiveCfg = buildEffectiveFilterConfig(cfg);
+    const creatorTypesEnabled = hasAnyCreatorTypeActionEnabled(cfg);
     const needDuration = Boolean(effectiveCfg.cleanerFilterShortVideos);
     const needTitleAndTags = Boolean(effectiveCfg.cleanerFilterVideoTitles);
-    const needUploader = Boolean(effectiveCfg.cleanerFilterUploaders || effectiveCfg.cleanerHideChargingVideos);
+    const needUploader = Boolean(
+        effectiveCfg.cleanerFilterUploaders || effectiveCfg.cleanerHideChargingVideos || creatorTypesEnabled
+    );
     const needCharging = Boolean(effectiveCfg.cleanerHideChargingVideos);
 
     if (!needDuration && !needTitleAndTags && !needUploader && !needCharging) {
         clearFilteredKind("video");
+        clearCreatorTypeBadgesInScope(document, "video-card");
         return;
     }
 
@@ -1248,6 +1668,7 @@ function removeVideos(): void {
     const cards = collectVideoCards();
     const displayCache = new Map<Element, string>();
     const pendingMutations: PendingVideoMutation[] = [];
+    const pendingBadgeUpdates: PendingVideoBadgeUpdate[] = [];
 
     // Phase 1: Read DOM metadata & computed styles cleanly before applying writes (avoids layout thrashing).
     for (let i = 0; i < cards.length; i++) {
@@ -1259,11 +1680,15 @@ function removeVideos(): void {
         const upName = needUploader ? extractCardUploader(card, spaceOwner.name) : null;
         const isCharging = needCharging ? isCardCharging(card) : false;
 
+        if (creatorTypesEnabled && upId) {
+            enqueueCreatorTypesLookup(upId);
+        }
+
         if (!durationStr && !title && !tagsText && !upName && !upId && !isCharging) {
             continue;
         }
 
-        const fingerprint = `${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${isCharging ? "1" : "0"}`;
+        const fingerprint = `${creatorTypesRevision}\0${durationStr ?? ""}\0${title ?? ""}\0${tagsText ?? ""}\0${upId ?? ""}\0${upName ?? ""}\0${isCharging ? "1" : "0"}`;
         if (processedVideoFingerprints.get(card) === fingerprint) {
             const existingTarget = cardHideTargets.get(card);
             const stillHidden =
@@ -1336,7 +1761,46 @@ function removeVideos(): void {
                     publishText,
                 },
             });
-        } else {
+            pendingBadgeUpdates.push({ card, marks: [] });
+            continue;
+        }
+
+        if (creatorTypesEnabled && upId) {
+            const ctEval = evaluateCreatorTypesForUploader(upId, creatorTypesByUid.get(upId), cfg);
+            if (ctEval.shouldHide && ctEval.hideMark) {
+                const hideTarget = resolveCardHideTarget(card, displayCache);
+                cardHideTargets.set(card, hideTarget);
+                const resolvedTitle = title ?? extractCardTitle(card);
+                const resolvedUpName = upName ?? extractCardUploader(card, spaceOwner.name);
+                const resolvedDurationStr = durationStr ?? extractCardDuration(card);
+                const videoUrl = extractCardVideoUrl(card);
+                const durationText = normalizeClockDurationText(resolvedDurationStr);
+                const viewsText = extractCardViews(card);
+                const publishText = extractCardPublishDate(card, resolvedUpName);
+
+                pendingMutations.push({
+                    card,
+                    hideTarget,
+                    hidden: true,
+                    meta: {
+                        kind: "video",
+                        reason: "content-creator-type",
+                        label: truncateHiddenLabel(resolvedTitle || resolvedUpName || "", 72),
+                        url: videoUrl,
+                        detail: formatCreatorTypeDetail(resolvedUpName, upId, ctEval.hideMark),
+                        creatorName: resolvedUpName?.trim() || undefined,
+                        creatorId: upId.trim() || undefined,
+                        creatorType: ctEval.hideMark.creatorType,
+                        creatorTypeVotes: ctEval.hideMark.votes,
+                        durationText,
+                        viewsText,
+                        publishText,
+                    },
+                });
+                pendingBadgeUpdates.push({ card, marks: [] });
+                continue;
+            }
+
             const previousTarget = cardHideTargets.get(card);
             if (previousTarget || card.hasAttribute(FILTERED_ATTR) || card.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
                 cardHideTargets.delete(card);
@@ -1346,10 +1810,24 @@ function removeVideos(): void {
                     hidden: false,
                 });
             }
+            // Only attach per-card inline badges when the card itself shows an uploader element (Space page uses page header).
+            pendingBadgeUpdates.push({ card, marks: ctEval.badgeMarks });
+            continue;
         }
+
+        const previousTarget = cardHideTargets.get(card);
+        if (previousTarget || card.hasAttribute(FILTERED_ATTR) || card.hasAttribute(SAVED_INLINE_DISPLAY_ATTR)) {
+            cardHideTargets.delete(card);
+            pendingMutations.push({
+                card,
+                hideTarget: previousTarget ?? card,
+                hidden: false,
+            });
+        }
+        pendingBadgeUpdates.push({ card, marks: [] });
     }
 
-    // Phase 2: Commit DOM attribute writes in one contiguous batch.
+    // Phase 2: Commit DOM attribute writes and inline badge pills in one contiguous batch.
     const hiddenTargetsToVerify: Element[] = [];
     for (let i = 0; i < pendingMutations.length; i++) {
         const mutation = pendingMutations[i];
@@ -1363,6 +1841,20 @@ function removeVideos(): void {
             setElementFiltered(mutation.hideTarget, false, "video");
             if (mutation.hideTarget !== mutation.card) {
                 setElementFiltered(mutation.card, false, "video");
+            }
+        }
+    }
+
+    for (let i = 0; i < pendingBadgeUpdates.length; i++) {
+        const update = pendingBadgeUpdates[i];
+        if (update.marks.length === 0) {
+            clearCreatorTypeBadgesInScope(update.card, "video-card");
+        } else {
+            const upAnchor = update.card.querySelector(UPLOADER_SELECTOR) ?? update.card.querySelector(UPLOADER_LINK_SELECTOR);
+            if (upAnchor) {
+                syncCreatorTypeBadgesOnHost(upAnchor, "video-card", update.marks);
+            } else {
+                clearCreatorTypeBadgesInScope(update.card, "video-card");
             }
         }
     }
@@ -1999,7 +2491,11 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         }
     }
 
-    if (cfg.enableContentCleaner !== false || cfg.cleanerHideChargingVideos !== false) {
+    if (
+        cfg.enableContentCleaner !== false ||
+        cfg.cleanerHideChargingVideos !== false ||
+        hasAnyCreatorTypeActionEnabled(cfg)
+    ) {
         const filteredContent = document.querySelectorAll(
             `[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="video"], [${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="status"], .radio-filter__item[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="selector"]`
         );
@@ -2168,6 +2664,12 @@ function collectHiddenPageItems(): HiddenPageItem[] {
         if (meta.creatorId) {
             item.creatorId = truncateHiddenLabel(meta.creatorId, 32);
         }
+        if (meta.creatorType) {
+            item.creatorType = truncateHiddenLabel(meta.creatorType, 32);
+        }
+        if (meta.creatorTypeVotes !== undefined && Number.isFinite(meta.creatorTypeVotes)) {
+            item.creatorTypeVotes = Math.round(meta.creatorTypeVotes);
+        }
         if (meta.isRepostOrigin) {
             item.isRepostOrigin = true;
         }
@@ -2241,7 +2743,11 @@ function collectHiddenBadgeSnapshot(
         }
     }
 
-    if (cfg.enableContentCleaner !== false || cfg.cleanerHideChargingVideos !== false) {
+    if (
+        cfg.enableContentCleaner !== false ||
+        cfg.cleanerHideChargingVideos !== false ||
+        hasAnyCreatorTypeActionEnabled(cfg)
+    ) {
         const filteredContent = document.querySelectorAll(
             `[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="video"], [${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="status"], .radio-filter__item[${FILTERED_ATTR}="on"][${FILTERED_KIND_ATTR}="selector"]`
         );
@@ -2262,7 +2768,7 @@ function collectHiddenBadgeSnapshot(
         const el = prunedLight[i];
         const meta = filteredElementMeta.get(el);
         tokens.push(
-            `l:${getElementStableId(el)}:${el.getAttribute(FILTERED_KIND_ATTR) ?? ""}:${meta?.reason ?? ""}:${el.getAttribute(SPONSOR_CATEGORY_ATTR) ?? ""}`
+            `l:${getElementStableId(el)}:${el.getAttribute(FILTERED_KIND_ATTR) ?? ""}:${meta?.reason ?? ""}:${meta?.creatorType ?? ""}:${el.getAttribute(SPONSOR_CATEGORY_ATTR) ?? ""}`
         );
     }
 
@@ -2450,6 +2956,7 @@ function runCleanerPass(forceBadgeSync = false): void {
     const searchRoots = collectSearchRoots();
     syncSearchUi(true, searchRoots);
     safeRunSubCleaner("spaceChargingSelector", syncSpaceChargingSelector);
+    safeRunSubCleaner("creatorHeaderBadges", syncSpaceAndWatchHeaderCreatorBadges);
     safeRunSubCleaner("statuses", removeStatuses);
     safeRunSubCleaner("videos", removeVideos);
     safeRunSubCleaner("comments", removeComments);
@@ -2494,7 +3001,8 @@ function hasAnyDomFilterEnabled(): boolean {
                 cfg.cleanerFilterUploaders
         );
     const chargingDomActive = cfg.cleanerHideChargingVideos !== false;
-    return uiDomActive || contentDomActive || chargingDomActive || hasAnyUiHideFlagEnabled();
+    const creatorTypesActive = hasAnyCreatorTypeActionEnabled(cfg);
+    return uiDomActive || contentDomActive || chargingDomActive || creatorTypesActive || hasAnyUiHideFlagEnabled();
 }
 
 function syncCssAttributes(): void {
@@ -2620,6 +3128,9 @@ function ensureRootObserver(): void {
         let needsGeneralPass = false;
         for (let i = 0; i < records.length; i++) {
             const record = records[i];
+            if (isCreatorBadgeMutationRecord(record)) {
+                continue;
+            }
             if (!touchedSearch && isSearchMutationRecord(record)) {
                 touchedSearch = true;
             }
@@ -2726,9 +3237,11 @@ export function applyUiCleanerState(forceBadgeSync = false): void {
                 syncSearchUi(true, searchRoots);
                 if (
                     Config.config?.cleanerHideChargingVideos !== false ||
-                    Config.config?.enableContentCleaner !== false
+                    Config.config?.enableContentCleaner !== false ||
+                    hasAnyCreatorTypeActionEnabled(Config.config)
                 ) {
                     safeRunSubCleaner("spaceChargingSelector", syncSpaceChargingSelector);
+                    safeRunSubCleaner("creatorHeaderBadges", syncSpaceAndWatchHeaderCreatorBadges);
                     safeRunSubCleaner("statuses", removeStatuses);
                     safeRunSubCleaner("videos", removeVideos);
                 }
@@ -2870,11 +3383,12 @@ export function setupUiCleaner(): void {
     setupRouteListener();
     setupSearchUiListeners();
     setupReadinessListeners();
+    setupCreatorTypesMessageListener();
     void Config.ready.then(() => {
         applyUiCleanerState(true);
         triggerLazyPaidChargingSync();
         Config.configSyncListeners.push((changes) => {
-            if (Object.keys(changes).some((key) => CLEANER_CONFIG_KEYS.has(key))) {
+            if (Object.keys(changes).some((key) => CLEANER_CONFIG_KEYS.has(key) || key === "language")) {
                 applyUiCleanerState();
                 if ("cleanerChargingPaidAutoAllow" in changes && Config.config?.cleanerChargingPaidAutoAllow !== false) {
                     triggerLazyPaidChargingSync();

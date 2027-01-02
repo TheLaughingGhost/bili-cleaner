@@ -14,6 +14,7 @@ const RETRYABLE_READ_REQUEST_PATTERNS = [
     /^\/api\/getUsername(?:\?.*)?$/,
     /^\/api\/chapterNames(?:\?.*)?$/,
     /^\/api\/lockCategories\/[^/?]+(?:\?.*)?$/,
+    /^\/api\/creatorTypes(?:\/[^/?]+)?(?:\?.*)?$/,
 ];
 
 export function normalizeServerAddress(address: string): string {

@@ -19,6 +19,7 @@ import {
     OriginSvgShape,
     VideoSegmentAction,
 } from "../content/cleanerCore";
+import { getCreatorTypeMeta, isCreatorTypeId } from "../content/creatorTypesCore";
 import type { Message } from "../messageTypes";
 import { translate as t } from "../utils/i18n";
 
@@ -31,6 +32,7 @@ interface HiddenItemsBoxProps {
     sendTabMessage: (data: Message, callback?: (response: unknown) => void) => void;
     openOptionsAt: (section: string) => void;
     onChargingItemsChange?: (state: ChargingHiddenState) => void;
+    onCreatorTypesItemsChange?: (state: ChargingHiddenState) => void;
 }
 
 export interface HiddenItemsBoxHandle {
@@ -67,6 +69,11 @@ const WATCHED_CONFIG_KEYS = new Set<string>([
     "cleanerHideChargingVideos",
     "cleanerChargingListMode",
     "cleanerChargingUpList",
+    "cleanerEnableCreatorTypes",
+    "cleanerCreatorTypeActions",
+    "cleanerCreatorTypeMinVotes",
+    "cleanerCreatorTypeLocalMarks",
+    "cleanerCreatorTypeAllowList",
     "cleanerFilterComments",
     "cleanerFilterStatuses",
     "cleanerFilterShortVideos",
@@ -91,6 +98,8 @@ export function getCleanerGroupOptionsHash(group: HiddenCleanerGroup): string {
             return "text-rules";
         case "charging":
             return "charging-rules";
+        case "creator-types":
+            return "creator-types";
         case "video":
             return "behavior";
         default:
@@ -106,6 +115,8 @@ function getCleanerGroupLabel(group: HiddenCleanerGroup): string {
             return t("optionsGroupContentCleaner", "Content Cleaner");
         case "charging":
             return t("optionsGroupChargingCleaner", "Charge-Only Cleaner");
+        case "creator-types":
+            return t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner");
         case "video":
             return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         default:
@@ -121,6 +132,8 @@ function getCleanerGroupEmptyText(group: HiddenCleanerGroup): string {
             return t("bcPopupHiddenContentEmpty", "No content items hidden on this page.");
         case "charging":
             return t("bcPopupHiddenChargingEmpty", "No charge-only items hidden on this page.");
+        case "creator-types":
+            return t("bcPopupHiddenCreatorTypesEmpty", "No creator-type items hidden on this page.");
         case "video":
             return t("bcPopupHiddenVideoEmpty", "No video segments active on this page.");
         default:
@@ -138,6 +151,8 @@ function isCleanerGroupEnabled(group: HiddenCleanerGroup): boolean {
             return cfg.enableContentCleaner !== false;
         case "charging":
             return cfg.cleanerHideChargingVideos !== false;
+        case "creator-types":
+            return cfg.cleanerEnableCreatorTypes !== false;
         case "video":
             return !cfg.disableSkipping;
         default:
@@ -150,6 +165,7 @@ function readAllModuleEnabledStates(): Record<HiddenCleanerGroup, boolean> {
         ui: isCleanerGroupEnabled("ui"),
         content: isCleanerGroupEnabled("content"),
         charging: isCleanerGroupEnabled("charging"),
+        "creator-types": isCleanerGroupEnabled("creator-types"),
         video: isCleanerGroupEnabled("video"),
     };
 }
@@ -165,6 +181,9 @@ function setCleanerGroupEnabled(group: HiddenCleanerGroup, enabled: boolean): vo
             break;
         case "charging":
             Config.config.cleanerHideChargingVideos = enabled;
+            break;
+        case "creator-types":
+            Config.config.cleanerEnableCreatorTypes = enabled;
             break;
         case "video":
             Config.config.disableSkipping = !enabled;
@@ -200,6 +219,18 @@ function renderCleanerGroupIcon(group: HiddenCleanerGroup): JSX.Element {
                         strokeWidth="1.6"
                         strokeLinejoin="round"
                     />
+                </svg>
+            );
+        case "creator-types":
+            return (
+                <svg className="sbHiddenBox-icon" viewBox="0 0 20 20" width="14" height="14" fill="none" aria-hidden="true">
+                    <path
+                        d="M3.2 9.4V4.5A1.3 1.3 0 0 1 4.5 3.2h4.9a1.3 1.3 0 0 1 .92.38l6.1 6.1a1.3 1.3 0 0 1 0 1.84l-4.9 4.9a1.3 1.3 0 0 1-1.84 0l-6.1-6.1a1.3 1.3 0 0 1-.38-.92Z"
+                        stroke="currentColor"
+                        strokeWidth="1.55"
+                        strokeLinejoin="round"
+                    />
+                    <circle cx="7" cy="7" r="1.1" fill="currentColor" />
                 </svg>
             );
         case "video":
@@ -241,6 +272,7 @@ function getUiIconTone(reason: HiddenItemReason): UiIconTone {
         case "ui-video-game-small":
         case "content-charging":
         case "content-charging-selector":
+        case "content-creator-type":
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -351,6 +383,7 @@ function renderUiReasonGlyph(reason: HiddenItemReason): JSX.Element {
         case "ui-video-game-small":
         case "content-charging":
         case "content-charging-selector":
+        case "content-creator-type":
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -645,6 +678,7 @@ function getUiReasonCopy(reason: HiddenItemReason): UiReasonCopy | null {
             };
         case "content-charging":
         case "content-charging-selector":
+        case "content-creator-type":
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -800,6 +834,33 @@ function formatHiddenItemDisplay(item: HiddenPageItem): HiddenItemDisplay {
                 kindLabel,
                 primaryText: item.label || baseReason,
                 reasonTitle: modeTag ? `${baseReason} \u00b7 ${modeTag}` : baseReason,
+                reasonDetail: detailParts.length > 0 ? detailParts.join(" \u00b7 ") : undefined,
+            };
+        }
+        case "content-creator-type": {
+            const baseReason = t("bcHiddenReasonCreatorType", "Creator type");
+            const typeMeta = isCreatorTypeId(item.creatorType) ? getCreatorTypeMeta(item.creatorType) : null;
+            const typeLabel = typeMeta
+                ? t(typeMeta.labelKey, typeMeta.defaultLabel)
+                : item.creatorType || baseReason;
+            const votesSuffix =
+                typeof item.creatorTypeVotes === "number" && Number.isFinite(item.creatorTypeVotes)
+                    ? ` (${item.creatorTypeVotes >= 0 ? `+${item.creatorTypeVotes}` : String(item.creatorTypeVotes)})`
+                    : "";
+            const creator = formatCreatorSummary(item.creatorName, item.creatorId);
+            const detailParts: string[] = [];
+            if (!hasOriginStrip && creator) {
+                detailParts.push(`${t("bcHiddenDetailCreator", "Creator")}: ${creator}`);
+            }
+            if (item.isRepostOrigin) {
+                detailParts.push(t("bcHiddenDetailRepostOrigin", "Reposted creator"));
+            }
+            return {
+                isIconRow: false,
+                kindLabel,
+                primaryText: item.label || creator || baseReason,
+                reasonTitle: `${baseReason} \u00b7 ${t("optionsGroupCreatorTypesCleaner", "Creator Types Cleaner")}`,
+                ruleChip: `${typeLabel}${votesSuffix}`,
                 reasonDetail: detailParts.length > 0 ? detailParts.join(" \u00b7 ") : undefined,
             };
         }
@@ -1004,6 +1065,7 @@ function renderOriginMetadataRow(item: HiddenPageItem): JSX.Element | null {
             cleanName !== `UID ${cleanId}` &&
             (item.reason === "content-charging" ||
                 item.reason === "content-charging-selector" ||
+                item.reason === "content-creator-type" ||
                 item.reason === "content-uploader")
     );
     const creatorTooltip = formatCreatorSummary(cleanName, cleanId);
@@ -1368,7 +1430,10 @@ export const CleanerCardHeader: React.FC<CleanerCardHeaderProps> = ({
 };
 
 export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItemsBoxProps>(
-    function HiddenItemsBox({ sendTabMessage, openOptionsAt, onChargingItemsChange }, ref) {
+    function HiddenItemsBox(
+        { sendTabMessage, openOptionsAt, onChargingItemsChange, onCreatorTypesItemsChange },
+        ref
+    ) {
         const [items, setItems] = React.useState<HiddenPageItem[]>([]);
         const [supported, setSupported] = React.useState<boolean>(false);
         const [moduleEnabled, setModuleEnabled] = React.useState<Record<HiddenCleanerGroup, boolean>>(() =>
@@ -1378,6 +1443,7 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
             ui: false,
             content: false,
             charging: false,
+            "creator-types": false,
             video: false,
         });
         const [refreshNonce, setRefreshNonce] = React.useState<number>(0);
@@ -1435,6 +1501,7 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                     "enableUiCleaner" in changes ||
                     "enableContentCleaner" in changes ||
                     "cleanerHideChargingVideos" in changes ||
+                    "cleanerEnableCreatorTypes" in changes ||
                     "disableSkipping" in changes
                 ) {
                     setModuleEnabled(readAllModuleEnabledStates());
@@ -1466,6 +1533,13 @@ export const HiddenItemsBox = React.forwardRef<HiddenItemsBoxHandle, HiddenItems
                 items: groupedItems.charging,
             });
         }, [supported, groupedItems.charging, onChargingItemsChange]);
+
+        React.useEffect(() => {
+            onCreatorTypesItemsChange?.({
+                supported,
+                items: groupedItems["creator-types"],
+            });
+        }, [supported, groupedItems["creator-types"], onCreatorTypesItemsChange]);
 
         const toggleGroup = React.useCallback((group: HiddenCleanerGroup) => {
             setExpandedGroups((prev) => ({

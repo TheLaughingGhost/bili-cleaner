@@ -65,6 +65,7 @@
     "test:e2e:local-server": "npm run build:dev && playwright test --grep @local-server",
     "test-without-building": "npx jest",
     "test:cleaner": "node --experimental-strip-types --test scripts/test-cleaner.mjs",
+    "test:creator-types": "node --experimental-strip-types --test scripts/test-creator-types.mjs",
     "test:fragments": "node --experimental-strip-types --test scripts/test-builtin-fragments.mjs",
     "test:ui-safety": "node --experimental-strip-types --test scripts/test-i18n-and-theme.mjs",
     "test:whats-new": "node --experimental-strip-types --test scripts/test-whats-new.mjs",

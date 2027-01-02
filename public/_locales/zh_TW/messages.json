@@ -3685,5 +3685,228 @@
     },
     "bcRulesViewCards": {
         "message": "精簡小卡檢視"
+    },
+    "optionsGroupCreatorTypesCleaner": {
+        "message": "創作者類型清理"
+    },
+    "bcToggleCreatorTypesCleaner": {
+        "message": "切換創作者類型清理"
+    },
+    "bcTabCreatorTypes": {
+        "message": "創作者類型"
+    },
+    "bcSubtitleCreatorTypes": {
+        "message": "標記創作者類型、對社群共享標籤投票，並在 Bilibili 各頁面加上標記或隱藏符合類型的創作者。"
+    },
+    "bcPopupHiddenCreatorTypesEmpty": {
+        "message": "此頁面沒有因創作者類型被隱藏的項目。"
+    },
+    "bcHiddenReasonCreatorType": {
+        "message": "創作者類型"
+    },
+    "bcCreatorTypeMarketing": {
+        "message": "行銷號 / 內容農場"
+    },
+    "bcCreatorTypeMarketingDesc": {
+        "message": "批量生產的行銷帳號、套版解說或導流洗版農場。"
+    },
+    "bcCreatorTypeAiSlop": {
+        "message": "AI 洗版內容"
+    },
+    "bcCreatorTypeAiSlopDesc": {
+        "message": "低品質 AI 配音、腳本或大量合成影片。"
+    },
+    "bcCreatorTypeClickbait": {
+        "message": "標題黨 / 引戰釣魚"
+    },
+    "bcCreatorTypeClickbaitDesc": {
+        "message": "誇大誤導封面、聳動標題或刻意挑起對立引戰。"
+    },
+    "bcCreatorTypeReuploader": {
+        "message": "搬運號 / 切片農場"
+    },
+    "bcCreatorTypeReuploaderDesc": {
+        "message": "未授權搬運、盜用合輯或低品質重複切片帳號。"
+    },
+    "bcCreatorTypeHeavyAd": {
+        "message": "重度業配 / 推廣"
+    },
+    "bcCreatorTypeHeavyAdDesc": {
+        "message": "頻道主要為未標示廣告、工商業配或帶貨推銷。"
+    },
+    "bcCreatorTypeDrama": {
+        "message": "八卦 / 炒作爭議"
+    },
+    "bcCreatorTypeDramaDesc": {
+        "message": "專注傳聞爆料、圈內八卦或製造創作者爭議。"
+    },
+    "bcCreatorTypeNsfwBait": {
+        "message": "擦邊 / 低俗博眼球"
+    },
+    "bcCreatorTypeNsfwBaitDesc": {
+        "message": "刻意使用擦邊暗示封面或重複低俗引流內容。"
+    },
+    "bcCreatorTypeActionOff": {
+        "message": "關閉"
+    },
+    "bcCreatorTypeActionBadge": {
+        "message": "顯示標籤"
+    },
+    "bcCreatorTypeActionHide": {
+        "message": "隱藏內容"
+    },
+    "bcCreatorTypesActionsTitle": {
+        "message": "社群創作者類型動作"
+    },
+    "bcCreatorTypesActionsDesc": {
+        "message": "為每種社群標記的創作者類型設定處理方式：於首頁、搜尋與動態中隱藏內容、顯示行內標籤或略過。"
+    },
+    "bcCreatorTypesActionsSummary": {
+        "message": "$HIDE$ 項隱藏 · $BADGE$ 項顯示標籤",
+        "placeholders": {
+            "hide": { "content": "$1" },
+            "badge": { "content": "$2" }
+        }
+    },
+    "bcCreatorTypesAllBadge": {
+        "message": "全部顯示標籤"
+    },
+    "bcCreatorTypesAllOff": {
+        "message": "全部關閉"
+    },
+    "bcCreatorTypeMinVotesTitle": {
+        "message": "最低社群淨票數門檻"
+    },
+    "bcCreatorTypeMinVotesDesc": {
+        "message": "他人提交的標記須達到此淨票數才會套用。您親自標記的項目會立即在本機生效，投反對票也會立即於本機壓制該標記。"
+    },
+    "bcCreatorTypeMinVotesCustom": {
+        "message": "自訂"
+    },
+    "bcCreatorTypeLookupTitle": {
+        "message": "查詢並標記創作者"
+    },
+    "bcCreatorTypeLookupDesc": {
+        "message": "貼上 Bilibili 個人空間網址或 UID，即可查看社群標記、參與投票或共享新的創作者類型。"
+    },
+    "bcCreatorTypeSharedBadge": {
+        "message": "社群共享"
+    },
+    "bcCreatorTypeLookupPlaceholder": {
+        "message": "輸入 UID 或 space.bilibili.com/123456"
+    },
+    "bcCreatorTypeNameOptional": {
+        "message": "創作者名稱（選填）"
+    },
+    "bcCreatorTypeLookupBtn": {
+        "message": "查詢"
+    },
+    "bcCreatorTypeSearching": {
+        "message": "查詢中..."
+    },
+    "bcCreatorTypeLookupInvalid": {
+        "message": "請輸入有效的純數字 Bilibili UID 或 space.bilibili.com 網址。"
+    },
+    "bcCreatorTypeLookupNoMarks": {
+        "message": "此創作者尚無社群標記，點擊下方類型即可建立並共享標記。"
+    },
+    "bcCreatorTypeLoadingMarks": {
+        "message": "正在檢查社群標記..."
+    },
+    "bcCreatorTypeMarkHeading": {
+        "message": "標記創作者類型（社群共享）"
+    },
+    "bcCreatorTypeSharedOk": {
+        "message": "已儲存並共享至社群伺服器。"
+    },
+    "bcCreatorTypeUsernameRequired": {
+        "message": "已儲存於本機。設定社群暱稱即可共享給其他使用者。"
+    },
+    "bcCreatorTypeUsernamePlaceholder": {
+        "message": "輸入社群暱稱..."
+    },
+    "bcCreatorTypeUsernameSaveShare": {
+        "message": "儲存並共享"
+    },
+    "bcCreatorTypeUsernameSaved": {
+        "message": "社群暱稱已儲存。"
+    },
+    "bcCreatorTypeUsernameFailed": {
+        "message": "無法儲存暱稱，請更換名稱後再試。"
+    },
+    "bcCreatorTypeLocalFallback": {
+        "message": "已儲存於本機，暫時無法與伺服器同步。"
+    },
+    "bcCreatorTypeVoteUndone": {
+        "message": "已移除您的標記。"
+    },
+    "bcCreatorTypeUpvoted": {
+        "message": "已投贊同票。"
+    },
+    "bcCreatorTypeDownvoted": {
+        "message": "已投反對票並於本機隱藏此標記。"
+    },
+    "bcCreatorTypeUpvoteTip": {
+        "message": "贊同（+1）"
+    },
+    "bcCreatorTypeDownvoteTip": {
+        "message": "反對（-1）"
+    },
+    "bcCreatorTypeUndoVoteTip": {
+        "message": "撤銷您的投票"
+    },
+    "bcCreatorTypeYourMarksTitle": {
+        "message": "您標記與投票過的創作者"
+    },
+    "bcCreatorTypeYourMarksDesc": {
+        "message": "您贊同的標記會立即在本機生效；您反對的標記即使他人贊同也會在您的瀏覽器中被隱藏。"
+    },
+    "bcCreatorTypeYourMarksEmpty": {
+        "message": "您尚未標記或投票過任何創作者。"
+    },
+    "bcCreatorTypeLocalUp": {
+        "message": "已標記（+1）"
+    },
+    "bcCreatorTypeLocalDown": {
+        "message": "已壓制（-1）"
+    },
+    "bcCreatorTypeExemptBtn": {
+        "message": "豁免"
+    },
+    "bcCreatorTypeExemptActive": {
+        "message": "已豁免"
+    },
+    "bcCreatorTypeExemptAddBtn": {
+        "message": "加入豁免名單"
+    },
+    "bcCreatorTypeExemptRemoveBtn": {
+        "message": "移除豁免"
+    },
+    "bcCreatorTypeExemptRemoveTip": {
+        "message": "從豁免名單移除"
+    },
+    "bcCreatorTypeExemptListTitle": {
+        "message": "個人豁免創作者名單"
+    },
+    "bcCreatorTypeExemptListDesc": {
+        "message": "此名單中的創作者絕不會因創作者類型而被隱藏影片或動態（仍可顯示行內標籤）。"
+    },
+    "bcCreatorTypeExemptPlaceholder": {
+        "message": "輸入要豁免的 UID 或 space.bilibili.com/123456..."
+    },
+    "bcCreatorTypeExemptEmpty": {
+        "message": "尚未加入任何豁免創作者。"
+    },
+    "bcSyncSettingCreatorTypeActions": {
+        "message": "創作者類型處理動作"
+    },
+    "bcSyncSettingCreatorTypeMinVotes": {
+        "message": "創作者類型最低票數"
+    },
+    "bcSyncSettingCreatorTypeLocalMarks": {
+        "message": "個人創作者類型標記"
+    },
+    "bcSyncSettingCreatorTypeAllowList": {
+        "message": "創作者類型豁免名單"
     }
 }

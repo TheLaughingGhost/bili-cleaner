@@ -878,5 +878,56 @@ div.feed-card:has([data-bc-filtered="on"][data-bc-filtered-kind="video"]),
     transform: none;
 }
 
+/* Community Creator Type inline badge pills (zero-text-node CSS content so host textContent stays clean) */
+.bc-creator-type-badges {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    margin-left: 5px;
+    vertical-align: middle;
+    line-height: 1;
+    max-width: 100%;
+    pointer-events: auto;
+}
 
+.bc-creator-type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--bc-ct-color, #00aeec) 42%, transparent);
+    background: color-mix(in srgb, var(--bc-ct-color, #00aeec) 14%, rgba(15, 23, 42, 0.04));
+    color: var(--bc-ct-color, #00aeec);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    user-select: none;
+}
 
+.bc-creator-type-pill::before {
+    content: "";
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--bc-ct-color, #00aeec);
+    flex-shrink: 0;
+}
+
+.bc-creator-type-pill::after {
+    content: attr(data-bc-ct-text);
+}
+
+.bc-creator-type-badges--header {
+    margin-left: 8px;
+}
+
+.bc-creator-type-badges--header .bc-creator-type-pill {
+    font-size: 11.5px;
+    padding: 2px 8px;
+}

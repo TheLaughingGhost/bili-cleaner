@@ -270,7 +270,13 @@ test("options sidebar splits UI Cleaner pages, moves skipper popup controls to V
     assert.equal(zhTwMessages.bcToggleVideoCleaner.message, "\u5207\u63db\u5f71\u7247\u7247\u6bb5\u6e05\u7406\u958b\u95dc");
     assert.equal(zhTwMessages.whatsNewActionOpenVideoCleaner.message, "\u524d\u5f80\u5f71\u7247\u7247\u6bb5\u6e05\u7406");
 
-    for (const group of ["ui-cleaner", "content-cleaner", "charging-cleaner", "video-cleaner"]) {
+    for (const group of [
+        "ui-cleaner",
+        "content-cleaner",
+        "charging-cleaner",
+        "creator-types-cleaner",
+        "video-cleaner",
+    ]) {
         assert.ok(
             html.includes(`data-module-toggle="${group}"`),
             `options.html must provide a sidebar module toggle for ${group}`
