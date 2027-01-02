@@ -15,7 +15,8 @@ export const MAX_CLOUD_CHUNKS = 14;
 export type SettingsSectionId =
     | "ui-cleaner"
     | "text-rules"
-    | "attribute-charging"
+    | "attribute-rules"
+    | "creator-cleaner"
     | "video-skipper"
     | "shortcuts"
     | "appearance-server"
@@ -24,7 +25,8 @@ export type SettingsSectionId =
 export const SETTINGS_SECTION_ORDER: readonly SettingsSectionId[] = [
     "ui-cleaner",
     "text-rules",
-    "attribute-charging",
+    "attribute-rules",
+    "creator-cleaner",
     "video-skipper",
     "shortcuts",
     "appearance-server",
@@ -37,6 +39,7 @@ export type SettingValueKind =
     | "string"
     | "string-list"
     | "charging-list"
+    | "creator-local-marks"
     | "whitelist-list"
     | "category-selections"
     | "dynamic-sponsor-selections"
@@ -90,13 +93,21 @@ export const PORTABLE_SETTING_DEFS: readonly PortableSettingDef[] = [
     { key: "cleanerCustomUpPatterns", section: "text-rules", kind: "string-list", labelKey: "bcGroupUp", defaultLabel: "Uploaders Rules" },
     { key: "cleanerTextRulesViewMode", section: "text-rules", kind: "string", labelKey: "bcTextRulesViewModeAria", defaultLabel: "Text Rules View Mode" },
 
-    // Attribute & Charge-Only
-    { key: "cleanerFilterShortVideos", section: "attribute-charging", kind: "boolean", labelKey: "bcFilterShortVideosTitle", defaultLabel: "Filter Short Videos by Duration" },
-    { key: "cleanerMinVideoDuration", section: "attribute-charging", kind: "number", labelKey: "bcMinDurationTitle", defaultLabel: "Minimum Video Duration" },
-    { key: "cleanerHideChargingVideos", section: "attribute-charging", kind: "boolean", labelKey: "optionsGroupChargingCleaner", defaultLabel: "Charge-Only Cleaner" },
-    { key: "cleanerChargingListMode", section: "attribute-charging", kind: "string", labelKey: "bcSyncSettingChargingMode", defaultLabel: "Charge-Only List Mode" },
-    { key: "cleanerChargingUpList", section: "attribute-charging", kind: "charging-list", labelKey: "bcSyncSettingChargingList", defaultLabel: "Charge-Only Creator List" },
-    { key: "cleanerChargingPaidAutoAllow", section: "attribute-charging", kind: "boolean", labelKey: "bcSyncSettingChargingPaidAutoAllow", defaultLabel: "Auto-Allow Paid Creators Until Expiry" },
+    // Attribute Rules
+    { key: "cleanerFilterShortVideos", section: "attribute-rules", kind: "boolean", labelKey: "bcFilterShortVideosTitle", defaultLabel: "Filter Short Videos by Duration" },
+    { key: "cleanerMinVideoDuration", section: "attribute-rules", kind: "number", labelKey: "bcMinDurationTitle", defaultLabel: "Minimum Video Duration" },
+
+    // Creator Cleaner (Creator Types & Charge-Only)
+    { key: "enableCreatorCleaner", section: "creator-cleaner", kind: "boolean", labelKey: "optionsGroupCreatorCleaner", defaultLabel: "Creator Cleaner" },
+    { key: "cleanerEnableCreatorTypes", section: "creator-cleaner", kind: "boolean", labelKey: "bcTabCreatorTypes", defaultLabel: "Creator Types" },
+    { key: "cleanerCreatorTypeActions", section: "creator-cleaner", kind: "object", labelKey: "bcSyncSettingCreatorTypeActions", defaultLabel: "Creator Type Actions" },
+    { key: "cleanerCreatorTypeMinVotes", section: "creator-cleaner", kind: "number", labelKey: "bcSyncSettingCreatorTypeMinVotes", defaultLabel: "Creator Type Minimum Votes" },
+    { key: "cleanerCreatorTypeLocalMarks", section: "creator-cleaner", kind: "creator-local-marks", labelKey: "bcSyncSettingCreatorTypeLocalMarks", defaultLabel: "Personal Creator Type Marks" },
+    { key: "cleanerCreatorTypeAllowList", section: "creator-cleaner", kind: "charging-list", labelKey: "bcSyncSettingCreatorTypeAllowList", defaultLabel: "Creator Types Exempt List" },
+    { key: "cleanerHideChargingVideos", section: "creator-cleaner", kind: "boolean", labelKey: "bcTabChargingRules", defaultLabel: "Charge-Only Rules" },
+    { key: "cleanerChargingListMode", section: "creator-cleaner", kind: "string", labelKey: "bcSyncSettingChargingMode", defaultLabel: "Charge-Only List Mode" },
+    { key: "cleanerChargingUpList", section: "creator-cleaner", kind: "charging-list", labelKey: "bcSyncSettingChargingList", defaultLabel: "Charge-Only Creator List" },
+    { key: "cleanerChargingPaidAutoAllow", section: "creator-cleaner", kind: "boolean", labelKey: "bcSyncSettingChargingPaidAutoAllow", defaultLabel: "Auto-Allow Paid Creators Until Expiry" },
 
     // Video Fragments Cleaner & Skipper
     { key: "disableSkipping", section: "video-skipper", kind: "boolean", labelKey: "bcSyncSettingDisableSkipping", defaultLabel: "Pause Video Skipping" },
@@ -346,6 +357,55 @@ function sanitizeChargingList(raw: unknown): ChargingLikeEntry[] | null {
     return out;
 }
 
+const VALID_CREATOR_TYPES_SET = new Set<string>([
+    "marketing",
+    "ai_slop",
+    "clickbait",
+    "reuploader",
+    "heavy_ad",
+    "drama",
+    "nsfw_bait",
+]);
+const VALID_CREATOR_UID_RE = /^\d{1,20}$/;
+
+function sanitizeCreatorLocalMarks(
+    raw: unknown
+): Array<{ creatorId: string; creatorName: string; creatorType: string; vote: 1 | -1; updatedAt: number }> | null {
+    if (!Array.isArray(raw)) {
+        return null;
+    }
+    const byKey = new Map<
+        string,
+        { creatorId: string; creatorName: string; creatorType: string; vote: 1 | -1; updatedAt: number }
+    >();
+    for (let i = 0; i < raw.length; i++) {
+        const item = raw[i];
+        if (!isRecord(item)) {
+            continue;
+        }
+        const creatorId = typeof item.creatorId === "string" ? item.creatorId.trim() : "";
+        const creatorType = typeof item.creatorType === "string" ? item.creatorType.trim() : "";
+        if (!VALID_CREATOR_UID_RE.test(creatorId) || !VALID_CREATOR_TYPES_SET.has(creatorType)) {
+            continue;
+        }
+        const vote: 1 | -1 = item.vote === -1 ? -1 : 1;
+        const creatorName =
+            typeof item.creatorName === "string" && item.creatorName.trim()
+                ? item.creatorName.trim().slice(0, 80)
+                : `UID ${creatorId}`;
+        const updatedAt =
+            typeof item.updatedAt === "number" && Number.isFinite(item.updatedAt) && item.updatedAt > 0
+                ? Math.round(item.updatedAt)
+                : 0;
+        const key = `${creatorId}|${creatorType}`;
+        const existing = byKey.get(key);
+        if (!existing || updatedAt >= existing.updatedAt) {
+            byKey.set(key, { creatorId, creatorName, creatorType, vote, updatedAt });
+        }
+    }
+    return Array.from(byKey.values());
+}
+
 function sanitizeWhitelistList(raw: unknown): Array<{ id: string; name: string }> | null {
     if (!Array.isArray(raw)) {
         return null;
@@ -480,6 +540,13 @@ export function sanitizePortableSettingValue(
         }
         case "charging-list": {
             const list = sanitizeChargingList(raw);
+            if (list !== null) {
+                return { valid: true, value: list };
+            }
+            return { valid: false };
+        }
+        case "creator-local-marks": {
+            const list = sanitizeCreatorLocalMarks(raw);
             if (list !== null) {
                 return { valid: true, value: list };
             }
@@ -916,6 +983,21 @@ function getListItemIdentityAndLabel(kind: SettingValueKind, item: unknown): { i
                 return { id: key, label };
             }
             return null;
+        case "creator-local-marks":
+            if (isRecord(item)) {
+                const creatorId = typeof item.creatorId === "string" ? item.creatorId.trim() : "";
+                const creatorType = typeof item.creatorType === "string" ? item.creatorType.trim() : "";
+                if (!creatorId || !creatorType) {
+                    return null;
+                }
+                const name =
+                    typeof item.creatorName === "string" && item.creatorName.trim()
+                        ? item.creatorName.trim()
+                        : `UID ${creatorId}`;
+                const sign = item.vote === -1 ? "-" : "+";
+                return { id: `${creatorId}|${creatorType}`, label: `${name} (${sign}${creatorType})` };
+            }
+            return null;
         case "whitelist-list":
             if (isRecord(item) && typeof item.id === "string" && item.id.trim()) {
                 const id = item.id.trim();
@@ -952,6 +1034,7 @@ export function isMergeableListKind(kind: SettingValueKind): boolean {
     switch (kind) {
         case "string-list":
         case "charging-list":
+        case "creator-local-marks":
         case "whitelist-list":
         case "category-selections":
         case "dynamic-sponsor-selections":

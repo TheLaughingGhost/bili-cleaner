@@ -31,6 +31,12 @@ import {
 import type { SponsorRegexRemoteConfig } from "./config/sponsorRegexOTA";
 import type { LanguagePreference } from "./utils/i18n";
 import type { PaidChargingSyncState, PaidChargingUpEntry } from "./utils/paidChargingCore";
+import {
+    createDefaultCreatorTypeActions,
+    type CreatorAllowEntry,
+    type CreatorLocalMarkEntry,
+    type CreatorTypeActionsMap,
+} from "./content/creatorTypesCore";
 import shippedSponsorRegexConfig from "../ota/sponsorRegex.json";
 
 export interface Permission {
@@ -76,10 +82,16 @@ interface SBConfig {
     cleanerDynamicCompactWidth: boolean;
     cleanerDynamicHideTrending: boolean;
     cleanerSpaceExpandMoreFilter: boolean;
+    enableCreatorCleaner: boolean;
     cleanerHideChargingVideos: boolean;
     cleanerChargingListMode: "blocklist" | "allowlist";
     cleanerChargingUpList: Array<{ id: string; name: string }>;
     cleanerChargingPaidAutoAllow: boolean;
+    cleanerEnableCreatorTypes: boolean;
+    cleanerCreatorTypeActions: CreatorTypeActionsMap;
+    cleanerCreatorTypeMinVotes: number;
+    cleanerCreatorTypeLocalMarks: CreatorLocalMarkEntry[];
+    cleanerCreatorTypeAllowList: CreatorAllowEntry[];
     cleanerFilterComments: boolean;
     cleanerFilterStatuses: boolean;
     cleanerFilterShortVideos: boolean;
@@ -505,10 +517,16 @@ const syncDefaults: SBConfig = {
     cleanerDynamicCompactWidth: true,
     cleanerDynamicHideTrending: true,
     cleanerSpaceExpandMoreFilter: true,
+    enableCreatorCleaner: true,
     cleanerHideChargingVideos: true,
     cleanerChargingListMode: "blocklist",
     cleanerChargingUpList: [],
     cleanerChargingPaidAutoAllow: true,
+    cleanerEnableCreatorTypes: true,
+    cleanerCreatorTypeActions: createDefaultCreatorTypeActions(),
+    cleanerCreatorTypeMinVotes: 1,
+    cleanerCreatorTypeLocalMarks: [],
+    cleanerCreatorTypeAllowList: [],
     cleanerFilterComments: true,
     cleanerFilterStatuses: true,
     cleanerFilterShortVideos: true,

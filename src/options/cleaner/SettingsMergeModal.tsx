@@ -46,8 +46,10 @@ function getSectionLabel(section: SettingsSectionId): string {
             return t("optionsGroupUiCleaner", "UI Cleaner");
         case "text-rules":
             return t("bcTabTextRules", "Text Rules");
-        case "attribute-charging":
-            return t("bcSyncSectionAttributeCharging", "Attribute & Charge-Only Rules");
+        case "attribute-rules":
+            return t("bcTabAttributeRules", "Attribute Rules");
+        case "creator-cleaner":
+            return t("optionsGroupCreatorCleaner", "Creator Cleaner");
         case "video-skipper":
             return t("optionsGroupVideoCleaner", "Video Fragments Cleaner");
         case "shortcuts":
@@ -126,6 +128,12 @@ function formatListItemsPreview(kind: MergeDiffEntry["kind"], raw: unknown): str
             const id = typeof item.id === "string" ? item.id.trim() : "";
             const name = typeof item.name === "string" ? item.name.trim() : "";
             labels.push(name || (id ? `UID ${id}` : "?"));
+        } else if (kind === "creator-local-marks" && isRecord(item)) {
+            const cid = typeof item.creatorId === "string" ? item.creatorId.trim() : "";
+            const cname = typeof item.creatorName === "string" && item.creatorName.trim() ? item.creatorName.trim() : `UID ${cid}`;
+            const ctype = typeof item.creatorType === "string" ? item.creatorType : "?";
+            const sign = item.vote === -1 ? "-" : "+";
+            labels.push(`${cname} (${sign}${ctype})`);
         } else if ((kind === "category-selections" || kind === "dynamic-sponsor-selections") && isRecord(item)) {
             const name = typeof item.name === "string" ? item.name : "?";
             const opt = typeof item.option === "number" ? item.option : 0;
@@ -198,6 +206,12 @@ function formatScalarPreview(entry: MergeDiffEntry, value: unknown): string {
                 if (str === "zh_TW") {
                     return t("languageZhTW", "Traditional Chinese (zh-TW)");
                 }
+                if (str === "zh_HK") {
+                    return t("languageZhHK", "Traditional Chinese (zh-HK)");
+                }
+                if (str === "ja") {
+                    return t("languageJa", "Japanese (ja)");
+                }
                 return t("languageAuto", "Auto (Browser)");
             }
             return str.length > 48 ? `${str.slice(0, 47)}...` : str;
@@ -216,6 +230,7 @@ function formatScalarPreview(entry: MergeDiffEntry, value: unknown): string {
         }
         case "string-list":
         case "charging-list":
+        case "creator-local-marks":
         case "whitelist-list":
         case "category-selections":
         case "dynamic-sponsor-selections":

@@ -1,9 +1,17 @@
 import Config from "../../config";
+import type { CreatorTypeMark } from "../../content/creatorTypesCore";
 import { logLocalStorageError } from "../../utils/storage";
 import { PersistentTTLCache } from "../apiCache";
 import { FetchResponse, LabelBlock } from "../type/requestType";
 
 const HOUR_MS = 60 * 60 * 1000;
+const CREATOR_TYPES_TTL_MS = 15 * 60 * 1000;
+
+export interface CreatorTypePrefixBucket {
+    creatorId: string;
+    creatorName: string;
+    types: CreatorTypeMark[];
+}
 
 class ConfigAwareCacheWrapper<K extends string, V> {
     private cache: PersistentTTLCache<K, V>;
@@ -72,8 +80,20 @@ export const rawVideoLabelCache = new PersistentTTLCache<string, LabelBlock>(
 export const videoLabelCache = new ConfigAwareCacheWrapper(rawVideoLabelCache);
 
 /**
- * Clear all caches (segments and video labels)
+ * Community Creator Types Cache (keyed by 4-hex SHA-256 UID prefix)
+ */
+const CREATOR_TYPES_CACHE_KEY = "creator_types";
+export const rawCreatorTypesCache = new PersistentTTLCache<string, CreatorTypePrefixBucket[]>(
+    CREATOR_TYPES_CACHE_KEY,
+    CREATOR_TYPES_TTL_MS,
+    2000,
+    500 * 1024
+);
+export const creatorTypesCache = new ConfigAwareCacheWrapper(rawCreatorTypesCache);
+
+/**
+ * Clear all caches (segments, video labels, and creator types)
  */
 export async function clearAllCacheBackground(): Promise<void> {
-    await Promise.all([segmentsCache.clear(), videoLabelCache.clear()]);
+    await Promise.all([segmentsCache.clear(), videoLabelCache.clear(), creatorTypesCache.clear()]);
 }

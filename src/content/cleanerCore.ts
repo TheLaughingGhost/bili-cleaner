@@ -748,9 +748,14 @@ export function testSampleAgainstGroup(
     return { matched: false };
 }
 
-export type HiddenCleanerGroup = "ui" | "content" | "charging" | "video";
+export type HiddenCleanerGroup = "ui" | "content" | "creator" | "video";
 
-export const HIDDEN_CLEANER_GROUPS: readonly HiddenCleanerGroup[] = ["ui", "content", "charging", "video"];
+export const HIDDEN_CLEANER_GROUPS: readonly HiddenCleanerGroup[] = [
+    "ui",
+    "content",
+    "creator",
+    "video",
+];
 
 export type HiddenItemKind = "ui" | "video" | "status" | "comment" | "selector" | "sponsor" | "segment";
 
@@ -784,6 +789,7 @@ export type HiddenItemReason =
     | "ui-dynamic-trending"
     | "content-charging"
     | "content-charging-selector"
+    | "content-creator-type"
     | "content-duration"
     | "content-title"
     | "content-uploader"
@@ -839,6 +845,8 @@ export interface HiddenPageItem {
     chargingMode?: ChargingListMode;
     creatorName?: string;
     creatorId?: string;
+    creatorType?: string;
+    creatorTypeVotes?: number;
     isRepostOrigin?: boolean;
     durationText?: string;
     minDurationText?: string;
@@ -897,6 +905,7 @@ const VALID_HIDDEN_ITEM_REASONS = new Set<string>([
     "ui-dynamic-trending",
     "content-charging",
     "content-charging-selector",
+    "content-creator-type",
     "content-duration",
     "content-title",
     "content-uploader",
@@ -950,7 +959,8 @@ export function getHiddenItemCleanerGroup(reason: HiddenItemReason): HiddenClean
             return "ui";
         case "content-charging":
         case "content-charging-selector":
-            return "charging";
+        case "content-creator-type":
+            return "creator";
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -972,7 +982,7 @@ export function groupHiddenPageItems(
     const grouped: Record<HiddenCleanerGroup, HiddenPageItem[]> = {
         ui: [],
         content: [],
-        charging: [],
+        creator: [],
         video: [],
     };
     for (let i = 0; i < items.length; i++) {
@@ -1400,6 +1410,7 @@ export function isCompactUiIconReason(reason: HiddenItemReason): boolean {
         case "ui-video-game-small":
         case "content-charging":
         case "content-charging-selector":
+        case "content-creator-type":
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -1437,6 +1448,7 @@ export function isUiIconReason(reason: HiddenItemReason): boolean {
         case "ui-video-game-small":
         case "content-charging":
         case "content-charging-selector":
+        case "content-creator-type":
         case "content-duration":
         case "content-title":
         case "content-uploader":
@@ -1520,6 +1532,18 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
         const creatorId = readOptionalTrimmedString(entry, "creatorId", 32);
         if (creatorId) item.creatorId = creatorId;
 
+        const creatorType = readOptionalTrimmedString(entry, "creatorType", 32);
+        if (creatorType) {
+            item.creatorType = creatorType;
+        }
+        if (
+            "creatorTypeVotes" in entry &&
+            typeof entry.creatorTypeVotes === "number" &&
+            Number.isFinite(entry.creatorTypeVotes)
+        ) {
+            item.creatorTypeVotes = Math.round(entry.creatorTypeVotes);
+        }
+
         if ("isRepostOrigin" in entry && typeof entry.isRepostOrigin === "boolean" && entry.isRepostOrigin) {
             item.isRepostOrigin = true;
         }
@@ -1575,3 +1599,42 @@ export function normalizeHiddenPageItems(raw: unknown): HiddenPageItem[] {
     return items;
 }
 
+const COVER_CSS_URL_RE = /url\(\s*["']?([^"')]+)["']?\s*\)/i;
+const BILIBILI_COVER_PATH_RE = /\/bfs\/(?:archive|face|new_dyn|bangumi|article|activity)\/[^\s@?#"'()]+/i;
+
+export function extractCanonicalCoverKey(rawUrlOrCss: string | null | undefined): string | null {
+    if (!rawUrlOrCss || typeof rawUrlOrCss !== "string") {
+        return null;
+    }
+    const trimmed = rawUrlOrCss.trim();
+    if (!trimmed) {
+        return null;
+    }
+    const cssMatch = COVER_CSS_URL_RE.exec(trimmed);
+    const candidate = (cssMatch ? cssMatch[1] : trimmed).trim();
+    const firstToken = candidate.split(/[\s,]+/)[0]?.trim() ?? "";
+    if (!firstToken || /^(?:data|blob|javascript):/i.test(firstToken)) {
+        return null;
+    }
+    const bfsMatch = BILIBILI_COVER_PATH_RE.exec(firstToken);
+    if (bfsMatch) {
+        return bfsMatch[0].toLowerCase();
+    }
+    const stripped = firstToken
+        .replace(/^https?:/i, "")
+        .replace(/^\/\/[^/]+/, "")
+        .split(/[?#@]/)[0]
+        .trim()
+        .toLowerCase();
+    if (!stripped || stripped.length < 4 || !stripped.startsWith("/")) {
+        return null;
+    }
+    return stripped;
+}
+
+export function normalizeComparableTitle(raw: string | null | undefined): string {
+    if (!raw || typeof raw !== "string") {
+        return "";
+    }
+    return raw.replace(/\s+/g, " ").trim().toLowerCase();
+}

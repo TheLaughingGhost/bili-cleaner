@@ -1,4 +1,4 @@
-export type SupportedLocale = "en" | "zh_TW";
+export type SupportedLocale = "en" | "zh_TW" | "zh_HK" | "ja";
 export type LanguagePreference = "auto" | SupportedLocale;
 
 export interface LocaleMessageEntry {
@@ -13,7 +13,7 @@ interface CachedCatalog {
     lower: Map<string, LocaleMessageEntry>;
 }
 
-const VALID_PREFERENCES = new Set<string>(["auto", "en", "zh_TW"]);
+const VALID_PREFERENCES = new Set<string>(["auto", "en", "zh_TW", "zh_HK", "ja"]);
 const catalogCache = new Map<SupportedLocale, CachedCatalog>();
 
 let activeLocale: SupportedLocale | null = null;
@@ -29,25 +29,50 @@ export function normalizeLanguagePreference(value: unknown): LanguagePreference 
     return isValidLanguagePreference(value) ? value : "auto";
 }
 
-export function getEffectiveLanguageTag(pref?: unknown): string {
-    const normalized = normalizeLanguagePreference(pref);
-    if (normalized === "en") return "en";
-    if (normalized === "zh_TW") return "zh-TW";
+function readNativeUILanguage(): string {
     try {
         const uiLang = nativeGetUILanguage
             ? nativeGetUILanguage()
             : typeof chrome !== "undefined" && chrome.i18n?.getUILanguage
               ? chrome.i18n.getUILanguage()
               : "";
-        return uiLang || "en";
+        return typeof uiLang === "string" ? uiLang : "";
     } catch {
+        return "";
+    }
+}
+
+export function detectAutoShimLocale(uiLanguage?: string): SupportedLocale | null {
+    const raw = (uiLanguage !== undefined ? uiLanguage : readNativeUILanguage()).trim().toLowerCase().replace(/_/g, "-");
+    if (raw === "zh-hk" || raw.startsWith("zh-hk-") || raw === "zh-mo" || raw.startsWith("zh-mo-")) {
+        return "zh_HK";
+    }
+    return null;
+}
+
+export function getEffectiveLanguageTag(pref?: unknown): string {
+    const normalized = normalizeLanguagePreference(pref);
+    if (normalized === "en") {
         return "en";
     }
+    if (normalized === "zh_TW") {
+        return "zh-TW";
+    }
+    if (normalized === "zh_HK") {
+        return "zh-HK";
+    }
+    if (normalized === "ja") {
+        return "ja";
+    }
+    const uiLang = readNativeUILanguage();
+    return uiLang || "en";
 }
 
 export function formatLocaleMessage(entry: LocaleMessageEntry, substitutions?: string | string[]): string {
     let text = entry?.message ?? "";
-    if (!text) return "";
+    if (!text) {
+        return "";
+    }
 
     const subs =
         substitutions === undefined
@@ -72,7 +97,9 @@ export function formatLocaleMessage(entry: LocaleMessageEntry, substitutions?: s
     }
 
     text = text.replace(/\$([1-9]|\$)/g, (_match, token: string) => {
-        if (token === "$") return "$";
+        if (token === "$") {
+            return "$";
+        }
         const idx = Number(token) - 1;
         return idx >= 0 && idx < subs.length ? subs[idx] : "";
     });
@@ -85,11 +112,15 @@ function isLocaleMessageEntry(value: unknown): value is LocaleMessageEntry {
 }
 
 function buildCachedCatalog(raw: unknown): CachedCatalog | null {
-    if (!raw || typeof raw !== "object") return null;
+    if (!raw || typeof raw !== "object") {
+        return null;
+    }
     const exact: LocaleCatalog = {};
     const lower = new Map<string, LocaleMessageEntry>();
     for (const [key, entry] of Object.entries(raw)) {
-        if (!isLocaleMessageEntry(entry)) continue;
+        if (!isLocaleMessageEntry(entry)) {
+            continue;
+        }
         exact[key] = entry;
         lower.set(key.toLowerCase(), entry);
     }
@@ -98,7 +129,9 @@ function buildCachedCatalog(raw: unknown): CachedCatalog | null {
 
 async function loadLocaleCatalog(locale: SupportedLocale): Promise<CachedCatalog | null> {
     const existing = catalogCache.get(locale);
-    if (existing) return existing;
+    if (existing) {
+        return existing;
+    }
     if (typeof chrome === "undefined" || !chrome.runtime?.getURL || typeof fetch !== "function") {
         return null;
     }
@@ -106,10 +139,14 @@ async function loadLocaleCatalog(locale: SupportedLocale): Promise<CachedCatalog
     try {
         const url = chrome.runtime.getURL(`_locales/${locale}/messages.json`);
         const response = await fetch(url);
-        if (!response.ok) return null;
+        if (!response.ok) {
+            return null;
+        }
         const parsed: unknown = await response.json();
         const cached = buildCachedCatalog(parsed);
-        if (!cached) return null;
+        if (!cached) {
+            return null;
+        }
         catalogCache.set(locale, cached);
         return cached;
     } catch {
@@ -137,7 +174,9 @@ function assignI18nMethod<K extends "getMessage" | "getUILanguage">(
 }
 
 function installI18nShim(): void {
-    if (shimInstalled || typeof chrome === "undefined" || !chrome.i18n) return;
+    if (shimInstalled || typeof chrome === "undefined" || !chrome.i18n) {
+        return;
+    }
     nativeGetMessage = chrome.i18n.getMessage.bind(chrome.i18n);
     nativeGetUILanguage = chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage.bind(chrome.i18n) : null;
 
@@ -156,8 +195,18 @@ function installI18nShim(): void {
 
     if (nativeGetUILanguage) {
         assignI18nMethod("getUILanguage", (): string => {
-            if (activeLocale === "en") return "en";
-            if (activeLocale === "zh_TW") return "zh-TW";
+            if (activeLocale === "en") {
+                return "en";
+            }
+            if (activeLocale === "zh_TW") {
+                return "zh-TW";
+            }
+            if (activeLocale === "zh_HK") {
+                return "zh-HK";
+            }
+            if (activeLocale === "ja") {
+                return "ja";
+            }
             return nativeGetUILanguage ? nativeGetUILanguage() : "en";
         });
     }
@@ -191,7 +240,13 @@ export async function applyLanguagePreference(
     const normalized = normalizeLanguagePreference(pref);
 
     if (normalized === "auto") {
-        activeLocale = null;
+        const autoShimLocale = detectAutoShimLocale();
+        if (autoShimLocale) {
+            const catalog = await loadLocaleCatalog(autoShimLocale);
+            activeLocale = catalog ? autoShimLocale : null;
+        } else {
+            activeLocale = null;
+        }
     } else {
         const catalog = await loadLocaleCatalog(normalized);
         activeLocale = catalog ? normalized : null;

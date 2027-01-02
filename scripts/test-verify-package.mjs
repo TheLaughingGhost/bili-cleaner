@@ -80,7 +80,7 @@ test("verifyPackage catches theme_icons, wildcard WAR, missing files, remote scr
     }
 });
 
-test("verifyPackage allows Traditional Chinese locale (zh_TW) and rejects Simplified Chinese", () => {
+test("verifyPackage allows zh_TW, zh_HK, and ja locales while rejecting Simplified Chinese in zh_TW/zh_HK and CJK/Kana outside allowed locales", () => {
     const baseManifest = {
         manifest_version: 3,
         name: "Bili-Cleaner",
@@ -99,22 +99,43 @@ test("verifyPackage allows Traditional Chinese locale (zh_TW) and rejects Simpli
         "js/background.js": "console.log('ok');",
         "_locales/en/messages.json": JSON.stringify({ fullName: { message: "Bili-Cleaner" } }),
         "_locales/zh_TW/messages.json": JSON.stringify({ optionsTabBehavior: { message: "\u5f71\u7247\u8df3\u904e" } }),
+        "_locales/zh_HK/messages.json": JSON.stringify({ optionsTabBehavior: { message: "\u5f71\u7247\u8df3\u904e" } }),
+        "_locales/ja/messages.json": JSON.stringify({ optionsTabBehavior: { message: "\u52d5\u753b\u30b9\u30ad\u30c3\u30d7\u6570" } }),
     });
-    const badDir = makeTempExt(baseManifest, {
+    const badTwDir = makeTempExt(baseManifest, {
         "icons/icon128.png": Buffer.from("png"),
         "popup.html": "<!doctype html><script src=\"js/popup.js\"></script>",
         "js/background.js": "console.log('ok');",
         "_locales/zh_TW/messages.json": JSON.stringify({ optionsTabBehavior: { message: "\u89c6\u9891\u8df3\u8fc7" } }),
     });
+    const badHkDir = makeTempExt(baseManifest, {
+        "icons/icon128.png": Buffer.from("png"),
+        "popup.html": "<!doctype html><script src=\"js/popup.js\"></script>",
+        "js/background.js": "console.log('ok');",
+        "_locales/zh_HK/messages.json": JSON.stringify({ optionsTabBehavior: { message: "\u89c6\u9891\u8df3\u8fc7" } }),
+    });
+    const badKanaDir = makeTempExt(baseManifest, {
+        "icons/icon128.png": Buffer.from("png"),
+        "popup.html": "<!doctype html><title>\u30af\u30ea\u30fc\u30ca\u30fc</title><script src=\"js/popup.js\"></script>",
+        "js/background.js": "console.log('ok');",
+    });
     try {
         const good = verifyPackage(goodDir, { target: "chrome", expectedVersion: "1.0.0" });
         assert.equal(good.ok, true, good.errors.join("; "));
-        const bad = verifyPackage(badDir, { target: "chrome", expectedVersion: "1.0.0" });
-        assert.equal(bad.ok, false);
-        assert.ok(bad.errors.some((e) => e.includes("Simplified Chinese")));
+        const badTw = verifyPackage(badTwDir, { target: "chrome", expectedVersion: "1.0.0" });
+        assert.equal(badTw.ok, false);
+        assert.ok(badTw.errors.some((e) => e.includes("Simplified Chinese")));
+        const badHk = verifyPackage(badHkDir, { target: "chrome", expectedVersion: "1.0.0" });
+        assert.equal(badHk.ok, false);
+        assert.ok(badHk.errors.some((e) => e.includes("Simplified Chinese")));
+        const badKana = verifyPackage(badKanaDir, { target: "chrome", expectedVersion: "1.0.0" });
+        assert.equal(badKana.ok, false);
+        assert.ok(badKana.errors.some((e) => e.includes("CJK")));
     } finally {
         fs.rmSync(goodDir, { recursive: true, force: true });
-        fs.rmSync(badDir, { recursive: true, force: true });
+        fs.rmSync(badTwDir, { recursive: true, force: true });
+        fs.rmSync(badHkDir, { recursive: true, force: true });
+        fs.rmSync(badKanaDir, { recursive: true, force: true });
     }
 });
 

@@ -10,15 +10,15 @@ import {
     subscribeSystemTheme,
 } from "../utils/theme";
 import { resolvePendingWhatsNewVersion } from "../utils/whatsNewCore";
-import ChargingFilterBox, { ChargingFilterBoxHandle } from "./ChargingFilterBox";
 import ControlMenu from "./ControlMenu";
-import HiddenItemsBox, { ChargingHiddenState, HiddenItemsBoxHandle } from "./HiddenItemsBox";
+import CreatorCleanerBox, { CreatorCleanerBoxHandle } from "./CreatorCleanerBox";
+import HiddenItemsBox, { CreatorHiddenState, HiddenItemsBoxHandle } from "./HiddenItemsBox";
 import { MessageHandler } from "./PopupMessageHandler";
 
 function App(): JSX.Element {
-    const chargingFilterRef = React.useRef<ChargingFilterBoxHandle>(null);
+    const creatorCleanerRef = React.useRef<CreatorCleanerBoxHandle>(null);
     const hiddenItemsRef = React.useRef<HiddenItemsBoxHandle>(null);
-    const [chargingHidden, setChargingHidden] = React.useState<ChargingHiddenState>({
+    const [creatorHidden, setCreatorHidden] = React.useState<CreatorHiddenState>({
         supported: false,
         items: [],
     });
@@ -38,7 +38,9 @@ function App(): JSX.Element {
     React.useEffect(() => {
         let active = true;
         const syncWhatsNew = () => {
-            if (!active || !Config.local) return;
+            if (!active || !Config.local) {
+                return;
+            }
             setPendingWhatsNewVersion(
                 resolvePendingWhatsNewVersion(
                     Config.local.pendingWhatsNewVersion,
@@ -56,7 +58,9 @@ function App(): JSX.Element {
         return () => {
             active = false;
             const idx = Config.configLocalListeners.indexOf(handleLocalChanges);
-            if (idx >= 0) Config.configLocalListeners.splice(idx, 1);
+            if (idx >= 0) {
+                Config.configLocalListeners.splice(idx, 1);
+            }
         };
     }, []);
 
@@ -78,7 +82,9 @@ function App(): JSX.Element {
         const unsub = subscribeSystemTheme(() => syncTheme());
         return () => {
             const idx = Config.configSyncListeners.indexOf(syncTheme);
-            if (idx >= 0) Config.configSyncListeners.splice(idx, 1);
+            if (idx >= 0) {
+                Config.configSyncListeners.splice(idx, 1);
+            }
             unsub();
         };
     }, []);
@@ -91,7 +97,7 @@ function App(): JSX.Element {
             switch (msg.message) {
                 case "infoUpdated":
                 case "videoChanged":
-                    chargingFilterRef.current?.refreshUploader();
+                    creatorCleanerRef.current?.refreshUploader();
                     hiddenItemsRef.current?.refresh();
                     break;
                 case "hiddenItemsUpdated":
@@ -103,7 +109,9 @@ function App(): JSX.Element {
         };
 
         const connectPort = () => {
-            if (!active) return;
+            if (!active) {
+                return;
+            }
             port = chrome.runtime.connect({ name: "popup" });
             port.onMessage.addListener(handlePortMessage);
             port.onDisconnect.addListener(() => {
@@ -181,15 +189,15 @@ function App(): JSX.Element {
                     ref={hiddenItemsRef}
                     sendTabMessage={sendTabMessage}
                     openOptionsAt={openOptionsAt}
-                    onChargingItemsChange={setChargingHidden}
+                    onCreatorItemsChange={setCreatorHidden}
                 />
 
-                <ChargingFilterBox
-                    ref={chargingFilterRef}
+                <CreatorCleanerBox
+                    ref={creatorCleanerRef}
                     sendTabMessage={sendTabMessage}
                     openOptionsAt={openOptionsAt}
-                    hiddenSupported={chargingHidden.supported}
-                    hiddenItems={chargingHidden.items}
+                    hiddenSupported={creatorHidden.supported}
+                    hiddenItems={creatorHidden.items}
                 />
             </main>
         </div>

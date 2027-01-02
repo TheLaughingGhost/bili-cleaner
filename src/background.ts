@@ -6,6 +6,11 @@ import { checkSponsorRegexConfigUpdate } from "./requests/background/sponsorRege
 import { callAPI, serverRouter } from "./requests/background-request-proxy";
 import { clearAllCacheBackground, segmentsCache, videoLabelCache } from "./requests/background/backgroundCache";
 import { getSegmentsBackground } from "./requests/background/segmentRequest";
+import {
+    getCreatorTypesByIdsBackground,
+    submitCreatorTypesBackground,
+    voteCreatorTypeBackground,
+} from "./requests/background/creatorTypeRequest";
 import { getVideoLabelBackground } from "./requests/background/videoLabelRequest";
 import { submitVote } from "./requests/background/voteRequest";
 import { CacheStats, NewVideoID } from "./types";
@@ -332,6 +337,51 @@ function setupBackgroundRequestProxy() {
 
         if (request.message === "submitVote") {
             submitVote(request.type, request.UUID, request.category).then(callback);
+            return true;
+        }
+
+        if (request.message === "getCreatorTypes") {
+            const creatorIds = Array.isArray(request.creatorIds) ? request.creatorIds : [];
+            getCreatorTypesByIdsBackground(creatorIds, Boolean(request.ignoreCache))
+                .then((creators) => callback({ creators }))
+                .catch(() => callback({ creators: {} }));
+            return true;
+        }
+
+        if (request.message === "submitCreatorTypes") {
+            submitCreatorTypesBackground({
+                creatorId: request.creatorId,
+                creatorName: request.creatorName,
+                types: request.types,
+                note: request.note,
+            })
+                .then(callback)
+                .catch((error: unknown) =>
+                    callback({
+                        ok: false,
+                        status: -1,
+                        error: error instanceof Error ? error.message : "Failed to submit creator types",
+                        marks: [],
+                    })
+                );
+            return true;
+        }
+
+        if (request.message === "voteCreatorType") {
+            voteCreatorTypeBackground({
+                markId: request.markId,
+                creatorId: request.creatorId,
+                creatorType: request.creatorType,
+                voteType: request.voteType,
+            })
+                .then(callback)
+                .catch((error: unknown) =>
+                    callback({
+                        ok: false,
+                        status: -1,
+                        error: error instanceof Error ? error.message : "Failed to vote on creator type",
+                    })
+                );
             return true;
         }
 

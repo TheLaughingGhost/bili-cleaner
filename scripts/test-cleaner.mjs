@@ -7,6 +7,7 @@ import {
     compileAllCleanerPatterns,
     evaluateStatusCard,
     evaluateVideoCard,
+    extractCanonicalCoverKey,
     extractDurationFromCandidates,
     extractSpaceUidFromUrl,
     findActivePaidChargingEntry,
@@ -31,6 +32,7 @@ import {
     normalizeBilibiliVideoUrl,
     normalizeChargingListMode,
     normalizeChargingUpList,
+    normalizeComparableTitle,
     normalizeHiddenPageItems,
     normalizeOriginSvgIcon,
     normalizePaidChargingUpList,
@@ -645,6 +647,7 @@ test("resolveEffectiveTheme supports Light, Dark, System, and legacy darkMode", 
 
 test("i18n helpers normalize language preferences and format placeholders", async () => {
     const {
+        detectAutoShimLocale,
         isValidLanguagePreference,
         normalizeLanguagePreference,
         getEffectiveLanguageTag,
@@ -653,10 +656,20 @@ test("i18n helpers normalize language preferences and format placeholders", asyn
     assert.equal(isValidLanguagePreference("auto"), true);
     assert.equal(isValidLanguagePreference("en"), true);
     assert.equal(isValidLanguagePreference("zh_TW"), true);
+    assert.equal(isValidLanguagePreference("zh_HK"), true);
+    assert.equal(isValidLanguagePreference("ja"), true);
     assert.equal(isValidLanguagePreference("zh_CN"), false);
     assert.equal(normalizeLanguagePreference("invalid"), "auto");
     assert.equal(getEffectiveLanguageTag("en"), "en");
     assert.equal(getEffectiveLanguageTag("zh_TW"), "zh-TW");
+    assert.equal(getEffectiveLanguageTag("zh_HK"), "zh-HK");
+    assert.equal(getEffectiveLanguageTag("ja"), "ja");
+    assert.equal(detectAutoShimLocale("zh-HK"), "zh_HK");
+    assert.equal(detectAutoShimLocale("zh_HK"), "zh_HK");
+    assert.equal(detectAutoShimLocale("zh-MO"), "zh_HK");
+    assert.equal(detectAutoShimLocale("zh-TW"), null);
+    assert.equal(detectAutoShimLocale("ja"), null);
+    assert.equal(detectAutoShimLocale("en-US"), null);
     assert.equal(
         formatLocaleMessage(
             {
@@ -938,16 +951,17 @@ test("evaluateVideoCard and evaluateStatusCard report ruleSource, matchField, ch
     assert.equal(statusHit.detail, "StatusOnly");
 });
 
-test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Charge-Only, and Video Fragments Cleaner buckets", () => {
-    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "charging", "video"]);
+test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Content, Creator, and Video Fragments Cleaner buckets", () => {
+    assert.deepEqual(HIDDEN_CLEANER_GROUPS, ["ui", "content", "creator", "video"]);
 
     assert.equal(getHiddenItemCleanerGroup("ui-nav-app"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-search-trending"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-video-vip-entry"), "ui");
     assert.equal(getHiddenItemCleanerGroup("ui-dynamic-trending"), "ui");
 
-    assert.equal(getHiddenItemCleanerGroup("content-charging"), "charging");
-    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "charging");
+    assert.equal(getHiddenItemCleanerGroup("content-charging"), "creator");
+    assert.equal(getHiddenItemCleanerGroup("content-charging-selector"), "creator");
+    assert.equal(getHiddenItemCleanerGroup("content-creator-type"), "creator");
     assert.equal(getHiddenItemCleanerGroup("content-duration"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-title"), "content");
     assert.equal(getHiddenItemCleanerGroup("content-uploader"), "content");
@@ -960,6 +974,7 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
 
     assert.equal(isHiddenItemKind("segment"), true);
     assert.equal(isHiddenItemReason("video-segment"), true);
+    assert.equal(isHiddenItemReason("content-creator-type"), true);
     assert.equal(isVideoSegmentAction("auto-skip"), true);
     assert.equal(isVideoSegmentAction("manual-skip"), true);
     assert.equal(isVideoSegmentAction("mute"), true);
@@ -982,6 +997,14 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         { id: "c2", kind: "sponsor", reason: "sponsor-dynamic", label: "Sponsored post" },
         { id: "p1", kind: "video", reason: "content-charging", label: "Exclusive video" },
         {
+            id: "ct1",
+            kind: "video",
+            reason: "content-creator-type",
+            label: "Marked farm video",
+            creatorType: "marketing",
+            creatorTypeVotes: 4,
+        },
+        {
             id: "v1",
             kind: "segment",
             reason: "video-segment",
@@ -1001,19 +1024,24 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         },
     ]);
 
-    assert.equal(normalized.length, 6);
-    assert.equal(normalized[4].segmentCategory, "sponsor");
-    assert.equal(normalized[4].segmentAction, "auto-skip");
-    assert.equal(normalized[4].segmentTimeRange, "0:55 \u2013 2:00");
-    assert.equal(normalized[5].segmentAction, undefined);
+    assert.equal(normalized.length, 7);
+    assert.equal(normalized[4].creatorType, "marketing");
+    assert.equal(normalized[4].creatorTypeVotes, 4);
+    assert.equal(normalized[5].segmentCategory, "sponsor");
+    assert.equal(normalized[5].segmentAction, "auto-skip");
+    assert.equal(normalized[5].segmentTimeRange, "0:55 \u2013 2:00");
+    assert.equal(normalized[6].segmentAction, undefined);
 
     const grouped = groupHiddenPageItems(normalized);
     assert.equal(grouped.ui.length, 1);
     assert.equal(grouped.content.length, 2);
-    assert.equal(grouped.charging.length, 1);
+    assert.equal(grouped.creator.length, 2);
     assert.equal(grouped.video.length, 2);
     assert.equal(
-        grouped.ui.length + grouped.content.length + grouped.charging.length + grouped.video.length,
+        grouped.ui.length +
+            grouped.content.length +
+            grouped.creator.length +
+            grouped.video.length,
         normalized.length
     );
     assert.deepEqual(
@@ -1021,8 +1049,8 @@ test("getHiddenItemCleanerGroup and groupHiddenPageItems split items into UI, Co
         ["c1", "c2"]
     );
     assert.deepEqual(
-        grouped.charging.map((item) => item.id),
-        ["p1"]
+        grouped.creator.map((item) => item.id),
+        ["p1", "ct1"]
     );
     assert.deepEqual(
         grouped.video.map((item) => item.id),
@@ -1719,5 +1747,35 @@ test("videoTargetCore rejects stale SSR __INITIAL_STATE__ and prior player manif
     );
 });
 
+test("extractCanonicalCoverKey and normalizeComparableTitle match ending-related cards across CDN shards", async () => {
+    const endingBg =
+        'background-image: url("//i1.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@336w_190h_!web-video-rcmd-cover.avif")';
+    const sidebarImg =
+        "https://i2.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@672w_378h_1c.webp";
+    const srcsetVal =
+        "//i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@336w_190h.avif 1x, //i0.hdslb.com/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg@672w_378h.avif 2x";
 
+    const expectedKey = "/bfs/archive/0123456789abcdef0123456789abcdef01234567.jpg";
+    assert.equal(extractCanonicalCoverKey(endingBg), expectedKey);
+    assert.equal(extractCanonicalCoverKey(sidebarImg), expectedKey);
+    assert.equal(extractCanonicalCoverKey(srcsetVal), expectedKey);
+    assert.equal(extractCanonicalCoverKey("none"), null);
+    assert.equal(extractCanonicalCoverKey("data:image/gif;base64,R0lGODlhAQABAAAAACw="), null);
+    assert.equal(extractCanonicalCoverKey(""), null);
 
+    assert.equal(normalizeComparableTitle("  Demo   Video\tTitle  "), "demo video title");
+    assert.equal(normalizeComparableTitle(null), "");
+
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+    const uiCleanerSrc = fs.readFileSync(path.join(repoRoot, "src/content/uiCleaner.ts"), "utf8");
+    const contentCss = fs.readFileSync(path.join(repoRoot, "public/content.css"), "utf8");
+
+    assert.ok(uiCleanerSrc.includes("a.bpx-player-ending-related-item"));
+    assert.ok(uiCleanerSrc.includes(".bpx-player-ending-related-item-title"));
+    assert.ok(uiCleanerSrc.includes("buildEndingRelatedFallbackIndex"));
+    assert.ok(uiCleanerSrc.includes(".bpx-player-ending-related-item-countdown"));
+    assert.ok(contentCss.includes('.bpx-player-ending-related-item[data-bc-filtered="on"]'));
+});

@@ -138,9 +138,11 @@ test("release catalog lookup, fallback history, and GitHub Release URLs are vali
     assert.ok(currentHistory.previous.some((r) => r.version === "1.1.0"));
 });
 
-test("all What's New catalog keys exist in both en and zh_TW locale catalogs", () => {
+test("all What's New catalog keys exist in en, zh_TW, zh_HK, and ja locale catalogs", () => {
     const en = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/en/messages.json"), "utf8"));
     const zhTw = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_TW/messages.json"), "utf8"));
+    const zhHk = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/zh_HK/messages.json"), "utf8"));
+    const ja = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "public/_locales/ja/messages.json"), "utf8"));
 
     const requiredKeys = new Set([
         "whatsNewPageTitle",
@@ -171,13 +173,17 @@ test("all What's New catalog keys exist in both en and zh_TW locale catalogs", (
         for (const h of release.highlights) {
             requiredKeys.add(h.titleKey);
             requiredKeys.add(h.descKey);
-            if (h.actionLabelKey) requiredKeys.add(h.actionLabelKey);
+            if (h.actionLabelKey) {
+                requiredKeys.add(h.actionLabelKey);
+            }
         }
     }
 
     for (const key of requiredKeys) {
         assert.ok(en[key]?.message, `Missing en locale message for key "${key}"`);
         assert.ok(zhTw[key]?.message, `Missing zh_TW locale message for key "${key}"`);
+        assert.ok(zhHk[key]?.message, `Missing zh_HK locale message for key "${key}"`);
+        assert.ok(ja[key]?.message, `Missing ja locale message for key "${key}"`);
     }
 });
 
